@@ -151,7 +151,7 @@ Trať 4 × 2 `"..##" + "#F.."` je `"..###F.."`. Políčko (1, 1) je index `1·4 
 
 ### Genom (`generations.genomes`)
 
-JSON pole polí, jedno pole na auto, délka podle `NeuralNetwork::genomeLength`. Pořadí vah: nejdřív váhy vstup → skrytá vrstva po neuronech, pak jejich biasy, pak váhy skrytá → výstup, pak biasy výstupu. Čísla zaokrouhlená na 4 desetinná místa, aby JSON nebyl zbytečně dlouhý.
+JSON pole polí, jedno pole na auto, délka podle `NeuralNetwork::genomeLength`. Pořadí vah: nejdřív váhy vstup → skrytá vrstva po neuronech, pak jejich biasy, pak váhy skrytá → výstup, pak biasy výstupu. Čísla se ukládají v plné přesnosti. Zaokrouhlený genom jede trochu jinou trasu, takže by přehrávka neodpovídala uloženému skóre (zachytil to test předtrénovaného modelu).
 
 ### Přehrávka (odpověď `GET /runs/{run}/generations/{n}/replay`)
 
