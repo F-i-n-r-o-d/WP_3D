@@ -35,7 +35,7 @@ Priorita: **M** = musí, **S** = mělo by, **C** = může (bonus).
 | FR-05 | Přihlášení na akci zamkne kauci; odhlášení do uzávěrky ji vrátí. Nelze se přihlásit na plnou, vlastní, zrušenou nebo proběhlou akci ani bez dostatku SLV. | M |
 | FR-06 | Když se do uzávěrky nesejde minimum lidí, akce se automaticky zruší a všem se vrátí kauce; jinak se potvrdí. | M |
 | FR-07 | Check-in: autor na akci zobrazí krátký kód, účastník ho zadá a potvrdí tím svou účast. | M |
-| FR-08 | Po skončení akce: přítomným se vrátí kauce, kauce nepřítomných se rovným dílem rozdělí mezi přítomné. | M |
+| FR-08 | Po skončení akce: přítomným se vrátí kauce, kauce nepřítomných se rovným dílem rozdělí mezi přítomné. Pokud nepřišel nikdo, kauce propadnou systému. | M |
 | FR-09 | Peněženka: nový uživatel dostane 100 SLV, vidí zůstatek, svou adresu a historii transakcí. | M |
 | FR-10 | Každá transakce je blok s hashem (SHA-256) předchozího bloku. Stránka „Průzkumník řetězce“ zobrazí bloky a tlačítkem ověří neporušenost řetězce, případně ukáže, kde byl změněn. | M |
 | FR-11 | Stránky „Moje akce“ a „Moje přihlášky“. | M |
@@ -45,8 +45,10 @@ Priorita: **M** = musí, **S** = mělo by, **C** = může (bonus).
 | FR-15 | Posílání SLV jinému uživateli (např. dýško organizátorovi). | S |
 | FR-16 | Obchod odměn: uživatel smění SLV za virtuální předměty (rámeček profilu, zvýraznění akce, odznak) nebo za slevové kupony partnerů. Po nákupu dostane unikátní kód kuponu. | S |
 | FR-17 | Admin spravuje partnery a odměny (název, cena v SLV, počet kusů, platnost) a vidí přehled uplatněných kuponů. | S |
-| FR-18 | „Teď hned“ akce: rychlá akce na nejbližší hodiny, zobrazená nahoře s odpočtem. | C |
-| FR-19 | Převod SLV na skutečný ERC-20 token na testovací síti Sepolia a zobrazení v MetaMasku. | C |
+| FR-18 | Skupinový chat akce: přihlášení účastníci a autor si v detailu akce píšou zprávy; zprávy se zobrazují v reálném čase. | S |
+| FR-19 | „Teď hned“ akce: rychlá akce na nejbližší hodiny, zobrazená nahoře s odpočtem. | C |
+| FR-20 | Soukromé zprávy mezi uživateli (seznam konverzací, počet nepřečtených, možnost uživatele zablokovat). | C |
+| FR-21 | Převod SLV na skutečný ERC-20 token na testovací síti Sepolia a zobrazení v MetaMasku. | C |
 
 ## 4. Nefunkční požadavky
 
@@ -76,13 +78,14 @@ SLV se dá jen **získat** (účastí na akcích), nikdy koupit za peníze. Dík
 | Oblast | Technologie |
 |---|---|
 | Backend | PHP 8.3+, Laravel v aktuální verzi (Eloquent ORM, Policies, Form Requests, Scheduler) |
-| Přihlašování | Laravel Breeze (registrace, přihlášení, obnova hesla) |
+| Přihlašování | Laravel Breeze nebo oficiální starter kit Laravelu (registrace, přihlášení, obnova hesla) |
 | Frontend | Blade šablony, Tailwind CSS, Alpine.js (odpočty, interaktivní prvky), Vite |
 | Databáze | SQLite (vývoj), volitelně MySQL |
 | Mini blockchain | vlastní řešení v PHP, hash SHA-256 (`hash('sha256', …)`) |
 | Testy | PHPUnit / Pest (feature testy) |
 | Vývojové prostředí | Laravel Herd, Composer, Node.js + npm, VS Code, Git + GitHub |
-| Bonus (FR-19) | Solidity + OpenZeppelin ERC-20, Remix IDE, síť Sepolia, MetaMask, ethers.js |
+| Chat v reálném čase | Laravel Reverb (WebSockets) + Laravel Echo; záložně pravidelné načítání (polling) |
+| Bonus (FR-21) | Solidity + OpenZeppelin ERC-20, Remix IDE, síť Sepolia, MetaMask, ethers.js |
 
 ## 7. Mimo rozsah
 
