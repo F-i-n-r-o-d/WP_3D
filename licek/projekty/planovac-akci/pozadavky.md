@@ -1,6 +1,6 @@
 # Přijdu! – požadavky na aplikaci
 
-**Autor:** Jiří Líček · **Předmět:** Webové projekty · **Technologie:** Laravel
+**Autor:** Jiří Licek · **Předmět:** Webové projekty · **Technologie:** Laravel
 
 ## 1. O aplikaci
 
