@@ -33,6 +33,14 @@ final class TrackGrid
         }
     }
 
+    /** Builds a grid from text with one row per line (the format of the preset track files). */
+    public static function fromText(string $text): self
+    {
+        $rows = explode("\n", trim($text));
+
+        return new self(strlen($rows[0]), count($rows), implode('', $rows));
+    }
+
     public function width(): int
     {
         return $this->width;
