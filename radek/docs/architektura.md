@@ -1,0 +1,207 @@
+# Neuroauta – architektura
+
+Podrobnější rozpis k [plan.md](plan.md). Plán říká, co se staví a kdy. Tady je, jak do sebe části zapadají, aby se v dalších PR nemuselo nic předělávat.
+
+## Vrstvy
+
+```
+prohlížeč (Blade + JS)
+      │  HTTP
+      ▼
+routes/web.php
+      │
+      ▼
+Http/Controllers  ──►  Http/Requests (validace)
+      │                Policies (kdo smí co)
+      ▼
+Models (Eloquent)  ◄──►  databáze SQLite
+      │
+      ▼
+Neuro (čisté PHP: trať, síť, auto, simulace, evoluce)
+```
+
+Pravidlo, které držím celou dobu: složka `app/Neuro` nezná Laravel. Nepoužívá modely, databázi ani `request()`. Dostane pole a čísla, vrátí pole a čísla. Díky tomu:
+
+- jde otestovat obyčejným PHPUnit testem bez databáze,
+- u obhajoby se dá ukázat jako samostatný kus matematiky,
+- controller zůstane krátký: načte model, předá data do `Neuro`, výsledek uloží.
+
+Převod mezi modelem a `Neuro` dělá model sám, např. `Track::grid(): TrackGrid`.
+
+## Složky
+
+```
+radek/
+  app/
+    Http/
+      Controllers/
+        Auth/RegisterController.php
+        Auth/LoginController.php
+        HomeController.php
+        TrackController.php
+        TrainingRunController.php
+        TrainingController.php      (POST trénuj, GET přehrávka)
+        LeaderboardController.php
+        Admin/UserController.php
+      Requests/
+        StoreTrackRequest.php
+        StoreTrainingRunRequest.php
+        TrainRequest.php
+      Middleware/
+        EnsureUserIsAdmin.php
+    Models/
+      User.php, Track.php, TrainingRun.php, Generation.php
+    Policies/
+      TrackPolicy.php, TrainingRunPolicy.php
+    Neuro/
+      TrackGrid.php
+      NeuralNetwork.php
+      Car.php
+      Simulation.php
+      Evolution.php
+  config/neuro.php                   (konstanty fyziky a sítě)
+  database/
+    migrations/
+    seeders/
+      DatabaseSeeder.php
+      PresetTrackSeeder.php
+      data/                          (3 tratě a předtrénovaný genom jako soubory)
+  public/
+    css/app.css
+    js/editor.js, replay.js, chart.js, race.js
+  resources/views/
+    layouts/app.blade.php
+    home.blade.php
+    auth/, tracks/, runs/, admin/
+  tests/
+    Unit/Neuro/                      (bez databáze)
+    Feature/                         (HTTP + databáze)
+```
+
+## Třídy v `app/Neuro`
+
+Konkrétní rozhraní. Typy jsou jen pole a skaláry.
+
+```php
+final class TrackGrid
+{
+    public function __construct(int $width, int $height, string $cells);
+    public function cellAt(int $x, int $y): string;          // mimo mřížku = tráva
+    public function isDrivable(int $x, int $y): bool;        // silnice, bláto, led, most, cíl
+    public function distanceToFinish(int $x, int $y): ?int;  // z BFS, null = nedosažitelné
+    public function validate(int $startX, int $startY): array; // seznam chyb, prázdný = v pořádku
+}
+
+final class NeuralNetwork
+{
+    public function __construct(array $genome, int $inputs, int $hidden, int $outputs);
+    public static function genomeLength(int $inputs, int $hidden, int $outputs): int;
+    public function forward(array $inputs): array;           // 6 čísel -> 2 čísla v <-1, 1>
+}
+
+final class Car
+{
+    public float $x, $y, $angle, $speed;
+    public bool $alive = true;
+    public bool $finished = false;
+    public function sensors(TrackGrid $grid): array;          // 5 vzdáleností 0..1 + rychlost
+    public function step(float $steer, float $throttle, TrackGrid $grid): void;
+}
+
+final class Simulation
+{
+    public function __construct(TrackGrid $grid, int $startX, int $startY, float $startAngle, int $hidden);
+    public function run(array $genomes, bool $recordPaths = false): array;
+    // vrací pro každé auto: ['fitness' => float, 'finished' => bool, 'steps' => int, 'path' => [[x, y, uhel], ...]]
+}
+
+final class Evolution
+{
+    public function __construct(\Random\Randomizer $random, float $mutationRate, float $mutationStrength);
+    public function randomGenome(int $length): array;
+    public function nextGeneration(array $genomes, array $fitness): array;
+    public function mutate(array $genome): array;
+}
+```
+
+Konstanty (max. rychlost, zrychlení, úhel zatáčení, délka paprsku, max. kroků, povrchy) jsou v `config/neuro.php`. `Simulation` je dostane v konstruktoru přes jedno pole, takže v testech jde nastavit malá trať a málo kroků.
+
+## Náhoda a determinismus
+
+Celé učení musí jít zopakovat (N3). Proto žádné `rand()` ani `mt_rand()` s globálním stavem. Každý trénink má uložený `seed` a pro generaci číslo `n` se vytvoří:
+
+```php
+new \Random\Randomizer(new \Random\Engine\Mt19937($run->seed + $n));
+```
+
+Simulace sama náhodu nepoužívá vůbec. Náhoda je jen v `Evolution` (náhodné genomy, výběr, křížení, mutace). Normální rozdělení pro mutaci jde přes Box-Muller: ze dvou rovnoměrných čísel `u1, u2` z (0, 1) je `sqrt(-2 ln u1) · cos(2π u2)`. Příklad: `u1 = 0.5, u2 = 0.25` → `cos(π/2) = 0` → mutace 0.
+
+## Formáty dat
+
+### Trať (`tracks.cells`)
+
+Řetězec délky `width × height`, řádek po řádku. Políčko `(x, y)` je znak na indexu `y · width + x`.
+
+```
+.  tráva    #  silnice   m  bláto   i  led
+w  voda     b  most      F  cíl
+```
+
+Trať 4 × 2 `"..##" + "#F.."` je `"..###F.."`. Políčko (1, 1) je index `1·4 + 1 = 5` → `F`.
+
+### Genom (`generations.genomes`)
+
+JSON pole polí, jedno pole na auto, délka podle `NeuralNetwork::genomeLength`. Pořadí vah: nejdřív váhy vstup → skrytá vrstva po neuronech, pak jejich biasy, pak váhy skrytá → výstup, pak biasy výstupu. Čísla zaokrouhlená na 4 desetinná místa, aby JSON nebyl zbytečně dlouhý.
+
+### Přehrávka (odpověď `GET /runs/{run}/generations/{n}/replay`)
+
+```json
+{
+  "generation": 12,
+  "best": 3,
+  "cars": [
+    { "fitness": 412.5, "finished": false, "path": [[12.0, 40.5, 1.57], ...] }
+  ]
+}
+```
+
+Trasa se ukládá každý 2. krok. Přehrávka se nikam neukládá, server ji vždy znovu spočítá z genomů (simulace je deterministická).
+
+## Průběh tlačítka „Trénuj N generací“
+
+1. `POST /runs/{run}/train` s `n` (1–10). `TrainRequest` zkontroluje rozsah, `TrainingRunPolicy` zkontroluje, že trénink patří přihlášenému.
+2. `TrainingController` načte poslední generaci. Když žádná není, vytvoří první: náhodné genomy, nebo kopie rodičovského genomu při přenosu.
+3. Pro každou z N generací: `Simulation::run()` dá skóre, `Evolution::nextGeneration()` dá nové genomy, uloží se řádek do `generations`.
+4. Všech N generací se ukládá v jedné DB transakci. Když něco spadne, neuloží se půlka.
+5. Odpověď: JSON se statistikami nových generací. JS pak sám zavolá přehrávku poslední generace.
+
+## Práva
+
+| Akce | Kdo |
+|------|-----|
+| Zobrazit veřejnou trať, žebříček | kdokoli |
+| Zobrazit soukromou trať | majitel, admin |
+| Upravit / smazat trať | majitel, admin. Předpřipravenou jen admin. |
+| Založit trénink | přihlášený, na vlastní nebo veřejné trati |
+| Trénovat, smazat trénink | majitel, admin |
+| `/admin/*` | admin (middleware `EnsureUserIsAdmin`) |
+
+Admin se řeší v `before()` u policies, takže to není rozeseté po controllerech.
+
+## Testy
+
+| Co | Typ | Příklad |
+|----|-----|---------|
+| `TrackGrid` | unit | BFS na malé trati dá správné vzdálenosti; trať bez cesty do cíle neprojde |
+| `NeuralNetwork` | unit | ručně spočítaný výstup pro známé váhy; délka genomu pro 6-6-2 je 56 |
+| `Evolution` | unit | mutace s `p = 0` nic nemění; elita přejde beze změny; stejný seed = stejný výsledek |
+| `Car`, `Simulation` | unit | auto na rovné silnici jede dopředu; auto proti zdi skončí; stejné váhy = stejné skóre |
+| Přihlášení | feature | registrace, špatné heslo, odhlášení |
+| Práva | feature | cizí trať nejde upravit (403), admin může |
+| Trénink | feature | `POST train` přidá N generací |
+
+## Na co si dát pozor
+
+- Rychlost: simulace je nejpomalejší část. Měřím ji testem na trati 160 × 100 už v PR 4, ne až na konci.
+- Velikost těla požadavku: trať má 16 000 znaků, to se do POST vejde bez problémů.
+- Fyzika v `race.js` je kopie `Car::step()`. Když změním jedno, musím i druhé. Konstanty pošle server do stránky z `config/neuro.php`, aby aspoň čísla byla jen na jednom místě.
