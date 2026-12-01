@@ -2,7 +2,7 @@ Coffee shop ig
 
 # Strana uživatele
 **FP1:** uživatel si může se objednat kafe \
-**FP2:** uživatel může vidět status objednávky (čekání, připravonání, doručování, hotovo) \
+**FP2:** uživatel může vidět status objednávek které vytvořil (čekání, připravonání, doručování, hotovo) \
 
 # Strana baristy
 **FP3:** bude zaheslovaná \
