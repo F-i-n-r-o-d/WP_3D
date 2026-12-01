@@ -41,4 +41,14 @@ final class TrackGridTest extends TestCase
         self::assertSame(['Ze startu se nedá dojet do cíle.'], (new TrackGrid(3, 1, '#wF'))->validate(0, 0));
         self::assertSame([], (new TrackGrid(2, 1, '#F'))->validate(0, 0));
     }
+
+    public function testFromTextReadsOneRowPerLine(): void
+    {
+        $grid = TrackGrid::fromText("##F\n#..\n");
+
+        self::assertSame(3, $grid->width());
+        self::assertSame(2, $grid->height());
+        self::assertSame('F', $grid->cellAt(2, 0));
+        self::assertSame('.', $grid->cellAt(1, 1));
+    }
 }

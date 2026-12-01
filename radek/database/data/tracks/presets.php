@@ -1,0 +1,14 @@
+<?php
+
+// The three preset tracks (F11). Cells are in the .txt file next to this one, one row per line.
+// start_angle is in radians: 0 = right, -π/4 = up and to the right.
+
+return [
+    'easy' => [
+        'name' => 'Lehká',
+        'file' => 'easy.txt',
+        'start_x' => 12,
+        'start_y' => 50,
+        'start_angle' => -M_PI / 4,
+    ],
+];
