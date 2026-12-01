@@ -9,3 +9,5 @@ Benchmark on a 160 × 100 ring track, 30 cars, hidden layer 6: one generation ta
 Bug found in review: the first NeuralNetwork draft read each output bias right after that output's weights. With one output that is the same thing, so the first tests passed. A two-output test caught it.
 
 Next: Laravel side (migrations, models, train endpoint).
+
+Review (done by hand, the reviewer workers could not start): no blocking bugs. Known limitation: a car moving diagonally can pass between two grass cells that only touch at a corner, because collision checks only the cell where the car ends the step. Brush-drawn walls are several cells thick, so this is left as is.
