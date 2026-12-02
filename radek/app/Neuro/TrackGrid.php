@@ -51,6 +51,12 @@ final class TrackGrid
         return $this->height;
     }
 
+    /** All cells as one string, row by row (the format stored in the database). */
+    public function cells(): string
+    {
+        return $this->cells;
+    }
+
     public function cellAt(int $x, int $y): string
     {
         if (! $this->isInside($x, $y)) {
