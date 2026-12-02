@@ -113,4 +113,17 @@ class TrainingServiceTest extends TestCase
         $this->assertNotEmpty($cars[0]['path']);
         $this->assertSame($generation->fitness, array_column($cars, 'fitness'));
     }
+
+    public function test_transfer_needs_the_same_hidden_size(): void
+    {
+        $service = app(TrainingService::class);
+        $parent = $this->makeRun();
+        $service->train($parent, 1);
+        $child = $this->makeRun(['parent_run_id' => $parent->id, 'hidden_size' => 6]);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('same hidden layer size');
+
+        $service->train($child, 1);
+    }
 }

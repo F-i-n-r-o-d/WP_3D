@@ -85,6 +85,10 @@ class TrainingService
         $parentGeneration = $run->parent?->latestGeneration;
         $population = [];
 
+        if ($parentGeneration !== null && $run->parent->hidden_size !== $run->hidden_size) {
+            throw new \InvalidArgumentException('A brain can only be transferred to a run with the same hidden layer size.');
+        }
+
         for ($i = 0; $i < $run->population_size; $i++) {
             if ($parentGeneration === null) {
                 $population[] = $evolution->randomGenome($this->genomeLength($run));
