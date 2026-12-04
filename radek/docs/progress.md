@@ -72,3 +72,11 @@ F16 and F17 share one mechanism. `PretrainedRunSeeder` stores the pretrained car
 StoreRunRequest only accepts my own runs or the ownerless one, and only with at least one generation (mutation check: without the owner condition the test fails). Nobody can open or train the ownerless run through the app. On the easy track, generation 1 from the pretrained model already has cars in the finish; from random weights it has none (tested). 94 tests.
 
 Next: leaderboard (F22) and the graph comparing runs (F20).
+
+## 2026-12-04 – Preset track leaderboard
+
+F22 ranks each driver by their quickest finish across every generation and run on the selected preset. The query skips unfinished generations and the ownerless starter. Equal times are ordered by user ID. The track page shows names and times in simulation steps.
+
+95 tests pass. The new ranking test covers ties, multiple finishes per driver, unfinished generations, and another track. The standings rendered at 390 px and 1440 px without overflow or script errors. Reviewed locally after the worker pool reached its limit.
+
+Next: compare runs on the same track (F20).

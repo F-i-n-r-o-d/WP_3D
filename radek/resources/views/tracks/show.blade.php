@@ -57,6 +57,30 @@
         @endif
     </section>
 
+    @if ($track->isPreset())
+        <section class="track-section" aria-labelledby="leaderboard-heading">
+            <h2 id="leaderboard-heading">Žebříček trati</h2>
+            @if ($leaderboard->isEmpty())
+                <p class="empty">Na této trati zatím nikdo nedojel do cíle.</p>
+            @else
+                <table class="track-leaderboard" aria-labelledby="leaderboard-heading">
+                    <thead>
+                        <tr><th scope="col">Pořadí</th><th scope="col">Jezdec</th><th scope="col">Čas (kroky)</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($leaderboard as $driver)
+                            <tr>
+                                <td>{{ $loop->iteration }}</td>
+                                <th scope="row">{{ $driver->name }}</th>
+                                <td>{{ $driver->best_time }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+        </section>
+    @endif
+
     <script type="module">
         import { drawPreviews } from '{{ asset('js/track.js') }}';
         drawPreviews();
