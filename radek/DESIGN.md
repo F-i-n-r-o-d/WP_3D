@@ -62,3 +62,5 @@ Spacing scale 4 8 12 16 24 32 48 (`--s1`…`--s7`). Radius 4 px everywhere. No s
 
 ## Motion
 App level: feedback only (button hover/press). The replay itself is the content. `prefers-reduced-motion` shows the finished replay without animation.
+
+The score chart reuses the race readout palette. Yellow is the current run, blue is the comparison. Solid lines show best fitness and dashed lines show average fitness. Both runs share one axis so their progress can be read directly.

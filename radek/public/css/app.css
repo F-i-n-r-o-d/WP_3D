@@ -271,3 +271,20 @@ a.button { display: inline-block; margin-top: 0; text-decoration: none; }
     .editor { display: none; }
     .editor-phone { display: block; }
 }
+
+.score-compare { margin-bottom: var(--s3); }
+.score-plot { background: var(--panel); padding: var(--s2) var(--s3); border-radius: var(--radius); }
+.score-plot svg { display: block; width: 100%; max-height: 270px; }
+.score-axis text { fill: var(--muted); font-size: 11px; }
+.score-axis line { stroke: var(--edge); }
+.score-plot polyline { fill: none; stroke: currentColor; stroke-width: 2; }
+.score-plot circle { fill: currentColor; }
+.score-plot .score-average { stroke-dasharray: 4 3; }
+.score-primary { color: var(--best); }
+.score-secondary { color: #83c8ff; }
+.score-key { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
+@media (min-width: 700px) {
+    .score-compare { display: grid; grid-template-columns: minmax(0, 1fr) auto; max-width: 480px; }
+    .score-compare label { grid-column: 1 / -1; }
+    .score-compare button { margin-top: 0; }
+}
