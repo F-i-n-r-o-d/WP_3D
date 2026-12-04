@@ -21,3 +21,13 @@ What broke on the way: breeding needs every car's fitness, but generations store
 Review: done by hand, no reviewer worker was available. Known limitation: two train requests for the same run at the same moment would both try to create the same generation number; the unique index rejects the second one (500) and nothing half-saved remains.
 
 Next: run page with the canvas replay, then login.
+
+## 2026-12-04 – Login and the run page
+
+Own register/login/logout (PR #5): 12 tests. Review found no blocking bug; fixed the IP-only login throttle (a class behind one school IP would lock itself out during the demo), case-sensitive e-mails on SQLite and bcrypt's 72-byte limit.
+
+Design: three mocks of the run page drawn on a real 30-generation run (graph paper, pit wall, orienteering map). Tomáš picked the pit wall; tokens are in DESIGN.md.
+
+Run page `/runs/{id}`: canvas replay of one generation from the replay endpoint, timing tower, slider over generations with a bar chart of finished cars, "Trénuj N" button that appends the new generations without reloading. Checked in a real browser at 390 px and 1440 px: replay, slider, training an empty run, no console errors. Found while looking at screenshots: the main padding was overridden by `.container`, the empty state collapsed the grid, and the selected bar was invisible when no car finished.
+
+Next: track list and "new run" form, so a run can be started from the UI; then the track editor.
