@@ -27,6 +27,21 @@ class SeedAndAdminTest extends TestCase
         $this->assertSame([], $track->grid()->validate($track->start_x, $track->start_y));
     }
 
+    public function test_monza_is_a_single_public_preset_with_a_full_length_route(): void
+    {
+        $this->seed(PresetTrackSeeder::class);
+        $this->seed(PresetTrackSeeder::class);
+
+        $tracks = Track::where('difficulty', 'monza')->get();
+        $this->assertCount(1, $tracks);
+        $track = $tracks->sole();
+        $this->assertTrue($track->is_public);
+        $this->assertSame([160, 100], [$track->width, $track->height]);
+        $this->assertSame([], $track->grid()->validate($track->start_x, $track->start_y));
+        $this->assertGreaterThan(300, $track->grid()->distanceToFinish($track->start_x, $track->start_y));
+        $this->get(route('tracks.show', $track))->assertOk()->assertSee('Monza')->assertSee('Žebříček trati');
+    }
+
     public function test_make_admin_promotes_an_existing_user(): void
     {
         $user = User::factory()->create(['email' => 'anna@example.com']);

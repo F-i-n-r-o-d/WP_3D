@@ -96,3 +96,20 @@ Visitors can browse public tracks and view preset standings without an account. 
 109 tests pass. The access tests cover public and private tracks, hidden presets, guest standings, and login redirects for protected actions. Chromium at 390 px and 1440 px confirmed navigation, standings, and the sign-in link without overflow or script errors. Reviewed locally after the worker pool reached its limit.
 
 Next: race mode and administration.
+
+## 2026-12-04 – Monza stage and stronger starter models
+
+Added Monza as a fourth, medium-difficulty preset. Its outline comes from the bundled centerline, with wider chicanes and a gap on the main straight. The shortest drivable route is 388 grid steps. The original three grids regenerate byte-for-byte, preserving their geometry for saved runs. Track previews and replay canvases now draw deterministic tyre stacks and barriers on the grass verge with no new asset requests.
+
+The easy starter still finishes in 168 steps. A five-seed sweep selected seed 19 for offspring robustness. Across three separate mutation batches of 100 offspring with rate 0.1 and strength 0.3, the old starter finished 205 times and the new one finished 233 times. Neither starter's tested offspring completed Monza. The dedicated Monza starter finishes in 352 steps and was selected from generation 148. At generation 220, 34 of 50 trained cars finished. Both starters are available in the new-run form.
+
+Training commands:
+
+```bash
+php artisan neuro:pretrain --track=easy --seed=19 --population=50 --generations=220
+php artisan neuro:pretrain --track=monza --seed=19 --population=50 --generations=220
+```
+
+111 tests passed. Chromium rendered Monza at 390 px and 1440 px, and the Monza starter produced finishers in the first generation. Reviewed locally after the worker pool reached its limit.
+
+Next: race mode and administration.
