@@ -5,7 +5,7 @@
 Rejected: A graph paper (calm, but no racing identity), C orienteering map (distinctive, but does not fit the 3D racing assets).
 
 ## The one memorable thing
-The kerb stripe along the track panel and the timing tower that switches cars to "mimo" or their time while the replay plays.
+The kerb stripe along the track panel and the timing tower that switches cars to "mimo" or their time while the replay plays. On the home page: random generation-1 cars crash while the yellow pretrained car drives to the finish.
 
 ## Color
 | Name | Value | Used for |
@@ -13,7 +13,7 @@ The kerb stripe along the track panel and the timing tower that switches cars to
 | asphalt | #2A2C2F | page background, inputs |
 | panel | #34373B | panels, track grass |
 | edge | #474B50 | borders, dividers |
-| grass | #3A3D41 | track grass, preview background, row hover |
+| grass | #262E28 | track grass, preview letterbox |
 | text | #ECEDEE | text, other cars |
 | muted | #9EA4AA | labels, crashed cars |
 | kerb | #E10600 | main action, track edge, slider |
@@ -21,7 +21,22 @@ The kerb stripe along the track panel and the timing tower that switches cars to
 | ok | #3DDC84 | finished car times |
 | error | #FF6B5E | form errors |
 
-Track cells on canvas: road #55595E, mud #6B5A45, ice #7C8C96, water #2D4A63, bridge #6A6E73, finish black/white checker.
+## Track
+Drawn by `public/js/track.js`. Each surface is a cell mask that is blurred and cut at 50 %, so corners are round but edges stay where the physics has them.
+
+| Part | Value |
+|---|---|
+| grass / mowing stripes (30°, 5 cells) | #262E28 / #29312B |
+| asphalt (light speckle) | #4A4E53 |
+| kerb rim, red/white blocks 1.2 cells | #E10600 / #ECEDEE |
+| mud (dark speckle) | #6B5434 |
+| ice (white speckle) | #B7D3E0 |
+| water / shore | #1E4A66 / #2F6A8C |
+| bridge planks | #6E6253 |
+| finish | black/white checker, 1 cell |
+| start | white line across the road and a chevron in the driving direction |
+
+Cars: 12 × 6 px rounded body with a dark cockpit; best car #FFD400, crashed cars faded.
 
 ## Type
 | Role | Family | Size / weight |

@@ -2,6 +2,7 @@
 // The server computes everything; this script only draws what it gets back.
 
 import { CELL, drawTrack, pixelRatio, trackBox } from './track.js';
+import { drawCars } from './replay.js';
 
 const data = JSON.parse(document.getElementById('run-data').textContent);
 const root = document.querySelector('[data-run]');
@@ -13,10 +14,7 @@ const STEPS_PER_FRAME = 1;  // path points advanced per animation frame
 const PAUSE_FRAMES = 60;    // frames to hold the end of a replay before it loops
 
 const colors = {
-    trail: 'rgba(236, 237, 238, 0.18)',
-    car: '#ECEDEE',
-    best: '#FFD400',
-    out: 'rgba(236, 237, 238, 0.25)',
+    best: '#FFD400', // selected generation in the chart
     bar: '#5F6469',
 };
 
@@ -44,31 +42,7 @@ function drawFrame() {
     ctx.drawImage(trackImage, 0, 0);
     ctx.setTransform(ratio, 0, 0, ratio, -box.x * CELL * ratio, -box.y * CELL * ratio);
 
-    // The best car last, so it is drawn on top.
-    const order = cars.map((car, i) => i).filter((i) => i !== best).concat(cars.length ? [best] : []);
-    for (const i of order) {
-        const car = cars[i];
-        const isBest = i === best;
-        const end = Math.min(frame, car.path.length - 1);
-
-        ctx.strokeStyle = isBest ? colors.best : colors.trail;
-        ctx.lineWidth = isBest ? 2.5 : 1;
-        ctx.beginPath();
-        for (let k = 0; k <= end; k++) {
-            const [x, y] = car.path[k];
-            if (k === 0) ctx.moveTo(x * CELL, y * CELL); else ctx.lineTo(x * CELL, y * CELL);
-        }
-        ctx.stroke();
-
-        const [x, y, angle] = car.path[end];
-        const crashed = frame >= car.path.length - 1 && !car.finished;
-        ctx.save();
-        ctx.translate(x * CELL, y * CELL);
-        ctx.rotate(angle);
-        ctx.fillStyle = crashed ? colors.out : isBest ? colors.best : colors.car;
-        ctx.fillRect(-7, -3.5, 14, 7);
-        ctx.restore();
-    }
+    drawCars(ctx, cars, best, frame);
     updateTower();
 }
 

@@ -39,3 +39,16 @@ Next: track list and "new run" form, so a run can be started from the UI; then t
 The track drawing moved from run.js into `public/js/track.js` (ES module), shared by the replay and the previews. 74 tests. Checked the whole flow in a browser at 390 and 1440 px: home, list, track, form (the browser blocks 60 cars), new run, training 5 generations, no console errors. Fixed from screenshots: runs created in the same second were in the wrong order; the big preview pushed the run list off screen.
 
 Next: the track editor (F6–F10), so users can draw their own tracks.
+
+## 2026-12-04 – Track look, presets and home page
+
+Tomáš asked for a more polished design and better looking tracks.
+
+- Tracks are no longer drawn as grey squares. Each surface is a cell mask, blurred and cut at 50 %: corners get round, but the edge stays where the physics has it, so a car still leaves the road exactly where it looks like it does. On top: red-and-white kerbs, mowed grass, asphalt and mud/ice textures, a bridge with planks, a checkered finish and a start line with an arrow. Cars got a body with a cockpit.
+- The two missing presets (F11): Střední (hairpin, S-bend, mud) and Těžká (narrow, two hairpins, ice, a bridge over a lake), drawn by `database/data/tracks/draw-presets.php` with a round brush along a Catmull-Rom curve. 30 cars first finish in generation 7 and 16.
+- Home page: a live demo on Lehká, where 11 random generation-1 cars crash while the pretrained car (F17) drives to the finish, next to a short explanation and the three presets. Computed from files by `DemoService`, so it works before seeding.
+- Car drawing is shared in `public/js/replay.js`.
+
+77 tests. Checked at 390 and 1440 px for guests and logged-in users, no console errors. Fixed from screenshots: letterbox bars around wide tracks (grass token is now the real grass colour), the demo legend wrapping on phone.
+
+Next: the track editor (F6–F10).
