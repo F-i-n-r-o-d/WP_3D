@@ -35,6 +35,20 @@ class TrainingRun extends Model
         return $this->belongsTo(self::class, 'parent_run_id');
     }
 
+    /** The pretrained model (F17) is stored as a run without an owner (PretrainedRunSeeder). */
+    public function isPretrained(): bool
+    {
+        return $this->user_id === null;
+    }
+
+    /** Short Czech name of a run for lists and the "start from" choice. */
+    public function label(): string
+    {
+        return $this->isPretrained()
+            ? "Předtrénovaný model ({$this->track->name})"
+            : "Trénink #{$this->id} ({$this->track->name})";
+    }
+
     public function generations(): HasMany
     {
         return $this->hasMany(Generation::class)->orderBy('number');

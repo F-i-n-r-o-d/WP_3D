@@ -157,6 +157,10 @@ main.container { padding-top: var(--s5); padding-bottom: var(--s7); }
 a.button { display: inline-block; margin-top: 0; text-decoration: none; }
 .form-wide { max-width: 480px; }
 .form label + input { margin-top: 0; }
+.form select {
+    padding: var(--s2) var(--s3); border: 1px solid var(--edge); border-radius: var(--radius);
+    background: var(--panel); color: var(--text); font: inherit;
+}
 .form input[type="number"] {
     padding: var(--s2) var(--s3); border: 1px solid var(--edge); border-radius: var(--radius);
     background: var(--panel); color: var(--text); font-variant-numeric: tabular-nums;

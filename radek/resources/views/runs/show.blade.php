@@ -7,7 +7,9 @@
 
     <div class="run-head">
         <h1>{{ $track->name }}</h1>
-        <p class="run-sub">Trénink #{{ $run->id }}, {{ $run->population_size }} aut</p>
+        <p class="run-sub">
+            Trénink #{{ $run->id }}, {{ $run->population_size }} aut{{ $run->parent ? ', začíná z: '.$run->parent->label() : '' }}
+        </p>
     </div>
 
     <div class="run-layout" data-run>

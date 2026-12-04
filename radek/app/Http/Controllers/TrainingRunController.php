@@ -19,8 +19,17 @@ class TrainingRunController extends Controller
         $track = Track::findOrFail($request->query('track'));
         Gate::authorize('view', $track);
 
+        // Where the first generation can come from: the pretrained model and my runs that have cars.
+        $sources = TrainingRun::with(['track', 'latestGeneration'])
+            ->where(fn ($query) => $query->whereNull('user_id')->orWhere('user_id', $request->user()->id))
+            ->has('generations')
+            ->orderByRaw('user_id is not null') // the pretrained model first
+            ->latest('id')
+            ->get();
+
         return view('runs.create', [
             'track' => $track,
+            'sources' => $sources,
             'defaults' => [
                 'population_size' => 30,
                 'hidden_size' => config('neuro.hidden_default'),
@@ -35,6 +44,10 @@ class TrainingRunController extends Controller
         $data = $request->validated();
         // Without a seed, pick one, so the run can still be repeated later (N3).
         $data['seed'] ??= random_int(0, 2_147_483_647);
+        // A transferred brain keeps its shape, so the hidden layer comes from the source run.
+        if (isset($data['parent_run_id'])) {
+            $data['hidden_size'] = TrainingRun::findOrFail($data['parent_run_id'])->hidden_size;
+        }
 
         $run = new TrainingRun($data);
         $run->user()->associate($request->user());
@@ -48,7 +61,7 @@ class TrainingRunController extends Controller
     {
         Gate::authorize('view', $run);
 
-        $run->load('track');
+        $run->load(['track', 'parent.track']);
         $track = $run->track;
 
         // Everything the replay script needs, passed to it as JSON in the page.
