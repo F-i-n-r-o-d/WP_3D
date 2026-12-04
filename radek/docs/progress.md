@@ -73,6 +73,14 @@ StoreRunRequest only accepts my own runs or the ownerless one, and only with at 
 
 Next: leaderboard (F22) and the graph comparing runs (F20).
 
+## 2026-12-04 – Compare training scores
+
+F20 shows best and mean fitness on a shared generation axis for the current run and one other run. The server scopes the comparison to the viewer's own runs on the same track and sends only the generation numbers and two scores. The chart keeps each run's real length and updates after training.
+
+108 tests pass. Chromium at 390 px and 1440 px confirmed selecting and clearing a comparison, and adding a generation without reloading. The final desktop form uses a single row for the selector and button.
+
+Next: guest access to public tracks and preset leaderboards.
+
 ## 2026-12-04 – Preset track leaderboard
 
 F22 ranks each driver by their quickest finish across every generation and run on the selected preset. The query skips unfinished generations and the ownerless starter. Equal times are ordered by user ID. The track page shows names and times in simulation steps.
