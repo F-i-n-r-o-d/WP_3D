@@ -1,0 +1,163 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Track;
+use App\Models\TrainingRun;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class TrackAndRunPagesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $me;
+
+    private User $other;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->me = User::factory()->create();
+        $this->other = User::factory()->create(['name' => 'Petra']);
+    }
+
+    private function track(?User $owner, string $name, bool $public = false, ?string $difficulty = null): Track
+    {
+        $track = new Track([
+            'name' => $name, 'is_public' => $public, 'width' => 10, 'height' => 1,
+            'cells' => str_repeat('#', 9).'F', 'start_x' => 0, 'start_y' => 0, 'start_angle' => 0.0,
+        ]);
+        $track->difficulty = $difficulty;
+        $track->user()->associate($owner);
+        $track->save();
+
+        return $track;
+    }
+
+    private function validRun(Track $track, array $overrides = []): array
+    {
+        return $overrides + [
+            'track_id' => $track->id, 'population_size' => 20, 'hidden_size' => 6,
+            'mutation_rate' => 0.1, 'mutation_strength' => 0.5,
+        ];
+    }
+
+    public function test_track_list_shows_presets_mine_and_others_public_but_not_others_private(): void
+    {
+        $this->track(null, 'Lehká', true, 'easy');
+        $this->track($this->me, 'Moje okruh');
+        $this->track($this->other, 'Petřina veřejná', true);
+        $this->track($this->other, 'Petřina tajná');
+
+        $this->actingAs($this->me)->get('/tracks')
+            ->assertOk()
+            ->assertSeeInOrder(['Lehká', 'Moje okruh', 'Petřina veřejná'])
+            ->assertDontSee('Petřina tajná');
+    }
+
+    public function test_track_page_shows_only_my_runs(): void
+    {
+        $track = $this->track(null, 'Lehká', true, 'easy');
+        foreach ([$this->me, $this->other] as $user) {
+            $run = new TrainingRun($this->validRun($track) + ['seed' => 1]);
+            $run->user()->associate($user);
+            $run->save();
+        }
+        $mine = $this->me->trainingRuns()->first();
+        $theirs = $this->other->trainingRuns()->first();
+
+        $this->actingAs($this->me)->get("/tracks/{$track->id}")
+            ->assertOk()
+            ->assertSee("Trénink #{$mine->id}")
+            ->assertDontSee("Trénink #{$theirs->id}");
+    }
+
+    public function test_private_track_of_someone_else_is_forbidden(): void
+    {
+        $secret = $this->track($this->other, 'Petřina tajná');
+
+        $this->actingAs($this->me)->get("/tracks/{$secret->id}")->assertForbidden();
+        $this->actingAs($this->me)->get("/runs/create?track={$secret->id}")->assertForbidden();
+        // Same answer as for a track that does not exist, so private ids cannot be probed.
+        $this->actingAs($this->me)->post('/runs', $this->validRun($secret))->assertSessionHasErrors('track_id');
+        $this->assertSame(0, TrainingRun::count());
+    }
+
+    public function test_admin_sees_private_tracks(): void
+    {
+        $secret = $this->track($this->other, 'Petřina tajná');
+        $this->me->is_admin = true;
+        $this->me->save();
+
+        $this->actingAs($this->me)->get("/tracks/{$secret->id}")->assertOk();
+    }
+
+    public function test_creating_a_run_saves_it_for_me_and_opens_it(): void
+    {
+        $track = $this->track(null, 'Lehká', true, 'easy');
+
+        $response = $this->actingAs($this->me)->post('/runs', $this->validRun($track, ['seed' => 42]));
+
+        $run = TrainingRun::firstOrFail();
+        $response->assertRedirect("/runs/{$run->id}");
+        $this->assertSame($this->me->id, $run->user_id);
+        $this->assertSame(42, $run->seed);
+    }
+
+    public function test_run_without_seed_gets_a_random_one(): void
+    {
+        $track = $this->track(null, 'Lehká', true, 'easy');
+
+        $this->actingAs($this->me)->post('/runs', $this->validRun($track));
+
+        $this->assertNotNull(TrainingRun::firstOrFail()->seed);
+    }
+
+    public function test_run_parameters_are_validated(): void
+    {
+        $track = $this->track(null, 'Lehká', true, 'easy');
+
+        $this->actingAs($this->me)
+            ->post('/runs', $this->validRun($track, [
+                'population_size' => 51, 'hidden_size' => 3, 'mutation_rate' => 0.9, 'mutation_strength' => 0,
+            ]))
+            ->assertSessionHasErrors(['population_size', 'hidden_size', 'mutation_rate', 'mutation_strength']);
+        $this->actingAs($this->me)->post('/runs', $this->validRun($track, ['track_id' => 999]))
+            ->assertSessionHasErrors('track_id');
+        $this->assertSame(0, TrainingRun::count());
+    }
+
+    public function test_user_id_cannot_be_injected(): void
+    {
+        $track = $this->track(null, 'Lehká', true, 'easy');
+
+        $this->actingAs($this->me)->post('/runs', $this->validRun($track, ['user_id' => $this->other->id]));
+
+        $this->assertSame($this->me->id, TrainingRun::firstOrFail()->user_id);
+    }
+
+    public function test_guest_is_sent_to_login(): void
+    {
+        $this->get('/tracks')->assertRedirect('/login');
+    }
+
+    public function test_malformed_track_id_is_a_validation_error_not_a_crash(): void
+    {
+        $this->actingAs($this->me)->post('/runs', ['track_id' => [1]] + $this->validRun($this->track(null, 'Lehká', true, 'easy')))
+            ->assertSessionHasErrors('track_id');
+        $this->actingAs($this->me)->get('/runs/create?track[]=1')->assertSessionHasErrors('track');
+        $this->actingAs($this->me)->get('/runs/create?track=999')->assertNotFound();
+    }
+
+    public function test_admin_can_start_a_run_on_a_private_track(): void
+    {
+        $secret = $this->track($this->other, 'Petřina tajná');
+        $this->me->is_admin = true;
+        $this->me->save();
+
+        $this->actingAs($this->me)->post('/runs', $this->validRun($secret))->assertRedirect();
+        $this->assertSame(1, TrainingRun::count());
+    }
+}

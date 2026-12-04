@@ -1,0 +1,129 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Track;
+use App\Models\TrainingRun;
+use App\Models\User;
+use App\Services\TrainingService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class TrainingServiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+
+    private Track $track;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->user = User::factory()->create();
+        // A 20 × 3 corridor with the finish at the right end.
+        $road = str_repeat('#', 19).'F';
+        $this->track = new Track([
+            'name' => 'Koridor',
+            'width' => 20,
+            'height' => 3,
+            'cells' => $road.$road.$road,
+            'start_x' => 0,
+            'start_y' => 1,
+            'start_angle' => 0.0,
+        ]);
+        $this->track->user()->associate($this->user);
+        $this->track->save();
+    }
+
+    private function makeRun(array $overrides = []): TrainingRun
+    {
+        $run = new TrainingRun($overrides + [
+            'track_id' => $this->track->id,
+            'population_size' => 8,
+            'hidden_size' => 4,
+            'mutation_rate' => 0.2,
+            'mutation_strength' => 0.5,
+            'seed' => 7,
+        ]);
+        $run->user()->associate($this->user);
+        $run->save();
+
+        return $run;
+    }
+
+    public function test_training_creates_numbered_generations_with_stats(): void
+    {
+        $run = $this->makeRun();
+
+        $generations = app(TrainingService::class)->train($run, 3);
+
+        $this->assertSame([1, 2, 3], array_map(fn ($g) => $g->number, $generations));
+        foreach ($generations as $generation) {
+            $this->assertCount(8, $generation->genomes);
+            $this->assertCount(8, $generation->fitness);
+            $this->assertSame(max($generation->fitness), $generation->best_fitness);
+        }
+    }
+
+    public function test_training_again_continues_from_the_last_generation(): void
+    {
+        $run = $this->makeRun();
+        $service = app(TrainingService::class);
+
+        $service->train($run, 2);
+        $more = $service->train($run->fresh(), 2);
+
+        $this->assertSame([3, 4], array_map(fn ($g) => $g->number, $more));
+        $this->assertSame(4, $run->generations()->count());
+    }
+
+    public function test_same_seed_gives_the_same_training(): void
+    {
+        $service = app(TrainingService::class);
+
+        $a = $service->train($this->makeRun(), 3);
+        $b = $service->train($this->makeRun(), 3);
+
+        $this->assertSame($a[2]->genomes, $b[2]->genomes);
+        $this->assertSame($a[2]->fitness, $b[2]->fitness);
+    }
+
+    public function test_transfer_starts_from_the_parent_best_car(): void
+    {
+        $service = app(TrainingService::class);
+        $parent = $this->makeRun();
+        $service->train($parent, 2);
+
+        $child = $this->makeRun(['parent_run_id' => $parent->id, 'seed' => 99]);
+        [$first] = $service->train($child, 1);
+
+        $this->assertSame($parent->fresh()->latestGeneration->bestGenome(), $first->genomes[0]);
+    }
+
+    public function test_replay_returns_a_path_for_every_car(): void
+    {
+        $run = $this->makeRun();
+        [$generation] = app(TrainingService::class)->train($run, 1);
+
+        $cars = app(TrainingService::class)->replay($run, $generation);
+
+        $this->assertCount(8, $cars);
+        $this->assertNotEmpty($cars[0]['path']);
+        $this->assertSame($generation->fitness, array_column($cars, 'fitness'));
+    }
+
+    public function test_transfer_needs_the_same_hidden_size(): void
+    {
+        $service = app(TrainingService::class);
+        $parent = $this->makeRun();
+        $service->train($parent, 1);
+        $child = $this->makeRun(['parent_run_id' => $parent->id, 'hidden_size' => 6]);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('same hidden layer size');
+
+        $service->train($child, 1);
+    }
+}

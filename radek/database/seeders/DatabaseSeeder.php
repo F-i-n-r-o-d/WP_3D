@@ -9,7 +9,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(PresetTrackSeeder::class);
+        $this->call([PresetTrackSeeder::class, PretrainedRunSeeder::class]);
 
         // A demo account for local development only (password: "password").
         if (app()->environment('local')) {

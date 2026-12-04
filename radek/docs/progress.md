@@ -11,3 +11,64 @@ Bug found in review: the first NeuralNetwork draft read each output bias right a
 Next: Laravel side (migrations, models, train endpoint).
 
 Review (done by hand, the reviewer workers could not start): no blocking bugs. Known limitation: a car moving diagonally can pass between two grass cells that only touch at a corner, because collision checks only the cell where the car ends the step. Brush-drawn walls are several cells thick, so this is left as is.
+
+## 2026-12-02 – Train and replay endpoints
+
+`TrainingService` breeds and stores generations; `POST /runs/{run}/train` (1–10 generations) and `GET /runs/{run}/generations/{n}/replay` expose it as JSON. Only the owner or an admin may use them (TrainingRunPolicy). 50 tests.
+
+What broke on the way: breeding needs every car's fitness, but generations stored only best and average, so a `fitness` column was added. JSON turned 3.0 into the integer 3; Generation now encodes with JSON_PRESERVE_ZERO_FRACTION. Transfer between runs with different hidden sizes now fails with a clear message instead of deep inside the network.
+
+Review: done by hand, no reviewer worker was available. Known limitation: two train requests for the same run at the same moment would both try to create the same generation number; the unique index rejects the second one (500) and nothing half-saved remains.
+
+Next: run page with the canvas replay, then login.
+
+## 2026-12-04 – Login and the run page
+
+Own register/login/logout (PR #5): 12 tests. Review found no blocking bug; fixed the IP-only login throttle (a class behind one school IP would lock itself out during the demo), case-sensitive e-mails on SQLite and bcrypt's 72-byte limit.
+
+Design: three mocks of the run page drawn on a real 30-generation run (graph paper, pit wall, orienteering map). Tomáš picked the pit wall; tokens are in DESIGN.md.
+
+Run page `/runs/{id}`: canvas replay of one generation from the replay endpoint, timing tower, slider over generations with a bar chart of finished cars, "Trénuj N" button that appends the new generations without reloading. Checked in a real browser at 390 px and 1440 px: replay, slider, training an empty run, no console errors. Found while looking at screenshots: the main padding was overridden by `.container`, the empty state collapsed the grid, and the selected bar was invisible when no car finished.
+
+Next: track list and "new run" form, so a run can be started from the UI; then the track editor.
+
+## 2026-12-04 – Track list, track page and new-run form
+
+`/tracks` lists presets, my tracks and other users' public tracks as tiles with a drawn preview. `/tracks/{id}` shows the track and my runs on it. `/runs/create?track=` validates the F12 ranges (StoreRunRequest) and picks a random seed when none is given, then opens the run page. TrackPolicy: public tracks and your own, admin everything; a private track of someone else is 403 for the page, the form and the POST.
+
+The track drawing moved from run.js into `public/js/track.js` (ES module), shared by the replay and the previews. 74 tests. Checked the whole flow in a browser at 390 and 1440 px: home, list, track, form (the browser blocks 60 cars), new run, training 5 generations, no console errors. Fixed from screenshots: runs created in the same second were in the wrong order; the big preview pushed the run list off screen.
+
+Next: the track editor (F6–F10), so users can draw their own tracks.
+
+## 2026-12-04 – Track look, presets and home page
+
+Tomáš asked for a more polished design and better looking tracks.
+
+- Tracks are no longer drawn as grey squares. Each surface is a cell mask, blurred and cut at 50 %: corners get round, but the edge stays where the physics has it, so a car still leaves the road exactly where it looks like it does. On top: red-and-white kerbs, mowed grass, asphalt and mud/ice textures, a bridge with planks, a checkered finish and a start line with an arrow. Cars got a body with a cockpit.
+- The two missing presets (F11): Střední (hairpin, S-bend, mud) and Těžká (narrow, two hairpins, ice, a bridge over a lake), drawn by `database/data/tracks/draw-presets.php` with a round brush along a Catmull-Rom curve. 30 cars first finish in generation 7 and 16.
+- Home page: a live demo on Lehká, where 11 random generation-1 cars crash while the pretrained car (F17) drives to the finish, next to a short explanation and the three presets. Computed from files by `DemoService`, so it works before seeding.
+- Car drawing is shared in `public/js/replay.js`.
+
+77 tests. Checked at 390 and 1440 px for guests and logged-in users, no console errors. Fixed from screenshots: letterbox bars around wide tracks (grass token is now the real grass colour), the demo legend wrapping on phone.
+
+Next: the track editor (F6–F10).
+
+## 2026-12-04 – Track editor
+
+F6–F10: `/tracks/create` and `/tracks/{id}/edit` with a round brush (1–8 cells), tools for road, mud, ice, water, bridge, finish, grass (eraser) and start (click and drag in the driving direction), undo (Ctrl+Z, 50 steps) and number keys 1–8. While dragging, painted cells are drawn as flat squares; on release the smooth track is drawn again (~50 ms), so painting stays fluid.
+
+The server never trusts the canvas (N9): TrackRequest checks the size (160 × 100), the cell alphabet, the start range, then TrackGrid's BFS (finish exists, start on road, finish reachable) and returns the reason in Czech. A failed save returns to the editor with the drawing intact. TrackPolicy: only the owner edits or deletes; presets have no owner, so only an admin. Deleting a track deletes its runs. Editor is desktop only (N11); a phone gets a short message.
+
+87 tests (10 new). Mutation check: an update policy that always allows makes the permission test fail. Drove the editor in a browser: drew a road, saving without a finish showed "Na trati chybí cíl.", then added finish, mud and start and saved. Fixed from screenshots: preview grass had a seam where the canvas ended; previews now leave grass to CSS.
+
+Review by hand (no worker budget left today).
+
+Next: transfer and pretrained start in the new-run form (F16, F17), leaderboard (F22), graph with several runs (F20).
+
+## 2026-12-04 – Transfer and the pretrained model
+
+F16 and F17 share one mechanism. `PretrainedRunSeeder` stores the pretrained car as a run without an owner, with one generation that holds just that car. "Start from the pretrained model" is then a transfer from that run, which TrainingService already supported (`parent_run_id`). The new-run form has a "Začít z" choice: random weights, the pretrained model, or any of my runs that have a generation, on any track. The hidden layer size is taken from the source, so a transferred brain always fits.
+
+StoreRunRequest only accepts my own runs or the ownerless one, and only with at least one generation (mutation check: without the owner condition the test fails). Nobody can open or train the ownerless run through the app. On the easy track, generation 1 from the pretrained model already has cars in the finish; from random weights it has none (tested). 94 tests.
+
+Next: leaderboard (F22) and the graph comparing runs (F20).
