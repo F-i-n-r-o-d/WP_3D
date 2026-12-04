@@ -6,7 +6,7 @@ use App\Models\Track;
 use App\Models\User;
 
 /**
- * Who may see a track (docs/architektura.md, "Práva"). Editing comes with the editor.
+ * Who may do what with a track (docs/architektura.md, "Práva"; N10).
  */
 class TrackPolicy
 {
@@ -19,5 +19,16 @@ class TrackPolicy
     public function view(User $user, Track $track): bool
     {
         return $track->is_public || $track->user_id === $user->id;
+    }
+
+    /** Only the owner. Presets have no owner, so only an admin (before()) can edit them (F11). */
+    public function update(User $user, Track $track): bool
+    {
+        return $track->user_id === $user->id;
+    }
+
+    public function delete(User $user, Track $track): bool
+    {
+        return $track->user_id === $user->id;
     }
 }

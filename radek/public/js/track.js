@@ -24,6 +24,12 @@ const COLORS = {
     start: '#ECEDEE',
 };
 
+/** One flat colour per cell type, for quick drawing while the editor brush moves. */
+export const FLAT_COLORS = {
+    '.': COLORS.grass, '#': COLORS.asphalt, m: COLORS.mud, i: COLORS.ice,
+    w: COLORS.water, b: COLORS.bridge, F: '#ECEDEE',
+};
+
 const isDrivable = (cell) => cell !== '.' && cell !== 'w';
 
 /** The part of the grid with something on it, plus a margin, so a small track is not tiny. */
@@ -48,8 +54,9 @@ export const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 /**
  * Returns a new canvas with the track drawn on it.
  * `scale` is device pixels per CSS pixel; one cell is CELL * scale device pixels.
+ * With `grass: false` the grass stays transparent and the page's CSS draws it (previews).
  */
-export function drawTrack(track, box, scale) {
+export function drawTrack(track, box, scale, { grass = true } = {}) {
     const px = CELL * scale; // device pixels per cell
     const width = Math.round(box.width * px);
     const height = Math.round(box.height * px);
@@ -108,18 +115,8 @@ export function drawTrack(track, box, scale) {
     };
 
     // Grass with mowing stripes.
-    ctx.fillStyle = COLORS.grass;
-    ctx.fillRect(0, 0, width, height);
-    ctx.save();
-    ctx.translate(width / 2, height / 2);
-    ctx.rotate(-Math.PI / 6);
-    ctx.fillStyle = COLORS.grassStripe;
-    const stripe = px * 5;
-    const reach = Math.hypot(width, height);
-    for (let s = -reach; s < reach; s += stripe * 2) {
-        ctx.fillRect(s, -reach, stripe, reach * 2);
-    }
-    ctx.restore();
+    if (grass) drawGrass(ctx, width, height, px);
+
 
     const drivable = maskOf(isDrivable);
     const has = (cell) => track.cells.includes(cell);
@@ -152,7 +149,7 @@ export function drawPreviews() {
         // Draw about twice the size the canvas is shown at: sharp, but not wasted work.
         const shown = canvas.clientWidth || 300;
         const scale = Math.min(pixelRatio(), (shown * 2) / (box.width * CELL));
-        const image = drawTrack(track, box, scale);
+        const image = drawTrack(track, box, scale, { grass: false });
         canvas.width = image.width;
         canvas.height = image.height;
         canvas.getContext('2d').drawImage(image, 0, 0);
@@ -160,6 +157,21 @@ export function drawPreviews() {
 }
 
 // ---------- textures ----------
+
+function drawGrass(ctx, width, height, px) {
+    ctx.fillStyle = COLORS.grass;
+    ctx.fillRect(0, 0, width, height);
+    ctx.save();
+    ctx.translate(width / 2, height / 2);
+    ctx.rotate(-Math.PI / 6);
+    ctx.fillStyle = COLORS.grassStripe;
+    const stripe = px * 5;
+    const reach = Math.hypot(width, height);
+    for (let s = -reach; s < reach; s += stripe * 2) {
+        ctx.fillRect(s, -reach, stripe, reach * 2);
+    }
+    ctx.restore();
+}
 
 function patternFrom(ctx, size, draw) {
     const tile = document.createElement('canvas');

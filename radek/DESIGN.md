@@ -36,6 +36,8 @@ Drawn by `public/js/track.js`. Each surface is a cell mask that is blurred and c
 | finish | black/white checker, 1 cell |
 | start | white line across the road and a chevron in the driving direction |
 
+Previews (tiles, track page) draw no grass; CSS paints it behind them with the same stripes, so there is no seam where the canvas ends.
+
 Cars: 12 × 6 px rounded body with a dark cockpit; best car #FFD400, crashed cars faded.
 
 ## Type
@@ -54,6 +56,9 @@ Spacing scale 4 8 12 16 24 32 48 (`--s1`…`--s7`). Radius 4 px everywhere. No s
 - Timing tower: ranked list, best car yellow, crashed muted, finished time green.
 - Readout: 4 numbers in a row (2×2 on phone).
 - Train control: number input joined to the red button; disabled state "Trénuju…".
+- Ghost button: outlined, for secondary actions (Upravit, Smazat with a red hover, Zpět).
+- Editor (desktop only, from 1024 px): tool list with surface swatches and number keys 1–8, brush slider, full 160 × 100 canvas; painted cells show as flat squares while dragging and the smooth track is drawn on release.
+- Flash message: panel with a green left edge after save or delete; form errors use a red edge.
 
 ## Motion
 App level: feedback only (button hover/press). The replay itself is the content. `prefers-reduced-motion` shows the finished replay without animation.

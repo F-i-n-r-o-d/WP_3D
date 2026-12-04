@@ -16,7 +16,20 @@
                 @endif
             </p>
         </div>
-        <a class="button" href="{{ route('runs.create', ['track' => $track->id]) }}">Nový trénink</a>
+        <div class="head-actions">
+            @can('update', $track)
+                <a class="ghost-button" href="{{ route('tracks.edit', $track) }}">Upravit</a>
+            @endcan
+            @can('delete', $track)
+                <form method="POST" action="{{ route('tracks.destroy', $track) }}"
+                      onsubmit="return confirm('Smazat trať i se všemi tréninky na ní?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="ghost-button danger">Smazat</button>
+                </form>
+            @endcan
+            <a class="button" href="{{ route('runs.create', ['track' => $track->id]) }}">Nový trénink</a>
+        </div>
     </div>
 
     <div class="track-panel track-panel-static">
