@@ -15,6 +15,7 @@ class TrainingRunController extends Controller
     /** The form for a new run on one track (F12). */
     public function create(Request $request): View
     {
+        $request->validate(['track' => ['required', 'integer']]);
         $track = Track::findOrFail($request->query('track'));
         Gate::authorize('view', $track);
 

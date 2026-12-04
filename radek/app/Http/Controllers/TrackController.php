@@ -23,6 +23,7 @@ class TrackController extends Controller
                 ->with('user')
                 ->withCount($myRuns)
                 ->latest()
+                ->limit(24) // every tile carries its whole grid, so the page stays small
                 ->get(),
         ]);
     }

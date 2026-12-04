@@ -80,7 +80,8 @@ class TrackAndRunPagesTest extends TestCase
 
         $this->actingAs($this->me)->get("/tracks/{$secret->id}")->assertForbidden();
         $this->actingAs($this->me)->get("/runs/create?track={$secret->id}")->assertForbidden();
-        $this->actingAs($this->me)->post('/runs', $this->validRun($secret))->assertForbidden();
+        // Same answer as for a track that does not exist, so private ids cannot be probed.
+        $this->actingAs($this->me)->post('/runs', $this->validRun($secret))->assertSessionHasErrors('track_id');
         $this->assertSame(0, TrainingRun::count());
     }
 
@@ -140,5 +141,23 @@ class TrackAndRunPagesTest extends TestCase
     public function test_guest_is_sent_to_login(): void
     {
         $this->get('/tracks')->assertRedirect('/login');
+    }
+
+    public function test_malformed_track_id_is_a_validation_error_not_a_crash(): void
+    {
+        $this->actingAs($this->me)->post('/runs', ['track_id' => [1]] + $this->validRun($this->track(null, 'Lehká', true, 'easy')))
+            ->assertSessionHasErrors('track_id');
+        $this->actingAs($this->me)->get('/runs/create?track[]=1')->assertSessionHasErrors('track');
+        $this->actingAs($this->me)->get('/runs/create?track=999')->assertNotFound();
+    }
+
+    public function test_admin_can_start_a_run_on_a_private_track(): void
+    {
+        $secret = $this->track($this->other, 'Petřina tajná');
+        $this->me->is_admin = true;
+        $this->me->save();
+
+        $this->actingAs($this->me)->post('/runs', $this->validRun($secret))->assertRedirect();
+        $this->assertSame(1, TrainingRun::count());
     }
 }
