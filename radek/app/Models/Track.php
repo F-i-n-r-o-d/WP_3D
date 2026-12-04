@@ -43,7 +43,14 @@ class Track extends Model
     /** What the canvas scripts in public/js/track.js need to draw the track. */
     public function forCanvas(): array
     {
-        return ['width' => $this->width, 'height' => $this->height, 'cells' => $this->cells];
+        return [
+            'width' => $this->width,
+            'height' => $this->height,
+            'cells' => $this->cells,
+            'start_x' => $this->start_x,
+            'start_y' => $this->start_y,
+            'start_angle' => $this->start_angle,
+        ];
     }
 
     /** The track as the plain-PHP object the simulation works with. */
