@@ -31,3 +31,11 @@ Design: three mocks of the run page drawn on a real 30-generation run (graph pap
 Run page `/runs/{id}`: canvas replay of one generation from the replay endpoint, timing tower, slider over generations with a bar chart of finished cars, "Trénuj N" button that appends the new generations without reloading. Checked in a real browser at 390 px and 1440 px: replay, slider, training an empty run, no console errors. Found while looking at screenshots: the main padding was overridden by `.container`, the empty state collapsed the grid, and the selected bar was invisible when no car finished.
 
 Next: track list and "new run" form, so a run can be started from the UI; then the track editor.
+
+## 2026-12-04 – Track list, track page and new-run form
+
+`/tracks` lists presets, my tracks and other users' public tracks as tiles with a drawn preview. `/tracks/{id}` shows the track and my runs on it. `/runs/create?track=` validates the F12 ranges (StoreRunRequest) and picks a random seed when none is given, then opens the run page. TrackPolicy: public tracks and your own, admin everything; a private track of someone else is 403 for the page, the form and the POST.
+
+The track drawing moved from run.js into `public/js/track.js` (ES module), shared by the replay and the previews. 74 tests. Checked the whole flow in a browser at 390 and 1440 px: home, list, track, form (the browser blocks 60 cars), new run, training 5 generations, no console errors. Fixed from screenshots: runs created in the same second were in the wrong order; the big preview pushed the run list off screen.
+
+Next: the track editor (F6–F10), so users can draw their own tracks.

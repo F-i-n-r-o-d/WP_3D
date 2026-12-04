@@ -16,6 +16,7 @@
             <a href="{{ route('home') }}" class="logo">Neuroauta</a>
             <nav class="site-nav">
                 @auth
+                    <a href="{{ route('tracks.index') }}">Tratě</a>
                     <span>{{ auth()->user()->name }}</span>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

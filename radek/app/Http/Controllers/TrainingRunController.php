@@ -2,12 +2,46 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreRunRequest;
+use App\Models\Track;
 use App\Models\TrainingRun;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class TrainingRunController extends Controller
 {
+    /** The form for a new run on one track (F12). */
+    public function create(Request $request): View
+    {
+        $track = Track::findOrFail($request->query('track'));
+        Gate::authorize('view', $track);
+
+        return view('runs.create', [
+            'track' => $track,
+            'defaults' => [
+                'population_size' => 30,
+                'hidden_size' => config('neuro.hidden_default'),
+                'mutation_rate' => 0.1,
+                'mutation_strength' => 0.5,
+            ],
+        ]);
+    }
+
+    public function store(StoreRunRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+        // Without a seed, pick one, so the run can still be repeated later (N3).
+        $data['seed'] ??= random_int(0, 2_147_483_647);
+
+        $run = new TrainingRun($data);
+        $run->user()->associate($request->user());
+        $run->save();
+
+        return redirect()->route('runs.show', $run);
+    }
+
     /** The run page: replay, generation slider, chart and the "Trénuj" button (F12–F14, F18–F20). */
     public function show(TrainingRun $run): View
     {
@@ -23,11 +57,7 @@ class TrainingRunController extends Controller
             'runUrl' => route('runs.show', $run),
             'populationSize' => $run->population_size,
             'pathEvery' => config('neuro.path_every'),
-            'track' => [
-                'width' => $track->width,
-                'height' => $track->height,
-                'cells' => $track->cells,
-            ],
+            'track' => $track->forCanvas(),
             'generations' => $run->generations()
                 ->get(['number', 'best_fitness', 'avg_fitness', 'finished_count', 'best_time'])
                 ->toArray(),

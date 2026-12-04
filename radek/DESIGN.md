@@ -13,6 +13,7 @@ The kerb stripe along the track panel and the timing tower that switches cars to
 | asphalt | #2A2C2F | page background, inputs |
 | panel | #34373B | panels, track grass |
 | edge | #474B50 | borders, dividers |
+| grass | #3A3D41 | track grass, preview background, row hover |
 | text | #ECEDEE | text, other cars |
 | muted | #9EA4AA | labels, crashed cars |
 | kerb | #E10600 | main action, track edge, slider |

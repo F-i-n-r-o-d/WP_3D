@@ -34,6 +34,18 @@ class Track extends Model
         return $this->difficulty !== null;
     }
 
+    /** Czech name of the difficulty for presets, null for user tracks. */
+    public function difficultyLabel(): ?string
+    {
+        return ['easy' => 'Lehká', 'medium' => 'Střední', 'hard' => 'Těžká'][$this->difficulty] ?? null;
+    }
+
+    /** What the canvas scripts in public/js/track.js need to draw the track. */
+    public function forCanvas(): array
+    {
+        return ['width' => $this->width, 'height' => $this->height, 'cells' => $this->cells];
+    }
+
     /** The track as the plain-PHP object the simulation works with. */
     public function grid(): TrackGrid
     {
