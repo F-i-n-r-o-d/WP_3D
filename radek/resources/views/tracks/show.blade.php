@@ -1,0 +1,51 @@
+@extends('layouts.app')
+
+@section('title', $track->name)
+
+@section('content')
+    <p class="back"><a href="{{ route('tracks.index') }}">Tratě</a></p>
+
+    <div class="page-head">
+        <div>
+            <h1>{{ $track->name }}</h1>
+            <p class="page-sub">
+                @if ($track->isPreset())
+                    Předpřipravená trať, obtížnost {{ mb_strtolower($track->difficultyLabel()) }}
+                @else
+                    Trať {{ $track->user_id === auth()->id() ? 'je tvoje' : 'od '.$track->user->name }}
+                @endif
+            </p>
+        </div>
+        <a class="button" href="{{ route('runs.create', ['track' => $track->id]) }}">Nový trénink</a>
+    </div>
+
+    <div class="track-panel track-panel-static">
+        <canvas data-track="{{ json_encode($track->forCanvas()) }}" aria-label="Trať {{ $track->name }}"></canvas>
+    </div>
+
+    <section class="track-section">
+        <h2>Moje tréninky na této trati</h2>
+        @if ($runs->isEmpty())
+            <p class="empty">Na této trati zatím nemáš žádný trénink.</p>
+        @else
+            <ol class="run-list">
+                @foreach ($runs as $run)
+                    @php($last = $run->latestGeneration)
+                    <li>
+                        <a href="{{ route('runs.show', $run) }}">
+                            <span class="run-list-name">Trénink #{{ $run->id }}</span>
+                            <span class="run-list-stat"><b>{{ $last?->number ?? 0 }}</b> generací</span>
+                            <span class="run-list-stat"><b>{{ $last ? $last->finished_count.' / '.$run->population_size : '–' }}</b> v cíli</span>
+                            <span class="run-list-stat run-list-best"><b>{{ $last?->best_time ?? '–' }}</b> nejlepší čas</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </section>
+
+    <script type="module">
+        import { drawPreviews } from '{{ asset('js/track.js') }}';
+        drawPreviews();
+    </script>
+@endsection

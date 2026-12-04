@@ -1,97 +1,35 @@
 // Run page: draws the track, replays one generation, trains more generations.
 // The server computes everything; this script only draws what it gets back.
 
+import { CELL, drawTrack, pixelRatio, trackBox } from './track.js';
+
 const data = JSON.parse(document.getElementById('run-data').textContent);
 const root = document.querySelector('[data-run]');
 const $ = (selector) => root.querySelector(selector);
 const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const CELL = 6;             // pixels per track cell in the drawing
 const STEPS_PER_FRAME = 1;  // path points advanced per animation frame
 const PAUSE_FRAMES = 60;    // frames to hold the end of a replay before it loops
 
 const colors = {
-    grass: '#3A3D41',
-    road: '#55595E',
-    mud: '#6B5A45',
-    ice: '#7C8C96',
-    water: '#2D4A63',
-    bridge: '#6A6E73',
-    edge: '#E10600',
     trail: 'rgba(236, 237, 238, 0.18)',
     car: '#ECEDEE',
     best: '#FFD400',
     out: 'rgba(236, 237, 238, 0.25)',
     bar: '#5F6469',
 };
-const cellColors = { '.': colors.grass, '#': colors.road, m: colors.mud, i: colors.ice, w: colors.water, b: colors.bridge };
-const track = data.track;
-const cellAt = (x, y) => track.cells[y * track.width + x];
-const drivable = (cell) => cell !== '.' && cell !== 'w';
 
 // ---------- Track ----------
 
-// Only the part of the 160 x 100 grid with road in it, plus a margin.
-const box = (() => {
-    let x0 = track.width, y0 = track.height, x1 = 0, y1 = 0;
-    for (let y = 0; y < track.height; y++) {
-        for (let x = 0; x < track.width; x++) {
-            if (cellAt(x, y) !== '.') {
-                x0 = Math.min(x0, x); y0 = Math.min(y0, y);
-                x1 = Math.max(x1, x); y1 = Math.max(y1, y);
-            }
-        }
-    }
-    const margin = 4;
-    x0 = Math.max(0, x0 - margin); y0 = Math.max(0, y0 - margin);
-    x1 = Math.min(track.width - 1, x1 + margin); y1 = Math.min(track.height - 1, y1 + margin);
-    return { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
-})();
-
-const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
+const box = trackBox(data.track);
+const ratio = pixelRatio();
+// The track never changes, so it is drawn once and copied every frame.
+const trackImage = drawTrack(data.track, box, ratio);
 const canvas = $('[data-canvas]');
-canvas.width = box.width * CELL * pixelRatio;
-canvas.height = box.height * CELL * pixelRatio;
+canvas.width = trackImage.width;
+canvas.height = trackImage.height;
 const ctx = canvas.getContext('2d');
-
-// The track never changes, so it is drawn once into a hidden canvas and copied every frame.
-const trackImage = document.createElement('canvas');
-trackImage.width = canvas.width;
-trackImage.height = canvas.height;
-drawTrack(trackImage.getContext('2d'));
-
-function drawTrack(g) {
-    g.scale(pixelRatio, pixelRatio);
-    g.translate(-box.x * CELL, -box.y * CELL);
-
-    for (let y = box.y; y < box.y + box.height; y++) {
-        for (let x = box.x; x < box.x + box.width; x++) {
-            const cell = cellAt(x, y);
-            g.fillStyle = cell === 'F' ? ((x + y) % 2 ? '#FFFFFF' : '#111111') : cellColors[cell];
-            g.fillRect(x * CELL, y * CELL, CELL, CELL);
-        }
-    }
-
-    // Red edge wherever a drivable cell touches grass or water.
-    g.strokeStyle = colors.edge;
-    g.lineWidth = 1.5;
-    g.beginPath();
-    for (let y = box.y; y < box.y + box.height; y++) {
-        for (let x = box.x; x < box.x + box.width; x++) {
-            const here = drivable(cellAt(x, y));
-            if (x + 1 < track.width && here !== drivable(cellAt(x + 1, y))) {
-                g.moveTo((x + 1) * CELL, y * CELL);
-                g.lineTo((x + 1) * CELL, (y + 1) * CELL);
-            }
-            if (y + 1 < track.height && here !== drivable(cellAt(x, y + 1))) {
-                g.moveTo(x * CELL, (y + 1) * CELL);
-                g.lineTo((x + 1) * CELL, (y + 1) * CELL);
-            }
-        }
-    }
-    g.stroke();
-}
 
 // ---------- Replay ----------
 
@@ -104,7 +42,7 @@ let animation = null;
 function drawFrame() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(trackImage, 0, 0);
-    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, -box.x * CELL * pixelRatio, -box.y * CELL * pixelRatio);
+    ctx.setTransform(ratio, 0, 0, ratio, -box.x * CELL * ratio, -box.y * CELL * ratio);
 
     // The best car last, so it is drawn on top.
     const order = cars.map((car, i) => i).filter((i) => i !== best).concat(cars.length ? [best] : []);

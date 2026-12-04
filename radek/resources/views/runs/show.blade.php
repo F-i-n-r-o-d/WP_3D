@@ -3,6 +3,8 @@
 @section('title', $track->name)
 
 @section('content')
+    <p class="back"><a href="{{ route('tracks.show', $track) }}">{{ $track->name }}</a></p>
+
     <div class="run-head">
         <h1>{{ $track->name }}</h1>
         <p class="run-sub">Trénink #{{ $run->id }}, {{ $run->population_size }} aut</p>
@@ -50,5 +52,5 @@
     </div>
 
     <script type="application/json" id="run-data">@json($data)</script>
-    <script src="{{ asset('js/run.js') }}"></script>
+    <script type="module" src="{{ asset('js/run.js') }}"></script>
 @endsection
