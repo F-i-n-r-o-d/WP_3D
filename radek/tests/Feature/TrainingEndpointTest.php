@@ -92,7 +92,7 @@ class TrainingEndpointTest extends TestCase
         $response = $this->actingAs($this->owner)->getJson("/runs/{$this->run->id}/generations/1/replay");
 
         $response->assertOk()->assertJsonCount(6, 'cars')->assertJsonStructure([
-            'generation', 'best', 'cars' => [['fitness', 'finished', 'path']],
+            'generation', 'best', 'cars' => [['fitness', 'finished', 'steps', 'path']],
         ]);
     }
 

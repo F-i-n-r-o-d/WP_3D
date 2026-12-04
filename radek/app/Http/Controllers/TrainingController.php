@@ -46,6 +46,7 @@ class TrainingController extends Controller
             'cars' => array_map(fn ($car) => [
                 'fitness' => $car['fitness'],
                 'finished' => $car['finished'],
+                'steps' => $car['steps'],
                 'path' => $car['path'],
             ], $cars),
         ]);
