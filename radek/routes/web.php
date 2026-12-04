@@ -11,8 +11,8 @@ Route::middleware('guest')->group(function () {
     Route::get('/register', [RegisterController::class, 'create'])->name('register');
     Route::post('/register', [RegisterController::class, 'store']);
     Route::get('/login', [LoginController::class, 'create'])->name('login');
-    // At most 5 login attempts per minute, so a password cannot be guessed quickly.
-    Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:5,1');
+    // Limit defined in AppServiceProvider, so a password cannot be guessed quickly.
+    Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:login');
 });
 
 Route::middleware('auth')->group(function () {
