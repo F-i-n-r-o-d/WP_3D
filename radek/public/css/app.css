@@ -193,6 +193,14 @@ a.button { display: inline-block; margin-top: 0; text-decoration: none; }
 .run-list-stat b { font: 700 20px var(--font-display); color: var(--text); font-variant-numeric: tabular-nums; margin-right: var(--s1); }
 .run-list-best b { color: var(--best); }
 
+.track-leaderboard { width: 100%; border-collapse: collapse; background: var(--panel); text-align: left; }
+.track-leaderboard :is(th, td) { padding: var(--s2) var(--s3); overflow-wrap: anywhere; }
+.track-leaderboard thead { color: var(--muted); }
+.track-leaderboard tbody tr { border-top: 1px solid var(--edge); }
+.track-leaderboard :is(th, td):last-child { text-align: right; white-space: nowrap; }
+.track-leaderboard td { font-variant-numeric: tabular-nums; }
+.track-leaderboard tbody tr:first-child td:last-child { color: var(--best); }
+
 @media (max-width: 700px) {
     .run-list a { grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
     .run-list-name { grid-column: 1 / -1; }
