@@ -10,6 +10,18 @@
     <header class="site-header">
         <div class="container">
             <a href="{{ route('home') }}" class="logo">Neuroauta</a>
+            <nav class="site-nav">
+                @auth
+                    <span>{{ auth()->user()->name }}</span>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="link-button">Odhlásit</button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}">Přihlásit</a>
+                    <a href="{{ route('register') }}">Registrace</a>
+                @endauth
+            </nav>
         </div>
     </header>
 
