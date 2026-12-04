@@ -11,4 +11,19 @@ return [
         'start_y' => 50,
         'start_angle' => -M_PI / 4,
     ],
+    // medium.txt and hard.txt are drawn by draw-presets.php.
+    'medium' => [
+        'name' => 'Střední',
+        'file' => 'medium.txt',
+        'start_x' => 12,
+        'start_y' => 82,
+        'start_angle' => 0.0,
+    ],
+    'hard' => [
+        'name' => 'Těžká',
+        'file' => 'hard.txt',
+        'start_x' => 10,
+        'start_y' => 14,
+        'start_angle' => 0.0,
+    ],
 ];
