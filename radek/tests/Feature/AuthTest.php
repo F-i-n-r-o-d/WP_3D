@@ -100,4 +100,32 @@ class AuthTest extends TestCase
 
         $this->post('/login', ['email' => 'a@example.com', 'password' => 'x'])->assertStatus(419);
     }
+
+    public function test_throttle_is_per_email_so_classmates_on_one_ip_can_log_in(): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', ['email' => 'nikdo@example.com', 'password' => 'spatne-heslo']);
+        }
+        $classmate = User::factory()->create(['password' => 'tajneheslo']);
+
+        $this->post('/login', ['email' => $classmate->email, 'password' => 'tajneheslo'])->assertRedirect('/');
+    }
+
+    public function test_email_is_case_insensitive(): void
+    {
+        $this->post('/register', $this->registration(['email' => 'Tomas@Example.com']));
+        $this->post('/logout');
+
+        $this->post('/register', $this->registration(['email' => 'tomas@example.com']))->assertSessionHasErrors('email');
+        $this->post('/login', ['email' => 'TOMAS@example.com', 'password' => 'tajneheslo'])->assertRedirect('/');
+        $this->assertAuthenticated();
+    }
+
+    public function test_password_longer_than_72_characters_is_refused(): void
+    {
+        $long = str_repeat('a', 73);
+
+        $this->post('/register', $this->registration(['password' => $long, 'password_confirmation' => $long]))
+            ->assertSessionHasErrors('password');
+    }
 }

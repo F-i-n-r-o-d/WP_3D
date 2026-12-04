@@ -17,6 +17,9 @@ class LoginController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        // Tomas@x.cz and tomas@x.cz are the same address.
+        $request->merge(['email' => strtolower((string) $request->input('email'))]);
+
         $credentials = $request->validate([
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
