@@ -25,12 +25,13 @@ class TrackLeaderboardTest extends TestCase
         $this->record($easy, $unfinished, null);
         $this->record($medium, $unfinished, 1);
 
-        $response = $this->actingAs($first)->get(route('tracks.show', $easy))->assertOk();
+        $response = $this->get(route('tracks.show', $easy))->assertOk();
         $rows = $response->viewData('leaderboard');
 
         $this->assertSame([$first->name, $second->name, $third->name], $rows->pluck('name')->all());
         $this->assertSame([120, 120, 140], $rows->pluck('best_time')->map(fn ($time) => (int) $time)->all());
         $response->assertSeeInOrder(['Žebříček trati', $first->name, $second->name, $third->name]);
+        $response->assertDontSee('Moje tréninky')->assertDontSee('Trénink #');
     }
 
     private function record(Track $track, User $user, ?int ...$times): void

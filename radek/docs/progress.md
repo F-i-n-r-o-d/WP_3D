@@ -88,3 +88,11 @@ F22 ranks each driver by their quickest finish across every generation and run o
 95 tests pass. The new ranking test covers ties, multiple finishes per driver, unfinished generations, and another track. The standings rendered at 390 px and 1440 px without overflow or script errors. Reviewed locally after the worker pool reached its limit.
 
 Next: compare runs on the same track (F20).
+
+## 2026-12-04 – Public track browsing
+
+Visitors can browse public tracks and view preset standings without an account. The track policy rejects private tracks for guests. Editing, creating runs, training, and replay still require authentication. Guest views show a sign-in action in place of training controls.
+
+109 tests pass. The access tests cover public and private tracks, hidden presets, guest standings, and login redirects for protected actions. Chromium at 390 px and 1440 px confirmed navigation, standings, and the sign-in link without overflow or script errors. Reviewed locally after the worker pool reached its limit.
+
+Next: race mode and administration.
