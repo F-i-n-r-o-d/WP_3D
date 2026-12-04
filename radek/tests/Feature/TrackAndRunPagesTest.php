@@ -138,9 +138,28 @@ class TrackAndRunPagesTest extends TestCase
         $this->assertSame($this->me->id, TrainingRun::firstOrFail()->user_id);
     }
 
-    public function test_guest_is_sent_to_login(): void
+    public function test_guest_can_browse_public_tracks_without_private_tracks_or_run_actions(): void
     {
-        $this->get('/tracks')->assertRedirect('/login');
+        $public = $this->track($this->other, 'Veřejný okruh', true);
+        $private = $this->track($this->other, 'Soukromý okruh');
+        $this->track(null, 'Lehká', true, 'easy');
+        $hiddenPreset = $this->track(null, 'Skrytá zkouška', false, 'hard');
+        $this->get('/')->assertOk()->assertDontSee($hiddenPreset->name);
+        $this->get("/tracks/{$hiddenPreset->id}")->assertForbidden();
+        $run = $this->other->trainingRuns()->create($this->validRun($public) + ['seed' => 1]);
+
+        $this->get('/tracks')->assertOk()
+            ->assertSee('Lehká')->assertSee($public->name)->assertDontSee($private->name)
+            ->assertDontSee('Nakreslit trať')->assertDontSee($hiddenPreset->name);
+        $this->get("/tracks/{$public->id}")->assertOk()
+            ->assertSee('Přihlásit se a trénovat')
+            ->assertDontSee('Moje tréninky')
+            ->assertDontSee(route('runs.show', $run));
+        $this->get("/tracks/{$private->id}")->assertForbidden();
+        $this->get('/tracks/create')->assertRedirect('/login');
+        $this->get("/tracks/{$public->id}/edit")->assertRedirect('/login');
+        $this->get("/runs/{$run->id}")->assertRedirect('/login');
+        $this->post("/runs/{$run->id}/train", ['count' => 1])->assertRedirect('/login');
     }
 
     public function test_malformed_track_id_is_a_validation_error_not_a_crash(): void

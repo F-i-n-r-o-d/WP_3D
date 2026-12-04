@@ -15,14 +15,18 @@ class TrackController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $myRuns = ['trainingRuns as my_runs_count' => fn ($query) => $query->where('user_id', $user->id)];
+        $myRuns = $user ? ['trainingRuns as my_runs_count' => fn ($query) => $query->where('user_id', $user->id)] : [];
 
         return view('tracks.index', [
-            'presets' => Track::whereNotNull('difficulty')->withCount($myRuns)->orderBy('id')->get(),
-            'mine' => $user->tracks()->withCount($myRuns)->latest()->get(),
+            'presets' => Track::whereNotNull('difficulty')
+                ->when($user === null, fn ($query) => $query->where('is_public', true))
+                ->withCount($myRuns)
+                ->orderBy('id')
+                ->get(),
+            'mine' => $user?->tracks()->withCount($myRuns)->latest()->get() ?? collect(),
             'public' => Track::where('is_public', true)
                 ->whereNull('difficulty')
-                ->where('user_id', '!=', $user->id)
+                ->when($user, fn ($query) => $query->where('user_id', '!=', $user->id))
                 ->with('user')
                 ->withCount($myRuns)
                 ->latest()
@@ -53,11 +57,11 @@ class TrackController extends Controller
             'leaderboard' => $leaderboard,
             'track' => $track,
             // Only my runs here; other people's runs are private.
-            'runs' => $request->user()->trainingRuns()
+            'runs' => $request->user()?->trainingRuns()
                 ->where('track_id', $track->id)
                 ->with('latestGeneration')
                 ->latest('id')
-                ->get(),
+                ->get() ?? collect(),
         ]);
     }
 

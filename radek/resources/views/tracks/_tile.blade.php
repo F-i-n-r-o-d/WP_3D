@@ -6,10 +6,9 @@
         <span class="track-tile-meta">
             @if ($track->isPreset())
                 Předpřipravená
-            @elseif (auth()->guest())
-            @elseif ($track->user_id === auth()->id())
+            @elseif (auth()->check() && $track->user_id === auth()->id())
                 {{ $track->is_public ? 'Veřejná' : 'Jen pro mě' }}
-            @else
+            @elseif ($track->user)
                 Autor: {{ $track->user->name }}
             @endif
             @if (($track->my_runs_count ?? 0) > 0)
