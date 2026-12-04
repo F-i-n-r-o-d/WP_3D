@@ -13,7 +13,7 @@ Jak to postavit a v jakém pořadí. Požadavky (F1–F25, N1–N16) jsou v [poz
 
 Proč takhle: kdyby fyzika běžela v JS a PHP jen ukládalo, Laravel by byl jen úložiště. Kdyby JS posílal serveru každý krok, bylo by to 60 požadavků za sekundu. Takhle je jeden požadavek na N generací.
 
-Jediné místo, kde se fyzika opakuje, je auto hráče v závodě (F21). Je to asi 40 řádků JS a do žebříčku se nepočítá (F23), takže nevadí, když se o kousek liší.
+Jediné místo, kde se fyzika opakuje, je auto hráče v závodě (F21). Hráč se řídí klávesnicí, soupeř je přehrávka spočítaná serverem. Výsledek závodu se zobrazí jen hráči a nezapisuje se do žebříčku (F23).
 
 ## Jak se auto učí
 
@@ -65,7 +65,7 @@ Z jedné generace do další:
 
 Náhodná čísla jdou přes seed uložený u tréninku, aby šel výsledek zopakovat (N3).
 
-Pokračování (F15) = vezmu genomy poslední generace a jedu dál. Přenos (F16) = nová populace jsou zmutované kopie nejlepšího genomu jiného tréninku (musí mít stejné H). Předtrénovaný model (F17) = trénink na lehké trati, který přidá seeder.
+Pokračování (F15) navazuje na genomy poslední generace. Při přenosu (F16) se velikost skryté vrstvy převezme ze zdrojového tréninku. První auto použije nejlepší genom z jeho poslední generace beze změny, ostatní jeho mutace. Předtrénovaný model (F17) funguje stejně. Seeder ho uloží jako trénink bez uživatele s jediným genomem z lehké trati.
 
 ## Třídy v `app/Neuro`
 
@@ -77,7 +77,7 @@ Pokračování (F15) = vezmu genomy poslední generace a jedu dál. Přenos (F16
 | `Simulation` | Pustí celou generaci na trati, vrátí skóre a (když je potřeba) trasy pro přehrání. |
 | `Evolution` | Výběr, křížení, mutace, náhodné genomy. |
 
-Controller volá jen `Simulation` a `Evolution`, nic nepočítá sám.
+Controller deleguje trénink a přehrávku na `TrainingService`. Služba volá `Simulation` a `Evolution` a ukládá generace.
 
 ## Databáze
 
@@ -88,17 +88,18 @@ users
 tracks
   id, user_id (null u předpřipravených), name,
   difficulty (easy/medium/hard, null u uživatelských),
-  is_public, cells (text 16 000 znaků), start_x, start_y, start_angle,
+  is_public, width, height, cells (text 16 000 znaků při 160 × 100), start_x, start_y, start_angle,
   timestamps
 
 training_runs
-  id, user_id, track_id, parent_run_id (null, odkud se přenášelo),
+  id, user_id (null u předtrénovaného modelu), track_id,
+  parent_run_id (zdroj přenosu, jinak null),
   population_size, hidden_size, mutation_rate, mutation_strength, seed,
   timestamps
 
 generations
   id, training_run_id, number,
-  genomes (JSON, váhy všech aut),
+  genomes (JSON, váhy všech aut), fitness (JSON, skóre po autech),
   best_fitness, avg_fitness, finished_count, best_time (počet kroků, null),
   timestamps
 ```
@@ -113,40 +114,44 @@ Velikost: 30 aut × 56 vah ≈ 1700 čísel na generaci, asi 20 kB JSON. 100 gen
 
 | URL | Co tam je |
 |-----|-----------|
-| `/` | Úvod, odkazy na 3 předpřipravené tratě a žebříčky |
+| `/` | Úvod s ukázkovou jízdou |
 | `/register`, `/login` | Formuláře |
-| `/tracks` | Moje tratě a veřejné tratě |
+| `/tracks` | Předpřipravené, vlastní a veřejné tratě |
 | `/tracks/create`, `/tracks/{id}/edit` | Editor |
 | `/tracks/{id}` | Detail tratě, tréninky na ní, žebříček |
 | `/runs/create?track={id}` | Parametry nového tréninku |
 | `/runs/{id}` | Přehrávání, posuvník generací, graf, tlačítko „Trénuj N“ |
-| `/runs/{id}/race` | Závod proti nejlepšímu autu |
-| `/admin/users` | Správa uživatelů |
+| `/runs/{id}/race` | Plánovaný závod proti nejlepšímu autu |
+| `/admin/users` | Plánovaná správa uživatelů |
 
 JSON pro JS: `POST /runs/{id}/train`, `GET /runs/{id}/generations/{n}/replay`.
 
-## Větve a Pull Requesty
+## Stav k 4. 12. 2026
 
-Projekt je ve složce `radek/`. Každý PR má vlastní větev `radek-<co>` z aktuálního `main`. Když ještě není předchozí PR mergnutý, nová větev vychází z té předchozí. Commity jsou malé, každý dělá jednu věc a projde testy.
+- Soukromé `main` má přihlášení, editor, tři tratě, trénink s přehrávkou a přenos z vlastního nebo předtrénovaného modelu. Graf na stránce tréninku zatím zobrazuje jeden trénink.
+- Žebříček předpřipravených tratí (F22) je v soukromé větvi `tomas/leaderboard`. Řadí podle nejrychlejšího dokončení na dané trati a zobrazuje jeden výsledek na uživatele.
+- Ve školním repozitáři jsou otevřené navazující PR [#31](https://github.com/F-i-n-r-o-d/WP_3D/pull/31), [#32](https://github.com/F-i-n-r-o-d/WP_3D/pull/32) a [#33](https://github.com/F-i-n-r-o-d/WP_3D/pull/33). #33 obsahuje změny do editoru a přenosu včetně.
+- Modely aut a okolí jsou připravené. Prohlížeč zatím používá 2D canvas. Modely ani souřadnice Monzy samy o sobě netvoří hratelnou trať.
 
-| # | Větev | Obsah | Požadavky | Hotovo do |
-|---|-------|-------|-----------|-----------|
-| 0 | `radek` | Tento plán a požadavky | – | 1. 12. |
-| 1 | `radek-setup` | Čistý Laravel v `radek/`, SQLite, layout, README | N16 | 5. 12. |
-| 2 | `radek-auth` | Registrace, přihlášení, role admin, testy | F1–F5, N8 | 8. 12. |
-| 3 | `radek-tracks` | Tabulka tratí, editor se štětcem, `TrackGrid` + BFS, práva | F6–F10, N9, N10 | 13. 12. |
-| 4 | `radek-neuro` | `NeuralNetwork`, `Car`, `Simulation`, `Evolution` + unit testy, bez UI | N1–N3, N6 | 17. 12. |
-| 5 | `radek-training` | Tréninky, generace, tlačítko trénuj, přehrávání, posuvník, graf | F12–F15, F18–F20 | 21. 12. |
-| 6 | `radek-presets` | 3 tratě, předtrénovaný model, přenos, žebříček | F11, F16, F17, F22 | 23. 12. |
-| 7 | `radek-race-admin` | Závod proti AI, administrace | F21, F23–F25 | 30. 12. |
-| 8 | `radek-final` | Opravy, úklid, poznámky k obhajobě | – | 3. 1. |
+## Zbývající práce
 
-Co je nutné a co jde vynechat, když nebude čas: PR 1–6 jsou jádro. PR 7 je navíc, závod jde zkrátit nebo vypustit.
+| Pořadí | Co dokončit | Jak poznáme, že to funguje |
+|--------|-------------|-----------------------------|
+| 1 | Porovnání tréninků (F20) | V jednom grafu jsou nejlepší i průměrná skóre po generacích. Lze přidat vlastní tréninky stejné tratě. Server odmítne cizí trénink i trénink z jiné tratě. |
+| 2 | Veřejné tratě a žebříčky | Host vidí veřejné a předpřipravené tratě a jejich dostupné žebříčky. Soukromá trať a cizí trénink zůstanou nepřístupné. Editor a trénování vyžadují přihlášení. |
+| 3 | Závod a administrace (F21, F23–F25) | Na počítači jde závodit proti přehrávce. Čas hráče se do žebříčku neukládá. Správu účtů a moderaci tratí a tréninků kontroluje server. |
+| 4 | Odevzdání a obhajoba (N6, N12–N16) | Čistý checkout jde spustit podle README. Projdou testy, ověření v Chrome a Firefoxu, mobilní přehrávka a měření na školním PC. Na lehké trati lze předvést rozdíl mezi náhodným a předtrénovaným startem. |
 
-Kontrola před každým PR: diff mění jen `radek/`, testy projdou, `.env` a `vendor/` nejsou v gitu.
+Volitelné po ověření požadavků: 3D přehrávka s kamerou shora a u trati. Načítá se až po otevření 3D pohledu. Vygenerované bariéry a další detaily respektují okraj silnice a nemění kolize. První verze použije jen modely, které se do prostoru tratě vejdou. Přehled modelů a velikostí je v [racing-assets.md](racing-assets.md).
+
+## Školní PR a termín
+
+Soukromá větev slouží k vývoji a ověření. Do školního repozitáře se přenášejí hotové commity do `radek/`. Pokud předchozí PR stále čeká, další větev na něj navazuje. Před otevřením zkontrolujeme diff proti základní větvi PR, slučitelnost s aktuálním školním `main` a testy ve školním checkoutu. `.env` a `vendor/` do gitu nepatří.
+
+Finální PR musí být hotový před první hodinou po vánočních prázdninách. Na kontrolu a opravy je vyhrazený čas po dokončení funkcí. Pokud se práce protáhne, odloží se volitelná 3D přehrávka a Monza. Rozsah dohodnutých požadavků se řeší zvlášť.
 
 ## Rizika
 
-- PHP je na simulaci pomalé. Když jedna generace potrvá přes 2 s, zmenším mřížku senzorů (krok 2 políčka) nebo počet kroků.
-- Auta se nenaučí těžkou trať. Proto je přenos z lehčí trati a předtrénovaný model.
-- Vánoce. Mezi 24. a 26. 12. nepočítám s prací, rezerva je PR 8.
+- N6 zatím potřebuje měření na školním PC. Pokud simulace překročí 2 s na generaci pro 30 aut, nejdřív změříme, kde tráví čas. Změny fyziky nebo senzorů mohou změnit výsledky a platnost předtrénovaného modelu.
+- Dosažitelný cíl podle BFS nezaručuje, že se auto naučí projet složitou trať. Pro obhajobu použijeme ověřený trénink na lehké trati.
+- Školní PR čekají na review. Před finálním odevzdáním je potřeba ověřit, že na sebe navazují a žádný neblokuje poslední změny.
