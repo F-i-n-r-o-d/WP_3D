@@ -52,3 +52,15 @@ Tomáš asked for a more polished design and better looking tracks.
 77 tests. Checked at 390 and 1440 px for guests and logged-in users, no console errors. Fixed from screenshots: letterbox bars around wide tracks (grass token is now the real grass colour), the demo legend wrapping on phone.
 
 Next: the track editor (F6–F10).
+
+## 2026-12-04 – Track editor
+
+F6–F10: `/tracks/create` and `/tracks/{id}/edit` with a round brush (1–8 cells), tools for road, mud, ice, water, bridge, finish, grass (eraser) and start (click and drag in the driving direction), undo (Ctrl+Z, 50 steps) and number keys 1–8. While dragging, painted cells are drawn as flat squares; on release the smooth track is drawn again (~50 ms), so painting stays fluid.
+
+The server never trusts the canvas (N9): TrackRequest checks the size (160 × 100), the cell alphabet, the start range, then TrackGrid's BFS (finish exists, start on road, finish reachable) and returns the reason in Czech. A failed save returns to the editor with the drawing intact. TrackPolicy: only the owner edits or deletes; presets have no owner, so only an admin. Deleting a track deletes its runs. Editor is desktop only (N11); a phone gets a short message.
+
+87 tests (10 new). Mutation check: an update policy that always allows makes the permission test fail. Drove the editor in a browser: drew a road, saving without a finish showed "Na trati chybí cíl.", then added finish, mud and start and saved. Fixed from screenshots: preview grass had a seam where the canvas ended; previews now leave grass to CSS.
+
+Review by hand (no worker budget left today).
+
+Next: transfer and pretrained start in the new-run form (F16, F17), leaderboard (F22), graph with several runs (F20).

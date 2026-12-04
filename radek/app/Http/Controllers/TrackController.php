@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\TrackRequest;
 use App\Models\Track;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -41,5 +43,57 @@ class TrackController extends Controller
                 ->latest('id')
                 ->get(),
         ]);
+    }
+
+    public function create(): View
+    {
+        // An empty grid: all grass, start in the left middle, pointing right.
+        $track = new Track([
+            'name' => '',
+            'is_public' => false,
+            'width' => TrackRequest::WIDTH,
+            'height' => TrackRequest::HEIGHT,
+            'cells' => str_repeat('.', TrackRequest::WIDTH * TrackRequest::HEIGHT),
+            'start_x' => 20,
+            'start_y' => 50,
+            'start_angle' => 0.0,
+        ]);
+
+        return view('tracks.editor', ['track' => $track]);
+    }
+
+    public function store(TrackRequest $request): RedirectResponse
+    {
+        $track = new Track($request->trackData());
+        $track->user()->associate($request->user());
+        $track->save();
+
+        return redirect()->route('tracks.show', $track)->with('status', 'Trať je uložená.');
+    }
+
+    public function edit(Track $track): View
+    {
+        Gate::authorize('update', $track);
+
+        return view('tracks.editor', ['track' => $track]);
+    }
+
+    public function update(TrackRequest $request, Track $track): RedirectResponse
+    {
+        Gate::authorize('update', $track);
+
+        $track->update($request->trackData());
+
+        return redirect()->route('tracks.show', $track)->with('status', 'Trať je uložená.');
+    }
+
+    /** Deleting a track also deletes its runs (foreign key cascade). */
+    public function destroy(Track $track): RedirectResponse
+    {
+        Gate::authorize('delete', $track);
+
+        $track->delete();
+
+        return redirect()->route('tracks.index')->with('status', 'Trať je smazaná.');
     }
 }
