@@ -25,13 +25,19 @@ class PretrainCommand extends Command
         {--mutation-strength=0.3}
         {--seed=1}';
 
-    protected $description = 'Train the starter model on a preset track and save it to database/data/pretrained.json';
+    protected $description = 'Train the starter model on a preset track and save it under database/data';
 
     public function handle(): int
     {
         $config = config('neuro');
         $presets = require database_path('data/tracks/presets.php');
-        $preset = $presets[$this->option('track')];
+        $track = $this->option('track');
+        if (! isset($presets[$track])) {
+            $this->error('Unknown preset: '.$track);
+
+            return self::FAILURE;
+        }
+        $preset = $presets[$track];
         $grid = TrackGrid::fromText(file_get_contents(database_path('data/tracks/'.$preset['file'])));
 
         $hidden = (int) $this->option('hidden');
@@ -62,7 +68,7 @@ class PretrainCommand extends Command
         }
 
         $output = [
-            'track' => $this->option('track'),
+            'track' => $track,
             'hidden' => $hidden,
             'seed' => $seed,
             'generation' => $best['generation'],
@@ -72,7 +78,8 @@ class PretrainCommand extends Command
             // Full precision: a rounded genome drives a slightly different path (see PretrainedModelTest).
             'genome' => $best['genome'],
         ];
-        file_put_contents(database_path('data/pretrained.json'), json_encode($output, JSON_PRETTY_PRINT)."\n");
+        $filename = $track === 'easy' ? 'pretrained.json' : 'pretrained-'.$track.'.json';
+        file_put_contents(database_path('data/'.$filename), json_encode($output, JSON_PRETTY_PRINT)."\n");
 
         $this->info(sprintf('Saved best car from generation %d (fitness %.1f, finished: %s).', $best['generation'], $best['fitness'], $best['finished'] ? 'yes' : 'no'));
 

@@ -26,4 +26,11 @@ return [
         'start_y' => 14,
         'start_angle' => 0.0,
     ],
+    'monza' => [
+        'name' => 'Monza',
+        'file' => 'monza.txt',
+        'start_x' => 72,
+        'start_y' => 13,
+        'start_angle' => 0.080,
+    ],
 ];

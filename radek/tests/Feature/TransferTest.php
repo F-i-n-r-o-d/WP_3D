@@ -24,9 +24,9 @@ class TransferTest extends TestCase
         $this->me = User::factory()->create();
     }
 
-    private function pretrained(): TrainingRun
+    private function pretrained(string $difficulty = 'easy'): TrainingRun
     {
-        return TrainingRun::whereNull('user_id')->firstOrFail();
+        return TrainingRun::whereNull('user_id')->whereBelongsTo($this->preset($difficulty))->sole();
     }
 
     private function preset(string $difficulty): Track
@@ -42,11 +42,12 @@ class TransferTest extends TestCase
         ];
     }
 
-    public function test_seeder_stores_the_pretrained_car_once(): void
+    public function test_seeder_stores_one_generation_per_pretrained_car(): void
     {
         $this->seed(PretrainedRunSeeder::class);
 
-        $this->assertSame(1, TrainingRun::whereNull('user_id')->count());
+        $this->assertSame(2, TrainingRun::whereNull('user_id')->count());
+        $this->assertCount(1, $this->pretrained('monza')->latestGeneration->genomes);
         $this->assertCount(1, $this->pretrained()->latestGeneration->genomes);
     }
 
@@ -73,6 +74,19 @@ class TransferTest extends TestCase
 
         $this->assertSame(0, $service->train($random, 1)[0]->finished_count);
         $this->assertGreaterThan(0, $service->train($transferred, 1)[0]->finished_count);
+    }
+
+    public function test_monza_starter_finishes_in_the_first_generation(): void
+    {
+        $track = $this->preset('monza');
+        $this->actingAs($this->me)->get('/runs/create?track='.$track->id)
+            ->assertOk()->assertSee('Předtrénovaný model (Monza)');
+        $this->actingAs($this->me)->post('/runs', $this->runData($track, ['parent_run_id' => $this->pretrained('monza')->id]))
+            ->assertRedirect();
+
+        $run = $this->me->trainingRuns()->sole();
+        [$generation] = app(TrainingService::class)->train($run, 1);
+        $this->assertGreaterThan(0, $generation->finished_count);
     }
 
     public function test_someone_elses_run_cannot_be_a_source(): void

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Draws the medium and hard preset tracks into medium.txt and hard.txt.
+ * Draws the medium, hard and Monza presets into their text files.
  * Run once with `php database/data/tracks/draw-presets.php`; the seeder reads the .txt files.
  *
  * A track is drawn like with the editor's brush: a round brush of radius R is pressed
@@ -100,3 +100,13 @@ drawTrack('hard.txt', [
     [10, 14], [58, 12], [70, 28], [52, 38], [20, 40], [14, 62], [44, 86],
     [76, 76], [84, 50], [118, 44], [142, 20], [152, 48], [130, 84], [152, 90],
 ], 3.2, [['i', 126, 36, 7], ['i', 148, 30, 5]], [100, 50, 11]);
+
+// Monza, rotated and simplified from the bundled centerline. The gap on the main
+// straight keeps this a start-to-finish stage. Tight chicanes are enlarged for the grid.
+drawTrack('monza.txt', [
+    [72, 13], [94, 15], [100, 19], [108, 16], [122, 18],
+    [133, 25], [139, 40], [140, 57], [145, 62], [143, 69],
+    [149, 83], [145, 89], [130, 90], [124, 81], [116, 68],
+    [96, 46], [88, 39], [80, 39], [73, 32], [62, 30],
+    [17, 26], [11, 21], [15, 15], [25, 11], [39, 10], [54, 11],
+], 4.0);

@@ -37,7 +37,7 @@ class Track extends Model
     /** Czech name of the difficulty for presets, null for user tracks. */
     public function difficultyLabel(): ?string
     {
-        return ['easy' => 'Lehká', 'medium' => 'Střední', 'hard' => 'Těžká'][$this->difficulty] ?? null;
+        return ['easy' => 'Lehká', 'medium' => 'Střední', 'monza' => 'Střední', 'hard' => 'Těžká'][$this->difficulty] ?? null;
     }
 
     /** What the canvas scripts in public/js/track.js need to draw the track. */
