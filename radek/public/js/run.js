@@ -202,26 +202,42 @@ function drawChart(selected) {
     }).join('');
 }
 
-let request = 0; // ignores a replay that arrives after the slider has moved on
+let replayRequest = null; // the replay being downloaded; aborted when the slider moves on
 
 async function showGeneration(n) {
+    // Generations are numbered 1, 2, 3, ... with no gaps, so number n is at index n - 1.
     const generation = data.generations[n - 1];
     showStats(generation);
     drawChart(n);
 
-    const mine = ++request;
-    const response = await fetch(`${data.runUrl}/generations/${n}/replay`, { headers: { Accept: 'application/json' } });
-    if (mine !== request) return;
-    if (!response.ok) {
+    replayRequest?.abort();
+    const mine = new AbortController();
+    replayRequest = mine;
+
+    try {
+        const response = await fetch(`${data.runUrl}/generations/${n}/replay`, {
+            headers: { Accept: 'application/json' },
+            signal: mine.signal,
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const replay = await response.json();
+        if (replayRequest !== mine) return; // the slider moved on while this was loading
+
+        cars = replay.cars;
+        best = replay.best;
+        lastFrame = Math.max(...cars.map((car) => car.path.length - 1));
+        buildTower();
+        play();
+    } catch (error) {
+        if (error.name === 'AbortError') return;
+        // Do not keep animating a different generation than the numbers show.
+        cancelAnimationFrame(animation);
+        cars = [];
+        tower.innerHTML = '';
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(trackImage, 0, 0);
         status.textContent = 'Jízdu se nepodařilo načíst.';
-        return;
     }
-    const replay = await response.json();
-    cars = replay.cars;
-    best = replay.best;
-    lastFrame = Math.max(...cars.map((car) => car.path.length - 1));
-    buildTower();
-    play();
 }
 
 function showEmpty() {
@@ -244,32 +260,48 @@ form.addEventListener('submit', async (event) => {
     button.textContent = 'Trénuju…';
     status.textContent = '';
 
+    let body;
     try {
         const response = await fetch(data.trainUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken },
             body: JSON.stringify({ count: Number(form.count.value) }),
         });
-        const body = await response.json();
-        if (!response.ok) {
-            status.textContent = body.errors?.count?.[0] ?? 'Trénink se nepovedl.';
+        if (response.status === 419) {
+            status.textContent = 'Platnost stránky vypršela. Obnov ji a zkus to znovu.';
             return;
         }
-
-        data.generations.push(...body.generations);
-        const newest = data.generations.length;
-        root.querySelector('[data-empty]').hidden = true;
-        slider.disabled = false;
-        slider.max = newest;
-        slider.value = newest;
-        status.textContent = `Hotovo. Poslední generace je ${newest}.`;
-        await showGeneration(newest);
+        if (response.status === 422) {
+            status.textContent = (await response.json()).errors.count[0];
+            return;
+        }
+        if (!response.ok) {
+            status.textContent = 'Trénink se nepovedl.';
+            return;
+        }
+        body = await response.json();
     } catch {
         status.textContent = 'Server neodpověděl. Zkus to znovu.';
+        return;
     } finally {
         button.disabled = false;
         button.textContent = 'Trénuj';
     }
+
+    // Someone trained this run in another tab, so this page is missing generations.
+    if (body.generations[0].number !== data.generations.length + 1) {
+        location.reload();
+        return;
+    }
+
+    data.generations.push(...body.generations);
+    const newest = data.generations.length;
+    root.querySelector('[data-empty]').hidden = true;
+    slider.disabled = false;
+    slider.max = newest;
+    slider.value = newest;
+    status.textContent = `Hotovo. Poslední generace je ${newest}.`;
+    showGeneration(newest);
 });
 
 // ---------- Start ----------
