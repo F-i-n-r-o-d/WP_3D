@@ -64,3 +64,11 @@ The server never trusts the canvas (N9): TrackRequest checks the size (160 × 10
 Review by hand (no worker budget left today).
 
 Next: transfer and pretrained start in the new-run form (F16, F17), leaderboard (F22), graph with several runs (F20).
+
+## 2026-12-04 – Transfer and the pretrained model
+
+F16 and F17 share one mechanism. `PretrainedRunSeeder` stores the pretrained car as a run without an owner, with one generation that holds just that car. "Start from the pretrained model" is then a transfer from that run, which TrainingService already supported (`parent_run_id`). The new-run form has a "Začít z" choice: random weights, the pretrained model, or any of my runs that have a generation, on any track. The hidden layer size is taken from the source, so a transferred brain always fits.
+
+StoreRunRequest only accepts my own runs or the ownerless one, and only with at least one generation (mutation check: without the owner condition the test fails). Nobody can open or train the ownerless run through the app. On the easy track, generation 1 from the pretrained model already has cars in the finish; from random weights it has none (tested). 94 tests.
+
+Next: leaderboard (F22) and the graph comparing runs (F20).

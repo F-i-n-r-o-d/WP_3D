@@ -10,6 +10,19 @@
         @csrf
         <input type="hidden" name="track_id" value="{{ $track->id }}">
 
+        <label for="parent_run_id">Začít z</label>
+        <select id="parent_run_id" name="parent_run_id">
+            <option value="">Náhodných vah (od nuly)</option>
+            @foreach ($sources as $source)
+                @php($last = $source->latestGeneration)
+                <option value="{{ $source->id }}" @selected((string) old('parent_run_id') === (string) $source->id)>
+                    {{ $source->label() }}, {{ $last->number }}. generace{{ $last->best_time ? ', čas '.$last->best_time.' kroků' : '' }}
+                </option>
+            @endforeach
+        </select>
+        <p class="hint">Přenos: první generace jsou zmutované kopie nejlepšího auta vybraného tréninku, i z jiné trati. Velikost skryté vrstvy se pak převezme z něj.</p>
+        @error('parent_run_id') <p class="error">{{ $message }}</p> @enderror
+
         <label for="population_size">Počet aut v generaci (10–50)</label>
         <input id="population_size" name="population_size" type="number" min="10" max="50" required
                value="{{ old('population_size', $defaults['population_size']) }}">
