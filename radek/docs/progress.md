@@ -146,3 +146,11 @@ A separate paired trial used seeds 1–12, 30 cars, and an 80-generation budget.
 | Hard | Easy transfer | 8 / 12 | 32 |
 
 The hard preset is a useful example of negative transfer under this budget. School submission and a performance measurement on the school PC remain open.
+
+## 2026-12-05 – Repeatable school-PC training benchmark (N6)
+
+Run `php tools/benchmark-training.php` in the installed app on the school PC. It creates a separate temporary SQLite file, migrates it, loads the four official presets and removes the file at exit. No account or running web server is required.
+
+For each track, seeds 1–5 start from random weights with 30 cars and six hidden neurons. The timer measures the second generation, including reading the previous weights, evolution, simulation and saving the result. On the development laptop (PHP 8.5.12), median times were 31 ms on easy, 19 ms on medium, 17 ms on hard and 20 ms on Monza. The highest individual time was 36 ms. Early crashes shorten these samples, so they do not establish worst-case performance.
+
+A separate stationary-driver sample disables early stall termination to exercise all 45,000 simulation steps. It took 0.452 s without a database write. A second launch with an empty application database confirmed the application file stayed empty and the temporary benchmark database was removed. N6 remains open until the same command is measured on school hardware.
