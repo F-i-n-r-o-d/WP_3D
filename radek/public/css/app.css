@@ -299,6 +299,26 @@ a.button { display: inline-block; margin-top: 0; text-decoration: none; }
     .race-small { display: none; }
 }
 
+.admin-tabs { margin-bottom: var(--s4); }
+.admin-tabs [aria-current="page"] { border-color: var(--kerb); }
+.admin-table { width: 100%; border-collapse: collapse; background: var(--panel); text-align: left; }
+.admin-table :is(th, td) { padding: var(--s3); overflow-wrap: anywhere; }
+.admin-table .hint { display: block; }
+.admin-table th .admin-role-small { display: none; }
+.admin-table thead { color: var(--muted); }
+.admin-table tbody tr { border-top: 1px solid var(--edge); }
+.admin-table th .hint { display: block; font-weight: normal; }
+.admin-table td .head-actions { gap: var(--s2); }
+.admin-pages { margin-top: var(--s3); }
+@media (max-width: 500px) {
+    .site-header .container { flex-wrap: wrap; row-gap: var(--s2); }
+    .site-nav { flex-wrap: wrap; gap: var(--s2) var(--s3); }
+    .admin-table :is(th, td) { padding: var(--s2); }
+    .admin-table .admin-role { display: none; }
+    .admin-table th .admin-role-small { display: block; }
+    .admin-table .ghost-button { padding: var(--s1) var(--s2); }
+}
+
 .race-track { position: relative; }
 .race-track canvas { max-height: min(62vh, 640px); object-fit: contain; }
 .race-lights {
