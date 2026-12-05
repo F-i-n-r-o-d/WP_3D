@@ -14,7 +14,7 @@ The models use meters and +Y up. The formula car faces +Z. Materials and texture
 
 Use the same car for every driver. The named `paint_primary*`, `paint_secondary*`, and `paint_accent*` materials give the renderer a place to apply team colors. The supplied livery is blue and white. An overhead camera can frame the whole track and a low three-quarter camera can follow the leader.
 
-`monza.geojson` has 125 points in a closed line in longitude/latitude order. Use it as the reference for an Italian circuit preset. Project it to local meters before fitting it to the simulator grid. Road width, grid cells, spawn and finish still need to be defined and checked in the simulator.
+`monza.geojson` has 125 points in a closed line in longitude/latitude order. The bundled 2D Monza stage follows a rotated and simplified version of that line. Chicanes are enlarged for the 160 × 100 grid, and a gap in the main straight keeps start and finish separate. The 3D assets are available for a future replay view.
 
 ## Trackside details for drawn circuits
 

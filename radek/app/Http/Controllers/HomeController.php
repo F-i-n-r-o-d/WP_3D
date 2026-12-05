@@ -12,7 +12,7 @@ class HomeController extends Controller
     {
         return view('home', [
             'demo' => $demo->build(),
-            'presets' => Track::whereNotNull('difficulty')->orderBy('id')->get(),
+            'presets' => Track::whereNotNull('difficulty')->where('is_public', true)->orderBy('id')->get(),
         ]);
     }
 }

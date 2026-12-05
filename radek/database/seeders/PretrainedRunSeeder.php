@@ -7,7 +7,7 @@ use App\Models\TrainingRun;
 use Illuminate\Database\Seeder;
 
 /**
- * Stores the pretrained car (F17) as a run without an owner, with one generation
+ * Stores each pretrained car (F17) as a run without an owner, with one generation
  * that holds just that car. Starting "from the pretrained model" is then the same
  * thing as a transfer from this run (F16), so there is only one mechanism.
  */
@@ -15,7 +15,15 @@ class PretrainedRunSeeder extends Seeder
 {
     public function run(): void
     {
-        $model = json_decode(file_get_contents(database_path('data/pretrained.json')), true);
+        $presets = require database_path('data/tracks/presets.php');
+        foreach ($presets as $preset) {
+            $model = json_decode(file_get_contents(database_path('data/'.$preset['starter'])), true, flags: JSON_THROW_ON_ERROR);
+            $this->seedModel($model);
+        }
+    }
+
+    private function seedModel(array $model): void
+    {
         $track = Track::where('difficulty', $model['track'])->whereNull('user_id')->firstOrFail();
 
         $run = TrainingRun::whereNull('user_id')->where('track_id', $track->id)->first()

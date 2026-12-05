@@ -16,9 +16,9 @@ class TrackPolicy
     }
 
     /** Public tracks (presets are public too) and your own. You can also start a run on them. */
-    public function view(User $user, Track $track): bool
+    public function view(?User $user, Track $track): bool
     {
-        return $track->is_public || $track->user_id === $user->id;
+        return $track->is_public || ($user !== null && $track->user_id === $user->id);
     }
 
     /** Only the owner. Presets have no owner, so only an admin (before()) can edit them (F11). */

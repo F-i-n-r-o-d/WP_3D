@@ -15,8 +15,11 @@
         <div class="container">
             <a href="{{ route('home') }}" class="logo">Neuroauta</a>
             <nav class="site-nav">
+                <a href="{{ route('tracks.index') }}">Tratě</a>
                 @auth
-                    <a href="{{ route('tracks.index') }}">Tratě</a>
+                    @can('administer')
+                        <a href="{{ route('admin.users') }}">Správa</a>
+                    @endcan
                     <span>{{ auth()->user()->name }}</span>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

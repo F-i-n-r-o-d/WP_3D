@@ -38,9 +38,10 @@ class Generation extends Model
     }
 
     /** The genome of the car with the highest fitness in this generation. */
-    public function bestGenome(): array
+    public function bestGenome(?array $fitness = null): array
     {
-        $index = array_search(max($this->fitness), $this->fitness, true);
+        $fitness ??= $this->fitness;
+        $index = array_search(max($fitness), $fitness, true);
 
         return $this->genomes[$index];
     }

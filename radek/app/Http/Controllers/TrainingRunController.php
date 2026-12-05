@@ -24,12 +24,14 @@ class TrainingRunController extends Controller
             ->where(fn ($query) => $query->whereNull('user_id')->orWhere('user_id', $request->user()->id))
             ->has('generations')
             ->orderByRaw('user_id is not null') // the pretrained model first
+            ->orderByRaw('case when track_id = ? then 0 else 1 end', [$track->id])
             ->latest('id')
             ->get();
 
         return view('runs.create', [
             'track' => $track,
             'sources' => $sources,
+            'starterId' => $sources->first(fn ($source) => $source->isPretrained() && $source->id === $request->integer('starter'))?->id,
             'defaults' => [
                 'population_size' => 30,
                 'hidden_size' => config('neuro.hidden_default'),
@@ -57,12 +59,29 @@ class TrainingRunController extends Controller
     }
 
     /** The run page: replay, generation slider, chart and the "Trénuj" button (F12–F14, F18–F20). */
-    public function show(TrainingRun $run): View
+    public function show(Request $request, TrainingRun $run): View
     {
         Gate::authorize('view', $run);
 
         $run->load(['track', 'parent.track']);
         $track = $run->track;
+
+        // Only my own other runs on this track can be laid next to this one, whoever owns the run itself.
+        $others = $request->user()->trainingRuns()
+            ->where('track_id', $run->track_id)
+            ->whereKeyNot($run->id);
+
+        $candidateRuns = (clone $others)->has('generations')->latest('id')->get(['id']);
+
+        // ?compare=<id>: a single positive integer naming one of the runs above, otherwise 404.
+        $comparison = null;
+        if ($request->query->has('compare')) {
+            $compareId = filter_var($request->query('compare'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            abort_if($compareId === false, 404);
+            // Only the numbers for the chart are loaded, never the genomes.
+            $comparison = $others->with('generations:training_run_id,number,best_fitness,avg_fitness')
+                ->findOrFail($compareId);
+        }
 
         // Everything the replay script needs, passed to it as JSON in the page.
         $data = [
@@ -75,8 +94,20 @@ class TrainingRunController extends Controller
             'generations' => $run->generations()
                 ->get(['number', 'best_fitness', 'avg_fitness', 'finished_count', 'best_time'])
                 ->toArray(),
+            'comparison' => $comparison === null ? null : [
+                'id' => $comparison->id,
+                'generations' => $comparison->generations
+                    ->map(fn ($generation) => $generation->only(['number', 'best_fitness', 'avg_fitness']))
+                    ->all(),
+            ],
         ];
 
-        return view('runs.show', ['run' => $run, 'track' => $track, 'data' => $data]);
+        return view('runs.show', [
+            'run' => $run,
+            'track' => $track,
+            'data' => $data,
+            'candidateRuns' => $candidateRuns,
+            'comparison' => $comparison,
+        ]);
     }
 }

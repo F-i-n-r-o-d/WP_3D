@@ -126,4 +126,48 @@ class TrainingServiceTest extends TestCase
 
         $service->train($child, 1);
     }
+
+    public function test_training_with_stale_preloaded_latest_generation_appends_next_number(): void
+    {
+        $service = app(TrainingService::class);
+        $run = $this->makeRun();
+        $service->train($run, 1);
+
+        $first = TrainingRun::findOrFail($run->id);
+        $second = TrainingRun::with('latestGeneration')->findOrFail($run->id);
+
+        $this->assertTrue($second->relationLoaded('latestGeneration'));
+        $this->assertSame(1, $second->latestGeneration->number);
+
+        [$secondGeneration] = $service->train($first, 1);
+        [$thirdGeneration] = $service->train($second, 1);
+
+        $this->assertSame(2, $secondGeneration->number);
+        $this->assertSame(3, $thirdGeneration->number);
+        $this->assertSame([1, 2, 3], $run->generations()->pluck('number')->all());
+    }
+
+    public function test_training_resumes_when_prior_generation_has_null_fitness(): void
+    {
+        $service = app(TrainingService::class);
+        $expected = $service->train($this->makeRun(), 2);
+
+        $run = $this->makeRun();
+        [$first] = $service->train($run, 1);
+        $first->update(['fitness' => null]);
+
+        [$second] = $service->train($run->fresh(), 1);
+
+        $this->assertSame(2, $second->number);
+        $this->assertSame($expected[1]->genomes, $second->genomes);
+        $this->assertSame($expected[1]->fitness, $second->fitness);
+        $this->assertSame(2, $run->generations()->count());
+
+        $preserved = $first->fresh();
+        $this->assertNotNull($preserved);
+        $this->assertSame(1, $preserved->number);
+        $this->assertSame($first->genomes, $preserved->genomes);
+        $this->assertSame($first->best_fitness, $preserved->best_fitness);
+        $this->assertNull($preserved->fitness);
+    }
 }

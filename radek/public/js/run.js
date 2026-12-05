@@ -3,6 +3,7 @@
 
 import { CELL, drawTrack, pixelRatio, trackBox } from './track.js';
 import { drawCars } from './replay.js';
+import { drawScores } from './score-chart.js';
 
 const data = JSON.parse(document.getElementById('run-data').textContent);
 const root = document.querySelector('[data-run]');
@@ -207,6 +208,7 @@ form.addEventListener('submit', async (event) => {
     }
 
     data.generations.push(...body.generations);
+    drawScores(root, data.generations, data.comparison?.generations);
     const newest = data.generations.length;
     root.querySelector('[data-empty]').hidden = true;
     slider.disabled = false;
@@ -217,6 +219,8 @@ form.addEventListener('submit', async (event) => {
 });
 
 // ---------- Start ----------
+
+drawScores(root, data.generations, data.comparison?.generations);
 
 if (data.generations.length === 0) {
     showEmpty();

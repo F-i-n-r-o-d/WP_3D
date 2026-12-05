@@ -15,7 +15,7 @@
             <option value="">Náhodných vah (od nuly)</option>
             @foreach ($sources as $source)
                 @php($last = $source->latestGeneration)
-                <option value="{{ $source->id }}" @selected((string) old('parent_run_id') === (string) $source->id)>
+                <option value="{{ $source->id }}" @selected((string) old('parent_run_id', $starterId) === (string) $source->id)>
                     {{ $source->label() }}, {{ $last->number }}. generace{{ $last->best_time ? ', čas '.$last->best_time.' kroků' : '' }}
                 </option>
             @endforeach

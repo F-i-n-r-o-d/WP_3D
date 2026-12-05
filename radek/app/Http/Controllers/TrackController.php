@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\TrackRequest;
 use App\Models\Track;
+use App\Services\StarterTrial;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,14 +16,18 @@ class TrackController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $myRuns = ['trainingRuns as my_runs_count' => fn ($query) => $query->where('user_id', $user->id)];
+        $myRuns = $user ? ['trainingRuns as my_runs_count' => fn ($query) => $query->where('user_id', $user->id)] : [];
 
         return view('tracks.index', [
-            'presets' => Track::whereNotNull('difficulty')->withCount($myRuns)->orderBy('id')->get(),
-            'mine' => $user->tracks()->withCount($myRuns)->latest()->get(),
+            'presets' => Track::whereNotNull('difficulty')
+                ->when($user === null, fn ($query) => $query->where('is_public', true))
+                ->withCount($myRuns)
+                ->orderBy('id')
+                ->get(),
+            'mine' => $user?->tracks()->withCount($myRuns)->latest()->get() ?? collect(),
             'public' => Track::where('is_public', true)
                 ->whereNull('difficulty')
-                ->where('user_id', '!=', $user->id)
+                ->when($user, fn ($query) => $query->where('user_id', '!=', $user->id))
                 ->with('user')
                 ->withCount($myRuns)
                 ->latest()
@@ -31,7 +36,7 @@ class TrackController extends Controller
         ]);
     }
 
-    public function show(Request $request, Track $track): View
+    public function show(Request $request, Track $track, StarterTrial $trial): View
     {
         Gate::authorize('view', $track);
 
@@ -51,13 +56,14 @@ class TrackController extends Controller
 
         return view('tracks.show', [
             'leaderboard' => $leaderboard,
+            'trial' => $request->boolean('trial') ? $trial->onTrack($track) : null,
             'track' => $track,
             // Only my runs here; other people's runs are private.
-            'runs' => $request->user()->trainingRuns()
+            'runs' => $request->user()?->trainingRuns()
                 ->where('track_id', $track->id)
                 ->with('latestGeneration')
                 ->latest('id')
-                ->get(),
+                ->get() ?? collect(),
         ]);
     }
 

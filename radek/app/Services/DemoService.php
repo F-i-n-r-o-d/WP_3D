@@ -23,8 +23,8 @@ class DemoService
     /** @return array{track: array, cars: list<array>, best: int, generation: int} */
     public function build(): array
     {
-        $model = json_decode(file_get_contents(database_path('data/pretrained.json')), true);
-        $preset = (require database_path('data/tracks/presets.php'))[$model['track']];
+        $preset = (require database_path('data/tracks/presets.php'))['easy'];
+        $model = json_decode(file_get_contents(database_path('data/'.$preset['starter'])), true, flags: JSON_THROW_ON_ERROR);
         $grid = TrackGrid::fromText(file_get_contents(database_path('data/tracks/'.$preset['file'])));
 
         $config = config('neuro');

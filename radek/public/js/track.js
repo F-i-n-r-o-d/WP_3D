@@ -116,7 +116,7 @@ export function drawTrack(track, box, scale, { grass = true } = {}) {
 
     // Grass with mowing stripes.
     if (grass) drawGrass(ctx, width, height, px);
-
+    drawTrackside(ctx, track, box, px);
 
     const drivable = maskOf(isDrivable);
     const has = (cell) => track.cells.includes(cell);
@@ -157,6 +157,52 @@ export function drawPreviews() {
 }
 
 // ---------- textures ----------
+
+// Fitted to the road verge once when the track canvas is built.
+function drawTrackside(ctx, track, box, px) {
+    const cell = (x, y) => x >= 0 && y >= 0 && x < track.width && y < track.height
+        ? track.cells[y * track.width + x]
+        : undefined;
+    const directions = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+
+    for (let y = 4; y < track.height - 4; y += 6) {
+        for (let x = 4; x < track.width - 4; x += 6) {
+            if (x < box.x + 2 || y < box.y + 2 || x >= box.x + box.width - 2 || y >= box.y + box.height - 2) continue;
+            const clear = directions.every(([dx, dy]) => cell(x + dx, y + dy) === '.');
+            if (!clear || cell(x, y) !== '.') continue;
+            const side = directions.findIndex(([dx, dy]) => {
+                const nearby = cell(x + 3 * dx, y + 3 * dy);
+                return nearby !== undefined && isDrivable(nearby);
+            });
+            if (side === -1) continue;
+
+            ctx.save();
+            ctx.translate((x + 0.5 - box.x) * px, (y + 0.5 - box.y) * px);
+            ctx.rotate(side * Math.PI / 2);
+            const tyreBank = (x + 2 * y) % 18 === 0;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+            ctx.fillRect(-0.2 * px, -1.5 * px, 1.15 * px, 3 * px);
+            if (tyreBank) {
+                for (let offset = -1; offset <= 1; offset++) {
+                    ctx.beginPath();
+                    ctx.arc(0, offset * px, 0.48 * px, 0, 2 * Math.PI);
+                    ctx.fillStyle = '#171a19';
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(0, offset * px, 0.23 * px, 0, 2 * Math.PI);
+                    ctx.fillStyle = '#56605b';
+                    ctx.fill();
+                }
+            } else {
+                ctx.fillStyle = '#9b9d92';
+                ctx.fillRect(-0.28 * px, -1.45 * px, 0.56 * px, 2.9 * px);
+                ctx.fillStyle = '#d7d6c9';
+                ctx.fillRect(-0.28 * px, -1.45 * px, 0.14 * px, 2.9 * px);
+            }
+            ctx.restore();
+        }
+    }
+}
 
 function drawGrass(ctx, width, height, px) {
     ctx.fillStyle = COLORS.grass;

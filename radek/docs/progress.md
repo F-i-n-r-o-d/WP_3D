@@ -73,6 +73,14 @@ StoreRunRequest only accepts my own runs or the ownerless one, and only with at 
 
 Next: leaderboard (F22) and the graph comparing runs (F20).
 
+## 2026-12-04 – Compare training scores
+
+F20 shows best and mean fitness on a shared generation axis for the current run and one other run. The server scopes the comparison to the viewer's own runs on the same track and sends only the generation numbers and two scores. The chart keeps each run's real length and updates after training.
+
+108 tests pass. Chromium at 390 px and 1440 px confirmed selecting and clearing a comparison, and adding a generation without reloading. The final desktop form uses a single row for the selector and button.
+
+Next: guest access to public tracks and preset leaderboards.
+
 ## 2026-12-04 – Preset track leaderboard
 
 F22 ranks each driver by their quickest finish across every generation and run on the selected preset. The query skips unfinished generations and the ownerless starter. Equal times are ordered by user ID. The track page shows names and times in simulation steps.
@@ -80,3 +88,86 @@ F22 ranks each driver by their quickest finish across every generation and run o
 95 tests pass. The new ranking test covers ties, multiple finishes per driver, unfinished generations, and another track. The standings rendered at 390 px and 1440 px without overflow or script errors. Reviewed locally after the worker pool reached its limit.
 
 Next: compare runs on the same track (F20).
+
+## 2026-12-04 – Public track browsing
+
+Visitors can browse public tracks and view preset standings without an account. The track policy rejects private tracks for guests. Editing, creating runs, training, and replay still require authentication. Guest views show a sign-in action in place of training controls.
+
+109 tests pass. The access tests cover public and private tracks, hidden presets, guest standings, and login redirects for protected actions. Chromium at 390 px and 1440 px confirmed navigation, standings, and the sign-in link without overflow or script errors. Reviewed locally after the worker pool reached its limit.
+
+Next: race mode and administration.
+
+## 2026-12-04 – Monza stage and stronger starter models
+
+Added Monza as a fourth, medium-difficulty preset. Its outline comes from the bundled centerline, with wider chicanes and a gap on the main straight. The shortest drivable route is 388 grid steps. The original three grids regenerate byte-for-byte, preserving their geometry for saved runs. Track previews and replay canvases now draw deterministic tyre stacks and barriers on the grass verge with no new asset requests.
+
+The easy starter still finishes in 168 steps. A five-seed sweep selected seed 19 for offspring robustness. Across three separate mutation batches of 100 offspring with rate 0.1 and strength 0.3, the old starter finished 205 times and the new one finished 233 times. Neither starter's tested offspring completed Monza. The dedicated Monza starter finishes in 352 steps and was selected from generation 148. At generation 220, 34 of 50 trained cars finished. Both starters are available in the new-run form.
+
+Training commands:
+
+```bash
+php artisan neuro:pretrain --track=easy --seed=19 --population=50 --generations=220
+php artisan neuro:pretrain --track=monza --seed=19 --population=50 --generations=220
+```
+
+111 tests passed. Chromium rendered Monza at 390 px and 1440 px, and the Monza starter produced finishers in the first generation. Reviewed locally after the worker pool reached its limit.
+
+Next: race mode and administration.
+
+## 2026-12-05 – Keyboard race and administration
+
+F21 and F23 now have a desktop race against the highest-fitness saved car. The AI path is computed in PHP and delivered without weights. Both cars launch after the same three-second signal. Leaving the canvas or pressing Escape pauses the race. Player results stay in the browser.
+
+F24 and F25 now have paginated admin pages for accounts, tracks, and runs. The admin gate runs before target lookup, and every mutation rechecks the actor in its transaction. Account changes protect the acting admin's own account. Deletes use the existing cascades and show their scope before confirmation.
+
+SQLite now takes the write lock before reading state in these transactions. A two-process check produced generations 2–5 with consecutive numbering, and simultaneous reciprocal demotions left one administrator. Legacy generations with no per-car fitness can race, continue and transfer from their stored genomes.
+
+121 PHP tests and three JavaScript physics checks passed. Chrome and Firefox covered 390 and 1440 px, desktop countdown and keyboard controls, and admin role changes. The clean-install setup and seed also passed. A forced 45,000-step sample took 0.522–0.686 seconds per generation across seven trials on the development laptop. N6 still needs the school PC measurement.
+
+Next: sync the private changes into the school stack when requested.
+
+## 2026-12-05 – PHP 8.3 clean install
+
+The old lock selected Symfony 8.2 packages requiring PHP 8.4.1. Composer now resolves against the declared PHP 8.3 baseline. Only Symfony packages changed, and Laravel stayed at 13.44.1. A clean install, seed, and all 121 PHP tests passed on PHP 8.3.37 and on the development laptop's PHP 8.5.12. Composer reported no locked dependency advisories.
+
+## 2026-12-05 – Release rehearsal and training trials
+
+The complete app, including comparison, guest browsing, Monza, race, and administration, was replayed above school PR #34 in a temporary checkout. It merged cleanly with school `main`, and the app files matched the private branch. Setup, seed, all 123 PHP tests, and three JavaScript physics checks passed. The PHP suite also passed on PHP 8.3.37. The same 45,000-step sample took 0.449–0.462 seconds on PHP 8.3 in a container on the development laptop. Firefox confirmed canceling a deletion preserves the item and that confirmed run, track, and account deletes work in an isolated database.
+
+A long-budget sweep used random starts with seeds 1–16, 50 cars, six hidden neurons, mutation rate 0.1, strength 0.3, and 360 generations per run. All 16 runs on each preset found at least one finisher. The fastest saved cars took 264 steps on medium and 427 on hard.
+
+A separate paired trial used seeds 1–12, 30 cars, and an 80-generation budget. The transfer group started from the easy model with one unmodified car and mutated copies. Both groups used the same six-neuron architecture and mutation settings. Median generation is among successful runs.
+
+| Preset | Start | Runs with a finisher | Median first finish |
+| --- | --- | ---: | ---: |
+| Medium | Random | 12 / 12 | 11 |
+| Medium | Easy transfer | 12 / 12 | 9 |
+| Hard | Random | 12 / 12 | 22 |
+| Hard | Easy transfer | 8 / 12 | 32 |
+
+The hard preset is a useful example of negative transfer under this budget. School submission and a performance measurement on the school PC remain open.
+
+## 2026-12-05 – Repeatable school-PC training benchmark (N6)
+
+Run `php tools/benchmark-training.php` in the installed app on the school PC. It creates a separate temporary SQLite file, migrates it, loads the four official presets and removes the file at exit. No account or running web server is required.
+
+For each track, seeds 1–5 start from random weights with 30 cars and six hidden neurons. The timer measures the second generation, including reading the previous weights, evolution, simulation and saving the result. On the development laptop (PHP 8.5.12), median times were 31 ms on easy, 19 ms on medium, 17 ms on hard and 20 ms on Monza. The highest individual time was 36 ms. Early crashes shorten these samples, so they do not establish worst-case performance.
+
+A separate stationary-driver sample disables early stall termination to exercise all 45,000 simulation steps. It took 0.452 s without a database write. A second launch with an empty application database confirmed the application file stayed empty and the temporary benchmark database was removed. N6 remains open until the same command is measured on school hardware.
+
+## 2026-12-05 – Starter for every preset, starter trial
+
+Every preset ships its own starter (presets.php names the file). `php artisan neuro:evaluate-starters` drives each starter on each preset with unchanged weights:
+
+| Starter | Lehká | Střední | Těžká | Monza |
+|---|---|---|---|---|
+| Lehká | 168 | DNF | DNF | DNF |
+| Střední | DNF | 264 | DNF | DNF |
+| Těžká | 174 | 274 | 432 | 362 |
+| Monza | DNF | DNF | DNF | 352 |
+
+Only the hard-track starter generalises; the others learned their own track. That is the transfer story for the defense: a car that learned a harder track with ice and a bridge drives easier tracks too, not the other way round.
+
+The track page can try all four starters on any track (`?trial=1`) and link the run form with the best one preselected. 132 tests.
+
+Review: done by hand (no worker available). Checked admin actions (gate, self-protection, row locks), that no route writes a race time (F23), privacy of `?starter=` and the trial, and PHP 8.3 compatibility. No blocking findings.
