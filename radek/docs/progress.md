@@ -129,3 +129,20 @@ Next: sync the private changes into the school stack when requested.
 ## 2026-12-05 – PHP 8.3 clean install
 
 The old lock selected Symfony 8.2 packages requiring PHP 8.4.1. Composer now resolves against the declared PHP 8.3 baseline. Only Symfony packages changed, and Laravel stayed at 13.44.1. A clean install, seed, and all 121 PHP tests passed on PHP 8.3.37 and on the development laptop's PHP 8.5.12. Composer reported no locked dependency advisories.
+
+## 2026-12-05 – Release rehearsal and training trials
+
+The complete app, including comparison, guest browsing, Monza, race, and administration, was replayed above school PR #34 in a temporary checkout. It merged cleanly with school `main`, and the app files matched the private branch. Setup, seed, all 123 PHP tests, and three JavaScript physics checks passed. The PHP suite also passed on PHP 8.3.37. The same 45,000-step sample took 0.449–0.462 seconds on PHP 8.3 in a container on the development laptop. Firefox confirmed canceling a deletion preserves the item and that confirmed run, track, and account deletes work in an isolated database.
+
+A long-budget sweep used random starts with seeds 1–16, 50 cars, six hidden neurons, mutation rate 0.1, strength 0.3, and 360 generations per run. All 16 runs on each preset found at least one finisher. The fastest saved cars took 264 steps on medium and 427 on hard.
+
+A separate paired trial used seeds 1–12, 30 cars, and an 80-generation budget. The transfer group started from the easy model with one unmodified car and mutated copies. Both groups used the same six-neuron architecture and mutation settings. Median generation is among successful runs.
+
+| Preset | Start | Runs with a finisher | Median first finish |
+| --- | --- | ---: | ---: |
+| Medium | Random | 12 / 12 | 11 |
+| Medium | Easy transfer | 12 / 12 | 9 |
+| Hard | Random | 12 / 12 | 22 |
+| Hard | Easy transfer | 8 / 12 | 32 |
+
+The hard preset is a useful example of negative transfer under this budget. School submission and a performance measurement on the school PC remain open.

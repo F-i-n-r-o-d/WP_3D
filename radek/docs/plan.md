@@ -121,26 +121,24 @@ Velikost: 30 aut × 56 vah ≈ 1700 čísel na generaci, asi 20 kB JSON. 100 gen
 | `/tracks/{id}` | Detail tratě, tréninky na ní, žebříček |
 | `/runs/create?track={id}` | Parametry nového tréninku |
 | `/runs/{id}` | Přehrávání, posuvník generací, graf, tlačítko „Trénuj N“ |
-| `/runs/{id}/race` | Plánovaný závod proti nejlepšímu autu |
-| `/admin/users` | Plánovaná správa uživatelů |
+| `/runs/{id}/race` | Klávesnicový závod proti nejlepšímu uloženému autu |
+| `/admin/users`, `/admin/tracks`, `/admin/runs` | Správa účtů a moderace |
 
 JSON pro JS: `POST /runs/{id}/train`, `GET /runs/{id}/generations/{n}/replay`.
 
-## Stav k 4. 12. 2026
+## Stav k 5. 12. 2026
 
-- Soukromé `main` má přihlášení, editor, tři tratě, trénink s přehrávkou a přenos z vlastního nebo předtrénovaného modelu. Graf na stránce tréninku zatím zobrazuje jeden trénink.
-- Žebříček předpřipravených tratí (F22) je v soukromé větvi `tomas/leaderboard`. Řadí podle nejrychlejšího dokončení na dané trati a zobrazuje jeden výsledek na uživatele.
-- Ve školním repozitáři jsou otevřené navazující PR [#31](https://github.com/F-i-n-r-o-d/WP_3D/pull/31), [#32](https://github.com/F-i-n-r-o-d/WP_3D/pull/32) a [#33](https://github.com/F-i-n-r-o-d/WP_3D/pull/33). #33 obsahuje změny do editoru a přenosu včetně.
-- Modely aut a okolí jsou připravené. Prohlížeč zatím používá 2D canvas. Modely ani souřadnice Monzy samy o sobě netvoří hratelnou trať.
+Soukromá větev `tomas/race-admin` obsahuje hotové funkce včetně porovnání tréninků, veřejných tratí, žebříčků, klávesnicového závodu a administrace. Monza je čtvrtá trať a má vlastní startovní model. Hra i editor používají 2D canvas.
 
-## Zbývající práce
+| Ověření | Stav |
+|---------|------|
+| Čistá instalace a seed | Ověřeno na PHP 8.3 a 8.5. |
+| Funkce | PHP testy a porovnání fyziky PHP/JS prošly. |
+| Rozhraní | Závod na počítači, mobilní zobrazení a správa ověřeny v Chrome i Firefoxu. |
+| Slučitelnost se školním repozitářem | Změny po PR #34 byly zkušebně přeneseny do `radek/` a školní kopie prošla testy. |
+| Odevzdání a měření (N6, N15) | Přenést ověřené commity do školního PR a změřit generaci na školním PC. |
 
-| Pořadí | Co dokončit | Jak poznáme, že to funguje |
-|--------|-------------|-----------------------------|
-| 1 | Porovnání tréninků (F20) | V jednom grafu jsou nejlepší i průměrná skóre po generacích. Lze přidat vlastní tréninky stejné tratě. Server odmítne cizí trénink i trénink z jiné tratě. |
-| 2 | Veřejné tratě a žebříčky | Host vidí veřejné a předpřipravené tratě a jejich dostupné žebříčky. Soukromá trať a cizí trénink zůstanou nepřístupné. Editor a trénování vyžadují přihlášení. |
-| 3 | Závod a administrace (F21, F23–F25) | Na počítači jde závodit proti přehrávce. Čas hráče se do žebříčku neukládá. Správu účtů a moderaci tratí a tréninků kontroluje server. |
-| 4 | Odevzdání a obhajoba (N6, N12–N16) | Čistý checkout jde spustit podle README. Projdou testy, ověření v Chrome a Firefoxu, mobilní přehrávka a měření na školním PC. Na lehké trati lze předvést rozdíl mezi náhodným a předtrénovaným startem. |
+Pro obhajobu: na lehké trati ukázat náhodný a předtrénovaný start, potom na Monze přehrávku nebo závod proti vlastnímu uloženému autu. Ukázat jeden příklad, kdy přenos z lehké tratě nepomůže. Výsledky a parametry pokusů jsou v [progress.md](progress.md).
 
 Volitelné po ověření požadavků: 3D přehrávka s kamerou shora a u trati. Načítá se až po otevření 3D pohledu. Vygenerované bariéry a další detaily respektují okraj silnice a nemění kolize. První verze použije jen modely, které se do prostoru tratě vejdou. Přehled modelů a velikostí je v [racing-assets.md](racing-assets.md).
 
@@ -148,7 +146,7 @@ Volitelné po ověření požadavků: 3D přehrávka s kamerou shora a u trati. 
 
 Soukromá větev slouží k vývoji a ověření. Do školního repozitáře se přenášejí hotové commity do `radek/`. Pokud předchozí PR stále čeká, další větev na něj navazuje. Před otevřením zkontrolujeme diff proti základní větvi PR, slučitelnost s aktuálním školním `main` a testy ve školním checkoutu. `.env` a `vendor/` do gitu nepatří.
 
-Finální PR musí být hotový před první hodinou po vánočních prázdninách. Na kontrolu a opravy je vyhrazený čas po dokončení funkcí. Pokud se práce protáhne, odloží se volitelná 3D přehrávka a Monza. Rozsah dohodnutých požadavků se řeší zvlášť.
+Finální PR musí být hotový před první hodinou po vánočních prázdninách. Na kontrolu a opravy je vyhrazený čas po dokončení funkcí. Pokud se práce protáhne, odloží se volitelná 3D přehrávka. Rozsah dohodnutých požadavků se řeší zvlášť.
 
 ## Rizika
 
