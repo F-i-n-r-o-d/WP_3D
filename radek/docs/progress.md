@@ -125,3 +125,7 @@ SQLite now takes the write lock before reading state in these transactions. A tw
 121 PHP tests and three JavaScript physics checks passed. Chrome and Firefox covered 390 and 1440 px, desktop countdown and keyboard controls, and admin role changes. The clean-install setup and seed also passed. A forced 45,000-step sample took 0.522–0.686 seconds per generation across seven trials on the development laptop. N6 still needs the school PC measurement.
 
 Next: sync the private changes into the school stack when requested.
+
+## 2026-12-05 – PHP 8.3 clean install
+
+The old lock selected Symfony 8.2 packages requiring PHP 8.4.1. Composer now resolves against the declared PHP 8.3 baseline. Only Symfony packages changed, and Laravel stayed at 13.44.1. A clean install, seed, and all 121 PHP tests passed on PHP 8.3.37 and on the development laptop's PHP 8.5.12. Composer reported no locked dependency advisories.
