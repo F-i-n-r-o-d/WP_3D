@@ -15,8 +15,9 @@ class PretrainedRunSeeder extends Seeder
 {
     public function run(): void
     {
-        foreach (['pretrained.json', 'pretrained-monza.json'] as $file) {
-            $model = json_decode(file_get_contents(database_path('data/'.$file)), true, flags: JSON_THROW_ON_ERROR);
+        $presets = require database_path('data/tracks/presets.php');
+        foreach ($presets as $preset) {
+            $model = json_decode(file_get_contents(database_path('data/'.$preset['starter'])), true, flags: JSON_THROW_ON_ERROR);
             $this->seedModel($model);
         }
     }

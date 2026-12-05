@@ -23,7 +23,7 @@ php artisan db:seed
 composer dev
 ```
 
-`composer setup` nainstaluje balíčky, vytvoří `.env`, vygeneruje klíč, založí `database/database.sqlite` a spustí migrace. `php artisan db:seed` přidá čtyři tratě a dva startovní modely (Lehká a Monza). `composer dev` spustí server na http://localhost:8000.
+`composer setup` nainstaluje balíčky, vytvoří `.env`, vygeneruje klíč, založí `database/database.sqlite` a spustí migrace. `php artisan db:seed` přidá čtyři tratě a pro každou jeden startovní model. `composer dev` spustí server na http://localhost:8000.
 
 ## Závod a správa
 
