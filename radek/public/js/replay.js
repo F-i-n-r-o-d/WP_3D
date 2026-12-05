@@ -38,7 +38,7 @@ export function drawCars(ctx, cars, best, frame) {
 }
 
 /** A small race car seen from above, pointing along `angle`. */
-function drawCar(ctx, x, y, angle, color, withCockpit) {
+export function drawCar(ctx, x, y, angle, color, withCockpit) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);

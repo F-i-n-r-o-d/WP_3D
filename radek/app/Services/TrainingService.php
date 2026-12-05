@@ -24,16 +24,17 @@ class TrainingService
     public function train(TrainingRun $run, int $count): array
     {
         $simulation = $this->simulation($run);
-        $previous = $run->latestGeneration;
         $created = [];
 
         // All generations of one request are saved together or not at all.
-        DB::transaction(function () use ($run, $count, $simulation, &$previous, &$created) {
+        DB::transaction(function () use ($run, $count, $simulation, &$created) {
+            TrainingRun::whereKey($run->id)->lockForUpdate()->firstOrFail();
+            $previous = $run->latestGeneration()->first();
             for ($i = 0; $i < $count; $i++) {
                 $number = $previous === null ? 1 : $previous->number + 1;
                 $genomes = $previous === null
                     ? $this->firstPopulation($run)
-                    : $this->evolution($run, $number)->nextGeneration($previous->genomes, $previous->fitness);
+                    : $this->evolution($run, $number)->nextGeneration($previous->genomes, $this->fitness($previous, $simulation));
 
                 $previous = $this->evaluate($run, $simulation, $number, $genomes);
                 $created[] = $previous;
@@ -50,6 +51,32 @@ class TrainingService
     public function replay(TrainingRun $run, Generation $generation): array
     {
         return $this->simulation($run)->run($generation->genomes, recordPaths: true);
+    }
+
+    /** Replays only the highest-scoring car across the run for the race. */
+    public function opponent(TrainingRun $run): ?array
+    {
+        $generation = $run->generations()->reorder('best_fitness', 'desc')->orderBy('number')->first();
+        if ($generation === null) {
+            return null;
+        }
+
+        $simulation = $this->simulation($run);
+        $genome = $generation->bestGenome($this->fitness($generation, $simulation));
+        [$car] = $simulation->run([$genome], recordPaths: true);
+
+        return [
+            'generation' => $generation->number,
+            'path' => $car['path'],
+            'finished' => $car['finished'],
+            'steps' => $car['steps'],
+        ];
+    }
+
+    /** Old generations saved before per-car fitness was stored can be evaluated again. */
+    private function fitness(Generation $generation, Simulation $simulation): array
+    {
+        return $generation->fitness ?? array_column($simulation->run($generation->genomes), 'fitness');
     }
 
     private function evaluate(TrainingRun $run, Simulation $simulation, int $number, array $genomes): Generation
@@ -82,20 +109,25 @@ class TrainingService
     private function firstPopulation(TrainingRun $run): array
     {
         $evolution = $this->evolution($run, 1);
-        $parentGeneration = $run->parent?->latestGeneration;
+        $parent = $run->parent;
+        $parentGeneration = $parent?->latestGeneration;
         $population = [];
 
-        if ($parentGeneration !== null && $run->parent->hidden_size !== $run->hidden_size) {
+        if ($parentGeneration !== null && $parent->hidden_size !== $run->hidden_size) {
             throw new \InvalidArgumentException('A brain can only be transferred to a run with the same hidden layer size.');
         }
 
+        $starter = $parentGeneration === null
+            ? null
+            : $parentGeneration->bestGenome($this->fitness($parentGeneration, $this->simulation($parent)));
+
         for ($i = 0; $i < $run->population_size; $i++) {
-            if ($parentGeneration === null) {
+            if ($starter === null) {
                 $population[] = $evolution->randomGenome($this->genomeLength($run));
             } elseif ($i === 0) {
-                $population[] = $parentGeneration->bestGenome();
+                $population[] = $starter;
             } else {
-                $population[] = $evolution->mutate($parentGeneration->bestGenome());
+                $population[] = $evolution->mutate($starter);
             }
         }
 

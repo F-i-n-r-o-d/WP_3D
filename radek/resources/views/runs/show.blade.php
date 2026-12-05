@@ -10,6 +10,7 @@
         <p class="run-sub">
             Trénink #{{ $run->id }}, {{ $run->population_size }} aut{{ $run->parent ? ', začíná z: '.$run->parent->label() : '' }}
         </p>
+        <a class="ghost-button race-link" href="{{ route('runs.race', $run) }}">Závod proti AI</a>
     </div>
 
     <div class="run-layout" data-run>

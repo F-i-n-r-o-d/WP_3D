@@ -288,3 +288,27 @@ a.button { display: inline-block; margin-top: 0; text-decoration: none; }
     .score-compare label { grid-column: 1 / -1; }
     .score-compare button { margin-top: 0; }
 }
+
+.race-actions { margin-top: var(--s3); }
+.race-actions .button { margin-top: 0; }
+.race-desktop { display: none; }
+.race-readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.race-result { min-height: 1.5em; color: var(--text); }
+@media (min-width: 1024px) {
+    .race-desktop { display: block; }
+    .race-small { display: none; }
+}
+
+.race-track { position: relative; }
+.race-track canvas { max-height: min(62vh, 640px); object-fit: contain; }
+.race-lights {
+    position: absolute; top: var(--s4); left: 50%; transform: translateX(-50%);
+    display: flex; gap: var(--s2); padding: var(--s2) var(--s3);
+    background: var(--asphalt); border: 1px solid var(--edge); border-radius: var(--radius);
+    pointer-events: none;
+}
+.race-lights[hidden] { display: none; }
+.race-lights span { width: 14px; height: 14px; border-radius: 50%; background: var(--edge); }
+.race-lights span:first-child,
+.race-lights[data-stage="1"] span:nth-child(2),
+.race-lights[data-stage="2"] span { background: var(--error); }
