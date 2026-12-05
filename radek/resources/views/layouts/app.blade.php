@@ -17,6 +17,9 @@
             <nav class="site-nav">
                 <a href="{{ route('tracks.index') }}">Tratě</a>
                 @auth
+                    @can('administer')
+                        <a href="{{ route('admin.users') }}">Správa</a>
+                    @endcan
                     <span>{{ auth()->user()->name }}</span>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

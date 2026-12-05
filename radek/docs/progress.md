@@ -113,3 +113,15 @@ php artisan neuro:pretrain --track=monza --seed=19 --population=50 --generations
 111 tests passed. Chromium rendered Monza at 390 px and 1440 px, and the Monza starter produced finishers in the first generation. Reviewed locally after the worker pool reached its limit.
 
 Next: race mode and administration.
+
+## 2026-12-05 – Keyboard race and administration
+
+F21 and F23 now have a desktop race against the highest-fitness saved car. The AI path is computed in PHP and delivered without weights. Both cars launch after the same three-second signal. Leaving the canvas or pressing Escape pauses the race. Player results stay in the browser.
+
+F24 and F25 now have paginated admin pages for accounts, tracks, and runs. The admin gate runs before target lookup, and every mutation rechecks the actor in its transaction. Account changes protect the acting admin's own account. Deletes use the existing cascades and show their scope before confirmation.
+
+SQLite now takes the write lock before reading state in these transactions. A two-process check produced generations 2–5 with consecutive numbering, and simultaneous reciprocal demotions left one administrator. Legacy generations with no per-car fitness can race, continue and transfer from their stored genomes.
+
+121 PHP tests and three JavaScript physics checks passed. Chrome and Firefox covered 390 and 1440 px, desktop countdown and keyboard controls, and admin role changes. The clean-install setup and seed also passed. A forced 45,000-step sample took 0.522–0.686 seconds per generation across seven trials on the development laptop. N6 still needs the school PC measurement.
+
+Next: sync the private changes into the school stack when requested.

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\HomeController;
@@ -38,3 +39,13 @@ Route::middleware('auth')->group(function () {
 
 Route::get('/tracks', [TrackController::class, 'index'])->name('tracks.index');
 Route::get('/tracks/{track}', [TrackController::class, 'show'])->name('tracks.show');
+
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:administer'])->group(function () {
+    Route::get('/users', [AdminController::class, 'users'])->name('users');
+    Route::patch('/users/{user}', [AdminController::class, 'updateRole'])->whereNumber('user')->name('users.role');
+    Route::delete('/users/{user}', [AdminController::class, 'deleteUser'])->whereNumber('user')->name('users.delete');
+    Route::get('/tracks', [AdminController::class, 'tracks'])->name('tracks');
+    Route::delete('/tracks/{track}', [AdminController::class, 'deleteTrack'])->whereNumber('track')->name('tracks.delete');
+    Route::get('/runs', [AdminController::class, 'runs'])->name('runs');
+    Route::delete('/runs/{run}', [AdminController::class, 'deleteRun'])->whereNumber('run')->name('runs.delete');
+});

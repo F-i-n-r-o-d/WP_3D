@@ -66,3 +66,7 @@ App level: feedback only (button hover/press). The replay itself is the content.
 The score chart reuses the race readout palette. Yellow is the current run, blue is the comparison. Solid lines show best fitness and dashed lines show average fitness. Both runs share one axis so their progress can be read directly.
 
 Track thumbnails, previews, and replays place muted tyre stacks and barriers on the grass verge. They are drawn into the same cached canvas to preserve the contrast of kerbs, the start chevron, and the finish line.
+
+Race mode reuses the track canvas and timing readouts. The player's car uses the text color and the AI uses the yellow timing accent. The canvas shows keyboard focus. Three red start lights give both cars a shared launch, and leaving the canvas pauses the race.
+
+The admin console uses the existing standings table palette. On narrow screens the account role sits under the name, so row actions have room to wrap.
