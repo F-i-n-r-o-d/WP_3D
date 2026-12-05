@@ -4,7 +4,7 @@
     <div class="admin-table-wrap">
         <table class="admin-table" aria-label="Účty">
             <thead>
-                <tr><th scope="col">Účet</th><th class="admin-role" scope="col">Role</th><th scope="col">Akce</th></tr>
+                <tr><th scope="col">Účet</th><th scope="col">Akce</th></tr>
             </thead>
             <tbody>
                 @foreach ($users as $user)
@@ -12,9 +12,8 @@
                         <th scope="row">
                             {{ $user->name }}
                             <span class="hint">{{ $user->email }}</span>
-                            <span class="hint admin-role-small">{{ $user->is_admin ? 'Administrátor' : 'Uživatel' }}</span>
+                            <span class="hint">{{ $user->is_admin ? 'Administrátor' : 'Uživatel' }}</span>
                         </th>
-                        <td class="admin-role">{{ $user->is_admin ? 'Administrátor' : 'Uživatel' }}</td>
                         <td>
                             @if ($user->id === auth()->id())
                                 <span class="hint">Tvůj účet</span>

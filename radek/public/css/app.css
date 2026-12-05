@@ -303,8 +303,6 @@ a.button { display: inline-block; margin-top: 0; text-decoration: none; }
 .admin-tabs [aria-current="page"] { border-color: var(--kerb); }
 .admin-table { width: 100%; border-collapse: collapse; background: var(--panel); text-align: left; }
 .admin-table :is(th, td) { padding: var(--s3); overflow-wrap: anywhere; }
-.admin-table .hint { display: block; }
-.admin-table th .admin-role-small { display: none; }
 .admin-table thead { color: var(--muted); }
 .admin-table tbody tr { border-top: 1px solid var(--edge); }
 .admin-table th .hint { display: block; font-weight: normal; }
@@ -314,8 +312,6 @@ a.button { display: inline-block; margin-top: 0; text-decoration: none; }
     .site-header .container { flex-wrap: wrap; row-gap: var(--s2); }
     .site-nav { flex-wrap: wrap; gap: var(--s2) var(--s3); }
     .admin-table :is(th, td) { padding: var(--s2); }
-    .admin-table .admin-role { display: none; }
-    .admin-table th .admin-role-small { display: block; }
     .admin-table .ghost-button { padding: var(--s1) var(--s2); }
 }
 
