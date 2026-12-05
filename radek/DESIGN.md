@@ -69,4 +69,4 @@ Track thumbnails, previews, and replays place muted tyre stacks and barriers on 
 
 Race mode reuses the track canvas and timing readouts. The player's car uses the text color and the AI uses the yellow timing accent. The canvas shows keyboard focus. Three red start lights give both cars a shared launch, and leaving the canvas pauses the race.
 
-The admin console uses the existing standings table palette. On narrow screens the account role sits under the name, so row actions have room to wrap.
+The admin console uses the existing standings table palette. Account roles sit under the name and email at both widths, leaving room for row actions.
