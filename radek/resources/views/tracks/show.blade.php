@@ -40,6 +40,32 @@
         <canvas data-track="{{ json_encode($track->forCanvas()) }}" aria-label="Trať {{ $track->name }}"></canvas>
     </div>
 
+    <section class="track-section" id="startovni-modely">
+        <h2>Startovní modely</h2>
+        @if ($trial === null)
+            <a href="{{ route('tracks.show', ['track' => $track, 'trial' => 1]) }}#startovni-modely">Vyzkoušet modely na této trati</a>
+        @elseif ($trial === [])
+            <p class="empty">Žádný startovní model zatím není k dispozici.</p>
+        @else
+            <p>Každý model jel jednou se svými původními vahami. Výsledky se do žebříčku neukládají.</p>
+            <table class="track-leaderboard" aria-label="Výsledky startovních modelů">
+                <thead><tr><th scope="col">Model</th><th scope="col">Skóre</th><th scope="col">Cíl</th></tr></thead>
+                <tbody>
+                    @foreach ($trial as $entry)
+                        <tr>
+                            <th scope="row">{{ $entry['name'] }}</th>
+                            <td>{{ $entry['fitness'] }}</td>
+                            <td>{{ $entry['finished'] ? $entry['steps'].' kroků' : 'Nedojel' }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            @auth
+                <p><a href="{{ route('runs.create', ['track' => $track->id, 'starter' => $trial[0]['id']]) }}">Trénovat s modelem {{ $trial[0]['name'] }}</a></p>
+            @endauth
+        @endif
+    </section>
+
     @auth
         <section class="track-section">
             <h2>Moje tréninky na této trati</h2>

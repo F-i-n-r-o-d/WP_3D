@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\TrackRequest;
 use App\Models\Track;
+use App\Services\StarterTrial;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,7 @@ class TrackController extends Controller
         ]);
     }
 
-    public function show(Request $request, Track $track): View
+    public function show(Request $request, Track $track, StarterTrial $trial): View
     {
         Gate::authorize('view', $track);
 
@@ -55,6 +56,7 @@ class TrackController extends Controller
 
         return view('tracks.show', [
             'leaderboard' => $leaderboard,
+            'trial' => $request->boolean('trial') ? $trial->onTrack($track) : null,
             'track' => $track,
             // Only my runs here; other people's runs are private.
             'runs' => $request->user()?->trainingRuns()

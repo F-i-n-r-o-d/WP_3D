@@ -138,4 +138,34 @@ class TransferTest extends TestCase
         $this->actingAs($this->me)->get('/runs/'.$this->pretrained()->id)->assertForbidden();
         $this->actingAs($this->me)->postJson('/runs/'.$this->pretrained()->id.'/train', ['count' => 1])->assertForbidden();
     }
+
+    public function test_track_page_tries_every_starter_and_links_the_best_one(): void
+    {
+        $track = $this->preset('medium');
+
+        $page = $this->actingAs($this->me)->get(route('tracks.show', ['track' => $track, 'trial' => 1]));
+
+        $page->assertOk()->assertViewHas('trial', function (array $trial) {
+            // One row per starter, finishers first; the hard starter finishes the medium track too.
+            return count($trial) === 4 && $trial[0]['finished'] && in_array('Těžká', array_column($trial, 'name'), true);
+        });
+        $best = $page->viewData('trial')[0];
+        $page->assertSee(route('runs.create', ['track' => $track->id, 'starter' => $best['id']]));
+        $this->assertSame(0, $this->me->trainingRuns()->count(), 'Trying starters must not save runs.');
+    }
+
+    public function test_track_page_does_not_run_the_trial_unless_asked(): void
+    {
+        $this->get(route('tracks.show', $this->preset('easy')))
+            ->assertOk()->assertViewHas('trial', null)->assertSee('Vyzkoušet modely na této trati');
+    }
+
+    public function test_starter_link_preselects_that_model_in_the_run_form(): void
+    {
+        $track = $this->preset('medium');
+        $starter = $this->pretrained('hard');
+
+        $this->actingAs($this->me)->get('/runs/create?track='.$track->id.'&starter='.$starter->id)
+            ->assertOk()->assertViewHas('starterId', $starter->id);
+    }
 }

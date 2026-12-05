@@ -31,6 +31,7 @@ class TrainingRunController extends Controller
         return view('runs.create', [
             'track' => $track,
             'sources' => $sources,
+            'starterId' => $sources->first(fn ($source) => $source->isPretrained() && $source->id === $request->integer('starter'))?->id,
             'defaults' => [
                 'population_size' => 30,
                 'hidden_size' => config('neuro.hidden_default'),
