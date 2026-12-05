@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\RaceController;
 use App\Http\Controllers\TrackController;
 use App\Http\Controllers\TrainingController;
 use App\Http\Controllers\TrainingRunController;
@@ -28,6 +29,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/runs/create', [TrainingRunController::class, 'create'])->name('runs.create');
     Route::post('/runs', [TrainingRunController::class, 'store'])->name('runs.store');
     Route::get('/runs/{run}', [TrainingRunController::class, 'show'])->name('runs.show');
+    Route::get('/runs/{run}/race', RaceController::class)->name('runs.race');
     Route::post('/runs/{run}/train', [TrainingController::class, 'train'])->name('runs.train');
     Route::get('/runs/{run}/generations/{number}/replay', [TrainingController::class, 'replay'])
         ->whereNumber('number')
