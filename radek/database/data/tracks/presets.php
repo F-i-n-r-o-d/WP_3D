@@ -1,12 +1,13 @@
 <?php
 
-// The three preset tracks (F11). Cells are in the .txt file next to this one, one row per line.
+// The preset tracks (F11). Cells are in the .txt file next to this one, one row per line.
 // start_angle is in radians: 0 = right, -π/4 = up and to the right.
 
 return [
     'easy' => [
         'name' => 'Lehká',
         'file' => 'easy.txt',
+        'starter' => 'pretrained.json',
         'start_x' => 12,
         'start_y' => 50,
         'start_angle' => -M_PI / 4,
@@ -15,6 +16,7 @@ return [
     'medium' => [
         'name' => 'Střední',
         'file' => 'medium.txt',
+        'starter' => 'pretrained-medium.json',
         'start_x' => 12,
         'start_y' => 82,
         'start_angle' => 0.0,
@@ -22,6 +24,7 @@ return [
     'hard' => [
         'name' => 'Těžká',
         'file' => 'hard.txt',
+        'starter' => 'pretrained-hard.json',
         'start_x' => 10,
         'start_y' => 14,
         'start_angle' => 0.0,
@@ -29,6 +32,7 @@ return [
     'monza' => [
         'name' => 'Monza',
         'file' => 'monza.txt',
+        'starter' => 'pretrained-monza.json',
         'start_x' => 72,
         'start_y' => 13,
         'start_angle' => 0.080,

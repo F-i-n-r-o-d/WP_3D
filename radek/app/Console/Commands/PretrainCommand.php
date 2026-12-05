@@ -78,7 +78,7 @@ class PretrainCommand extends Command
             // Full precision: a rounded genome drives a slightly different path (see PretrainedModelTest).
             'genome' => $best['genome'],
         ];
-        $filename = $track === 'easy' ? 'pretrained.json' : 'pretrained-'.$track.'.json';
+        $filename = $preset['starter'];
         file_put_contents(database_path('data/'.$filename), json_encode($output, JSON_PRETTY_PRINT)."\n");
 
         $this->info(sprintf('Saved best car from generation %d (fitness %.1f, finished: %s).', $best['generation'], $best['fitness'], $best['finished'] ? 'yes' : 'no'));

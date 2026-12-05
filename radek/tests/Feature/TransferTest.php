@@ -46,9 +46,12 @@ class TransferTest extends TestCase
     {
         $this->seed(PretrainedRunSeeder::class);
 
-        $this->assertSame(2, TrainingRun::whereNull('user_id')->count());
-        $this->assertCount(1, $this->pretrained('monza')->latestGeneration->genomes);
-        $this->assertCount(1, $this->pretrained()->latestGeneration->genomes);
+        foreach (['easy', 'medium', 'hard', 'monza'] as $difficulty) {
+            $starter = $this->pretrained($difficulty);
+            $generation = $starter->generations()->sole();
+            $this->assertCount(1, $generation->genomes);
+            $this->assertSame(1, $generation->finished_count);
+        }
     }
 
     public function test_starting_from_the_pretrained_model_takes_its_car_and_hidden_size(): void
@@ -76,17 +79,24 @@ class TransferTest extends TestCase
         $this->assertGreaterThan(0, $service->train($transferred, 1)[0]->finished_count);
     }
 
-    public function test_monza_starter_finishes_in_the_first_generation(): void
+    #[\PHPUnit\Framework\Attributes\DataProvider('starterTracks')]
+    public function test_matching_starter_is_listed_first_and_finishes_generation_one(string $difficulty): void
     {
-        $track = $this->preset('monza');
+        $track = $this->preset($difficulty);
+        $starter = $this->pretrained($difficulty);
         $this->actingAs($this->me)->get('/runs/create?track='.$track->id)
-            ->assertOk()->assertSee('Předtrénovaný model (Monza)');
-        $this->actingAs($this->me)->post('/runs', $this->runData($track, ['parent_run_id' => $this->pretrained('monza')->id]))
+            ->assertOk()->assertViewHas('sources', fn ($sources) => $sources->first()->is($starter));
+        $this->actingAs($this->me)->post('/runs', $this->runData($track, ['parent_run_id' => $starter->id]))
             ->assertRedirect();
 
-        $run = $this->me->trainingRuns()->sole();
-        [$generation] = app(TrainingService::class)->train($run, 1);
+        [$generation] = app(TrainingService::class)->train($this->me->trainingRuns()->sole(), 1);
         $this->assertGreaterThan(0, $generation->finished_count);
+        $this->assertLessThanOrEqual($starter->latestGeneration->best_time, $generation->best_time);
+    }
+
+    public static function starterTracks(): array
+    {
+        return [['easy'], ['medium'], ['hard'], ['monza']];
     }
 
     public function test_someone_elses_run_cannot_be_a_source(): void

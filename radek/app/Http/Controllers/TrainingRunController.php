@@ -24,6 +24,7 @@ class TrainingRunController extends Controller
             ->where(fn ($query) => $query->whereNull('user_id')->orWhere('user_id', $request->user()->id))
             ->has('generations')
             ->orderByRaw('user_id is not null') // the pretrained model first
+            ->orderByRaw('case when track_id = ? then 0 else 1 end', [$track->id])
             ->latest('id')
             ->get();
 
