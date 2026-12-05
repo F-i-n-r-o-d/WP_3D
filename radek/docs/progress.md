@@ -154,3 +154,20 @@ Run `php tools/benchmark-training.php` in the installed app on the school PC. It
 For each track, seeds 1–5 start from random weights with 30 cars and six hidden neurons. The timer measures the second generation, including reading the previous weights, evolution, simulation and saving the result. On the development laptop (PHP 8.5.12), median times were 31 ms on easy, 19 ms on medium, 17 ms on hard and 20 ms on Monza. The highest individual time was 36 ms. Early crashes shorten these samples, so they do not establish worst-case performance.
 
 A separate stationary-driver sample disables early stall termination to exercise all 45,000 simulation steps. It took 0.452 s without a database write. A second launch with an empty application database confirmed the application file stayed empty and the temporary benchmark database was removed. N6 remains open until the same command is measured on school hardware.
+
+## 2026-12-05 – Starter for every preset, starter trial
+
+Every preset ships its own starter (presets.php names the file). `php artisan neuro:evaluate-starters` drives each starter on each preset with unchanged weights:
+
+| Starter | Lehká | Střední | Těžká | Monza |
+|---|---|---|---|---|
+| Lehká | 168 | DNF | DNF | DNF |
+| Střední | DNF | 264 | DNF | DNF |
+| Těžká | 174 | 274 | 432 | 362 |
+| Monza | DNF | DNF | DNF | 352 |
+
+Only the hard-track starter generalises; the others learned their own track. That is the transfer story for the defense: a car that learned a harder track with ice and a bridge drives easier tracks too, not the other way round.
+
+The track page can try all four starters on any track (`?trial=1`) and link the run form with the best one preselected. 132 tests.
+
+Review: done by hand (no worker available). Checked admin actions (gate, self-protection, row locks), that no route writes a race time (F23), privacy of `?starter=` and the trial, and PHP 8.3 compatibility. No blocking findings.
