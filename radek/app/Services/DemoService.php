@@ -20,7 +20,7 @@ class DemoService
 
     private const SEED = 3;
 
-    /** @return array{track: array, cars: list<array>, best: int, generation: int} */
+    /** @return array{track: array, cars: list<array>, best: int, generation: int, sensors: array} */
     public function build(): array
     {
         $preset = (require database_path('data/tracks/presets.php'))['easy'];
@@ -55,6 +55,12 @@ class DemoService
             'cars' => $cars,
             'best' => 0,
             'generation' => $model['generation'],
+            // Sensor settings, so the replay can draw the best car's rays.
+            'sensors' => [
+                'angles' => $config['sensor_angles_deg'],
+                'range' => $config['sensor_range'],
+                'drivable' => TrackGrid::DRIVABLE,
+            ],
         ];
     }
 }

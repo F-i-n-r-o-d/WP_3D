@@ -13,7 +13,9 @@ namespace App\Neuro;
 final class TrackGrid
 {
     private const CELL_TYPES = '.#miwbF';
-    private const DRIVABLE = '#mibF';
+
+    /** Cells a car can drive on, also sent to the canvas scripts that draw sensor rays. */
+    public const DRIVABLE = '#mibF';
 
     /** BFS result: steps to the nearest finish cell for every cell, -1 = unreachable. */
     private ?array $distances = null;

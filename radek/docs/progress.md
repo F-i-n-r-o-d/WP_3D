@@ -175,3 +175,9 @@ Review: done by hand (no worker available). Checked admin actions (gate, self-pr
 ## 2026-12-06 – Final cleanup and defense notes
 
 All work through PR #11 is in school PR #35 (stacked on #34); the school copy matches this repo except `radek.txt` and passes 132 tests. `docs/obhajoba.md` walks through one training request, the learning core with a worked forward pass, permissions, data, likely questions and the demo. Every number in it was checked against the code or this log. A dead-code sweep found no unused routes, views, JS exports or CSS classes. It did find stale comments that still described three presets and one pretrained model, and an admin delete warning that left out the user's own runs on other tracks; all are fixed. The unused 3D assets in `public/assets/racing/` stay for the optional 3D replay. Open: N6 measured on the school PC.
+
+## 2026-12-06 – Livelier 2D replay, Form Requests, future plan
+
+Tomáš chose to keep 2D and make it feel more alive instead of building the 3D replay. Every new effect explains the simulation: the best car draws its five sensor rays (`public/js/sensors.js`, a copy of `Car::sensors()`), crashes leave a fading red ring and then a ×, finishes pulse green, and timing-tower rows flash when a car stops. Playback is now time-based and interpolated, so it no longer runs faster on 120/144 Hz screens. A new node test checks the JS rays against PHP on 14 poses, including water and rays leaving the grid; it fails if the out-of-grid check is removed. Screenshots at 390 and 1440 px checked; the first crash marks were too faint and got more contrast.
+
+Earlier today: a requirements check traced every F/N item to code and tests and found nothing missing; N9 now holds literally (login, registration and role changes use Form Requests). `docs/plan.md` has a ranked "Co dál po odevzdání" list. 132 PHP tests and 5 JS tests pass.
