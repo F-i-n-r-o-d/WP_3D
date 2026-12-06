@@ -19,11 +19,11 @@ class TrainingRunController extends Controller
         $track = Track::findOrFail($request->query('track'));
         Gate::authorize('view', $track);
 
-        // Where the first generation can come from: the pretrained model and my runs that have cars.
+        // Where the first generation can come from: the pretrained starters and my runs that have cars.
         $sources = TrainingRun::with(['track', 'latestGeneration'])
             ->where(fn ($query) => $query->whereNull('user_id')->orWhere('user_id', $request->user()->id))
             ->has('generations')
-            ->orderByRaw('user_id is not null') // the pretrained model first
+            ->orderByRaw('user_id is not null') // pretrained starters first
             ->orderByRaw('case when track_id = ? then 0 else 1 end', [$track->id])
             ->latest('id')
             ->get();

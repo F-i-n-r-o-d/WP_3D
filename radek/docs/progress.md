@@ -171,3 +171,7 @@ Only the hard-track starter generalises; the others learned their own track. Tha
 The track page can try all four starters on any track (`?trial=1`) and link the run form with the best one preselected. 132 tests.
 
 Review: done by hand (no worker available). Checked admin actions (gate, self-protection, row locks), that no route writes a race time (F23), privacy of `?starter=` and the trial, and PHP 8.3 compatibility. No blocking findings.
+
+## 2026-12-06 – Final cleanup and defense notes
+
+All work through PR #11 is in school PR #35 (stacked on #34); the school copy matches this repo except `radek.txt` and passes 132 tests. `docs/obhajoba.md` walks through one training request, the learning core with a worked forward pass, permissions, data, likely questions and the demo. Every number in it was checked against the code or this log. A dead-code sweep found no unused routes, views, JS exports or CSS classes. It did find stale comments that still described three presets and one pretrained model, and an admin delete warning that left out the user's own runs on other tracks; all are fixed. The unused 3D assets in `public/assets/racing/` stay for the optional 3D replay. Open: N6 measured on the school PC.
