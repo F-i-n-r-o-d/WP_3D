@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateRoleRequest;
 use App\Models\Track;
 use App\Models\TrainingRun;
 use App\Models\User;
@@ -19,10 +20,8 @@ class AdminController extends Controller
         ]);
     }
 
-    public function updateRole(Request $request, int $user): RedirectResponse
+    public function updateRole(UpdateRoleRequest $request, int $user): RedirectResponse
     {
-        $request->validate(['is_admin' => ['required', 'boolean']]);
-
         DB::transaction(function () use ($request, $user): void {
             $account = $this->lockAccountChange($request, $user);
             $account->is_admin = $request->boolean('is_admin');
