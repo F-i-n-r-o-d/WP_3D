@@ -26,7 +26,7 @@
                                         <button class="ghost-button" type="submit">{{ $user->is_admin ? 'Odebrat roli' : 'Udělit roli' }}</button>
                                     </form>
                                     <form method="POST" action="{{ route('admin.users.delete', $user) }}"
-                                        onsubmit="return confirm('Smazat účet, jeho tratě i tréninky všech uživatelů na těchto tratích?')">
+                                        onsubmit="return confirm('Smazat účet, jeho tratě a tréninky? Smažou se i tréninky ostatních na jeho tratích.')">
                                         @csrf
                                         @method('DELETE')
                                         <button class="ghost-button danger" type="submit">Smazat</button>
