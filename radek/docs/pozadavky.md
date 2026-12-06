@@ -37,7 +37,7 @@ Celé učení i fyzika běží v PHP na serveru. JavaScript jen kreslí trať a 
 - F8 – Na trati musí být právě jeden start se směrem a aspoň jedno cílové políčko.
 - F9 – Před uložením server zkontroluje, že se ze startu dá po sjízdných políčkách dojet do cíle. Jinak trať neuloží a řekne proč.
 - F10 – Trať má název a příznak veřejná / soukromá. Majitel ji může upravit a smazat.
-- F11 – V aplikaci jsou 3 předpřipravené tratě: lehká, střední, těžká. Nikdo je nemůže smazat ani upravit kromě administrátora.
+- F11 – V aplikaci jsou 4 předpřipravené tratě: lehká, střední, těžká a Monza. Nikdo je nemůže smazat ani upravit kromě administrátora.
 
 ### Trénink
 
