@@ -126,17 +126,17 @@ Velikost: 30 aut × 56 vah ≈ 1700 čísel na generaci, asi 20 kB JSON. 100 gen
 
 JSON pro JS: `POST /runs/{id}/train`, `GET /runs/{id}/generations/{n}/replay`.
 
-## Stav k 5. 12. 2026
+## Stav k 6. 12. 2026
 
-Soukromá větev `tomas/race-admin` obsahuje hotové funkce včetně porovnání tréninků, veřejných tratí, žebříčků, klávesnicového závodu a administrace. Monza je čtvrtá trať a má vlastní startovní model. Hra i editor používají 2D canvas.
+Hlavní větev obsahuje hotové funkce včetně porovnání tréninků, veřejných tratí, žebříčků, klávesnicového závodu a administrace. Monza je čtvrtá trať a má vlastní startovní model. Hra i editor používají 2D canvas.
 
 | Ověření | Stav |
 |---------|------|
 | Čistá instalace a seed | Ověřeno na PHP 8.3 a 8.5. |
 | Funkce | PHP testy a porovnání fyziky PHP/JS prošly. |
 | Rozhraní | Závod na počítači, mobilní zobrazení a správa ověřeny v Chrome i Firefoxu. |
-| Slučitelnost se školním repozitářem | Změny po PR #34 byly zkušebně přeneseny do `radek/` a školní kopie prošla testy. |
-| Odevzdání a měření (N6, N15) | Přenést ověřené commity do školního PR a změřit generaci na školním PC. |
+| Slučitelnost se školním repozitářem | Všechny změny jsou ve školním PR #35 (navazuje na #34), školní kopie prošla testy. |
+| Odevzdání a měření (N6, N15) | Změřit generaci na školním PC (`php tools/benchmark-training.php`). |
 
 Pro obhajobu: na lehké trati ukázat náhodný a předtrénovaný start, potom na Monze přehrávku nebo závod proti vlastnímu uloženému autu. Ukázat jeden příklad, kdy přenos z lehké tratě nepomůže. Výsledky a parametry pokusů jsou v [progress.md](progress.md).
 
