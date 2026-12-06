@@ -5,6 +5,7 @@
 - [Požadavky](docs/pozadavky.md)
 - [Plán a harmonogram](docs/plan.md)
 - [Architektura](docs/architektura.md)
+- [Podklady k obhajobě](docs/obhajoba.md)
 
 ## Co je potřeba
 
