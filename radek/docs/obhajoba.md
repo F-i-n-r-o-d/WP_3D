@@ -128,7 +128,7 @@ Nedá. Čas do žebříčku jde jen z `generations.best_time`, což je počet kr
 Nepotřebujeme cestu, ale vzdálenost do cíle pro každé políčko. BFS z cílových políček dá celé pole vzdáleností jedním průchodem a používá se i pro fitness.
 
 **12. Proč přenos z lehké tratě na těžkou nepomůže?**
-V pokusu se semínky 1–12 a rozpočtem 80 generací dojelo na těžké trati 8 z 12 přenosů proti 12 z 12 u náhodného startu. Mutace naučeného auta zůstávají blízko jeho staré strategie, takže hledání začíná ve špatném místě; náhodná populace je rozmanitější.
+V pokusu se semínky 1–12 a rozpočtem 80 generací dojelo na těžké trati 8 z 12 přenosů proti 12 z 12 u náhodného startu. Pravděpodobné vysvětlení: mutace naučeného auta zůstávají blízko jeho staré strategie, takže hledání začíná ve špatném místě; náhodná populace je rozmanitější.
 
 **13. Jak je to rychlé?**
 Na vývojovém notebooku okolo 0,45 s na 45 000 kroků (30 aut × 1500 kroků) bez zápisu do databáze; běžná generace je 17–36 ms, protože auta brzy havarují. Na školním PC to změří `php tools/benchmark-training.php`.
