@@ -90,8 +90,16 @@ main.container { padding-top: var(--s5); padding-bottom: var(--s7); }
 .tower li.tower-empty { display: block; font: 400 14px var(--font-text); color: var(--muted); padding: var(--s3); border: 0; }
 .tower .state { font-size: 14px; color: var(--muted); }
 .tower li.is-best { color: var(--best); }
-.tower li.is-out { color: var(--muted); }
+.tower li.is-out { color: var(--muted); --flash: rgba(225, 6, 0, 0.25); }          /* a faint --kerb */
+.tower li.is-finished { --flash: rgba(61, 220, 132, 0.25); }                       /* a faint --ok */
 .tower li.is-finished .state { color: var(--ok); }
+.tower li.is-changed { animation: tower-flash 240ms ease-out; }
+
+/* A row flashes when its car stops or finishes, then fades back to the panel. */
+@keyframes tower-flash {
+    from { background-color: var(--flash, transparent); }
+    to { background-color: transparent; }
+}
 
 .track-panel { position: relative; background: var(--panel); border-radius: var(--radius); padding: var(--s3) var(--s3) var(--s3) var(--s5); }
 .track-panel::before {
@@ -141,6 +149,7 @@ main.container { padding-top: var(--s5); padding-bottom: var(--s7); }
 
 @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }
+    .tower li.is-changed { animation: none; }
 }
 
 /* ---------- shared page parts ---------- */

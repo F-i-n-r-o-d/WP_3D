@@ -61,7 +61,14 @@ Spacing scale 4 8 12 16 24 32 48 (`--s1`…`--s7`). Radius 4 px everywhere. No s
 - Flash message: panel with a green left edge after save or delete; form errors use a red edge.
 
 ## Motion
-App level: feedback only (button hover/press). The replay itself is the content. `prefers-reduced-motion` shows the finished replay without animation.
+App level: feedback only (button hover/press). The replay itself is the content and every effect in it explains the simulation:
+- The best car shows its five sensor rays (yellow, 50 %), with a dot where a ray hits the edge. These are exactly the network's inputs.
+- A car that crashes leaves a red ring that fades over 24 path points, then a small × (60 % white). Clusters of × show where a generation fails.
+- A finishing car pulses a green ring.
+- Playback is time-based (60 path points per second) and interpolated, so it runs the same at any refresh rate.
+- A timing-tower row flashes red or green for 240 ms when its car stops.
+
+`prefers-reduced-motion` shows the finished replay without animation and no tower flash.
 
 The score chart reuses the race readout palette. Yellow is the current run, blue is the comparison. Solid lines show best fitness and dashed lines show average fitness. Both runs share one axis so their progress can be read directly.
 

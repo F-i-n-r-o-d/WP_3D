@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreRunRequest;
 use App\Models\Track;
 use App\Models\TrainingRun;
+use App\Neuro\TrackGrid;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -91,6 +92,12 @@ class TrainingRunController extends Controller
             'populationSize' => $run->population_size,
             'pathEvery' => config('neuro.path_every'),
             'track' => $track->forCanvas(),
+            // Sensor settings, so the replay can draw the best car's rays.
+            'sensors' => [
+                'angles' => config('neuro.sensor_angles_deg'),
+                'range' => config('neuro.sensor_range'),
+                'drivable' => TrackGrid::DRIVABLE,
+            ],
             'generations' => $run->generations()
                 ->get(['number', 'best_fitness', 'avg_fitness', 'finished_count', 'best_time'])
                 ->toArray(),

@@ -153,3 +153,17 @@ Finální PR musí být hotový před první hodinou po vánočních prázdniná
 - N6 zatím potřebuje měření na školním PC. Pokud simulace překročí 2 s na generaci pro 30 aut, nejdřív změříme, kde tráví čas. Změny fyziky nebo senzorů mohou změnit výsledky a platnost předtrénovaného modelu.
 - Dosažitelný cíl podle BFS nezaručuje, že se auto naučí projet složitou trať. Pro obhajobu použijeme ověřený trénink na lehké trati.
 - Školní PR čekají na review. Před finálním odevzdáním je potřeba ověřit, že na sebe navazují a žádný neblokuje poslední změny.
+
+## Co dál po odevzdání
+
+Seřazeno podle poměru užitku a práce. Nic z toho není v požadavcích, každý bod je samostatný PR.
+
+| Nápad | Proč | Odhad |
+|-------|------|-------|
+| Pohled do sítě | Vedle přehrávky malý diagram 6 → H → 2 s živými hodnotami neuronů nejlepšího auta. Navazuje na paprsky senzorů: je vidět, co auto vidí a jak se rozhodne. | 1 sezení |
+| Trénink na pozadí | Laravel queue job místo trénování v požadavku. Zruší limit 10 generací na kliknutí, stránka jen ukazuje průběh. | 1–2 sezení |
+| Mazání a přejmenování vlastních tréninků | Teď to umí jen admin. Stačí route, tlačítko a policy `delete` podle vzoru `update`. | pár hodin |
+| Závodní časy hráčů na serveru | Uložit vstupy z klávesnice a server je přehraje stejnou fyzikou. Čas do žebříčku jde jen z přepočtu, takže se nedá podvrhnout. | 1–2 sezení |
+| 3D přehrávka | Kamera shora a u trati s modely z `public/assets/racing/`. Odloženo, protože 2D stačí a three.js by přidal další věc k vysvětlení. | 2 sezení |
+| Editor na telefonu | Dotykové kreslení a větší štětec. Teď je editor jen od 1024 px. | 1 sezení |
+| Export a import auta | Stáhnout genom jako JSON a nahrát ho na jiný účet nebo trať. | pár hodin |

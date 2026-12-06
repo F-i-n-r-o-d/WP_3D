@@ -11,8 +11,8 @@ const $ = (selector) => root.querySelector(selector);
 const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const STEPS_PER_FRAME = 1;  // path points advanced per animation frame
-const PAUSE_FRAMES = 60;    // frames to hold the end of a replay before it loops
+const POINTS_PER_SECOND = 60; // replay speed: path points drawn per second
+const HOLD_POINTS = 60;       // hold the end for 1 s, so the finish/crash rings show (they take 24)
 
 const colors = {
     best: '#FFD400', // selected generation in the chart
@@ -34,28 +34,33 @@ const ctx = canvas.getContext('2d');
 
 let cars = [];      // [{fitness, finished, steps, path: [[x, y, angle], ...]}]
 let best = 0;       // index of the best car
-let frame = 0;      // index into the paths
+let frame = 0;      // position along the paths in points, may be fractional
 let lastFrame = 0;
 let animation = null;
+let lastTime = 0;   // timestamp of the previous animation frame, in milliseconds
 
 function drawFrame() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(trackImage, 0, 0);
     ctx.setTransform(ratio, 0, 0, ratio, -box.x * CELL * ratio, -box.y * CELL * ratio);
 
-    drawCars(ctx, cars, best, frame);
+    drawCars(ctx, cars, best, frame, { track: data.track, sensors: data.sensors });
     updateTower();
 }
 
 function play() {
     cancelAnimationFrame(animation);
     frame = reduceMotion ? lastFrame : 0;
+    lastTime = 0;
     drawFrame();
     if (reduceMotion) return;
 
-    const tick = () => {
-        frame += STEPS_PER_FRAME;
-        if (frame > lastFrame + PAUSE_FRAMES) frame = 0;
+    const tick = (time) => {
+        // Seconds since the previous frame, capped so a background tab does not jump ahead.
+        const dt = lastTime === 0 ? 0 : Math.min((time - lastTime) / 1000, 0.05);
+        lastTime = time;
+        frame += POINTS_PER_SECOND * dt;
+        if (frame > lastFrame + HOLD_POINTS) frame = 0;
         drawFrame();
         animation = requestAnimationFrame(tick);
     };
@@ -84,7 +89,19 @@ function updateTower() {
         const ended = frame >= car.path.length - 1;
         li.classList.toggle('is-out', ended && !car.finished);
         li.classList.toggle('is-finished', ended && car.finished);
-        li.querySelector('.state').textContent = !ended ? 'jede' : car.finished ? `${car.steps} kr.` : 'mimo';
+
+        const state = li.querySelector('.state');
+        const text = !ended ? 'jede' : car.finished ? `${car.steps} kr.` : 'mimo';
+        if (state.textContent !== text) {
+            const wasDriving = state.textContent === 'jede';
+            state.textContent = text;
+            // A car that just stopped or finished flashes once, so the eye catches it.
+            if (wasDriving) {
+                li.classList.remove('is-changed');
+                void li.offsetWidth; // force a reflow, so the animation starts again
+                li.classList.add('is-changed');
+            }
+        }
     }
 }
 
