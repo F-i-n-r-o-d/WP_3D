@@ -74,7 +74,7 @@ Celé učení i fyzika běží v PHP na serveru. JavaScript jen kreslí trať a 
 
 ### Výkon
 
-- N6 – Jedna generace 30 aut (max. 1500 kroků na auto) se spočítá do 2 s na běžném školním PC.
+- N6 – Jedna generace 30 aut (max. 1500 kroků na auto) se spočítá do 2 s na notebooku, na kterém se aplikace předvádí.
 - N7 – Jeden požadavek „trénuj“ spočítá nejvýš 10 generací, aby nepřekročil limit PHP na délku požadavku.
 
 ### Bezpečnost

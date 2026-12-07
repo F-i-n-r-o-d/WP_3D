@@ -131,7 +131,7 @@ Nepotřebujeme cestu, ale vzdálenost do cíle pro každé políčko. BFS z cíl
 V pokusu se semínky 1–12 a rozpočtem 80 generací dojelo na těžké trati 8 z 12 přenosů proti 12 z 12 u náhodného startu. Pravděpodobné vysvětlení: mutace naučeného auta zůstávají blízko jeho staré strategie, takže hledání začíná ve špatném místě; náhodná populace je rozmanitější.
 
 **13. Jak je to rychlé?**
-Na vývojovém notebooku okolo 0,45 s na 45 000 kroků (30 aut × 1500 kroků) bez zápisu do databáze; běžná generace je 17–36 ms, protože auta brzy havarují. Na školním PC to změří `php tools/benchmark-training.php`.
+Na notebooku, na kterém aplikaci předvádím (Intel Core Ultra 9 285H, PHP 8.5), trvá nejhorší případ 45 000 kroků (30 aut × 1500 kroků) 0,45 s bez zápisu do databáze; běžná generace i s uložením je 20–53 ms, protože auta brzy havarují. Limit N6 je 2 s. Změří to `php tools/benchmark-training.php`.
 
 **14. Proč SQLite a ne MySQL?**
 Dat je málo a škola nemusí nic instalovat. SQLite je soubor v `database/`, migrace i transakce fungují stejně jako v MySQL.
@@ -151,4 +151,4 @@ Cíl: za 8–10 minut ukázat, že se auto učí, že to počítá server a že 
 6. **Monza a závod (2 min).** Otevřít Monza trénink, přehrát nejlepší generaci, pak „Závod proti AI“ a projet pár zatáček klávesnicí. Říct, že soupeř je přehrávka spočítaná serverem a čas hráče se nikam neukládá (F23).
 7. **Přenos a jeho hranice (1 min).** Ukázat tabulku startérů: model z těžké trati dojede lehkou (174 kroků) i Monzu (362), model z lehké trati na těžké neuspěje. To je negativní přenos z `progress.md`.
 8. **Kód (1 min).** Otevřít `app/Neuro/NeuralNetwork.php` a `Evolution.php` – pár desítek řádků, žádná knihovna. Zmínit, že `app/Neuro` nezná Laravel a má vlastní unit testy.
-9. **Čísla a testy (30 s).** `composer test` a naměřený benchmark; přiznat, že měření na školním PC je poslední otevřený bod N6.
+9. **Čísla a testy (30 s).** `composer test` a `php tools/benchmark-training.php`: nejhorší generace 0,45 s z limitu 2 s (N6).
