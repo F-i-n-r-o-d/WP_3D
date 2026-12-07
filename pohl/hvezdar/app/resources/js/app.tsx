@@ -1,11 +1,12 @@
 import '../css/app.css';
 import './bootstrap';
+import 'leaflet/dist/leaflet.css';
 
 import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'Pod hvězdami';
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
