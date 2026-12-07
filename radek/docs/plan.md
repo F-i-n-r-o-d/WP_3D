@@ -136,7 +136,7 @@ Hlavní větev obsahuje hotové funkce včetně porovnání tréninků, veřejn�
 | Funkce | PHP testy a porovnání fyziky PHP/JS prošly. |
 | Rozhraní | Závod na počítači, mobilní zobrazení a správa ověřeny v Chrome i Firefoxu. |
 | Slučitelnost se školním repozitářem | Všechny změny jsou ve školním PR #35 (navazuje na #34), školní kopie prošla testy. |
-| Odevzdání a měření (N6, N15) | Změřit generaci na školním PC (`php tools/benchmark-training.php`). |
+| Odevzdání a měření (N6, N15) | N6 splněno: 45 000 kroků za 0,45 s na předváděcím notebooku (limit 2 s). Zbývá odevzdání. |
 
 Pro obhajobu: na lehké trati ukázat náhodný a předtrénovaný start, potom na Monze přehrávku nebo závod proti vlastnímu uloženému autu. Ukázat jeden příklad, kdy přenos z lehké tratě nepomůže. Výsledky a parametry pokusů jsou v [progress.md](progress.md).
 
@@ -150,7 +150,7 @@ Finální PR musí být hotový před první hodinou po vánočních prázdniná
 
 ## Rizika
 
-- N6 zatím potřebuje měření na školním PC. Pokud simulace překročí 2 s na generaci pro 30 aut, nejdřív změříme, kde tráví čas. Změny fyziky nebo senzorů mohou změnit výsledky a platnost předtrénovaného modelu.
+- N6 je změřené na notebooku, na kterém aplikace běží: 0,45 s na 45 000 kroků, tedy rezerva přes 4×. Změny fyziky nebo senzorů mohou změnit výsledky a platnost předtrénovaného modelu, proto se po nich benchmark pouští znovu.
 - Dosažitelný cíl podle BFS nezaručuje, že se auto naučí projet složitou trať. Pro obhajobu použijeme ověřený trénink na lehké trati.
 - Školní PR čekají na review. Před finálním odevzdáním je potřeba ověřit, že na sebe navazují a žádný neblokuje poslední změny.
 
