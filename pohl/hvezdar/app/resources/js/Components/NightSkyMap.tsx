@@ -8,33 +8,26 @@ interface NightSkyMapProps {
 export default function NightSkyMap({ isDark = true }: NightSkyMapProps) {
     const mapContainerRef = useRef<HTMLDivElement>(null);
     const mapInstanceRef = useRef<L.Map | null>(null);
-    const tileLayerRef = useRef<L.TileLayer | null>(null);
 
-    const lightTiles = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-    const darkTiles = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-
-    const tileOptions = {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        maxZoom: 19,
-    };
-
-    // Initialize map on mount
     useEffect(() => {
         if (!mapContainerRef.current || mapInstanceRef.current) return;
 
+        // Geografický střed ČR
         const map = L.map(mapContainerRef.current, {
-            center: [49.8175, 15.4730], // Střed ČR
-            zoom: 8,
+            center: [49.8175, 15.4730],
+            zoom: 7,
             zoomControl: false,
         });
 
         L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-        const initialLayer = L.tileLayer(isDark ? darkTiles : lightTiles, tileOptions).addTo(map);
-        tileLayerRef.current = initialLayer;
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 19,
+        }).addTo(map);
+
         mapInstanceRef.current = map;
 
-        // Demo test marker: Jizerská oblast tmavé oblohy
         const marker = L.circleMarker([50.8333, 15.3167], {
             radius: 8,
             fillColor: '#10B981',
@@ -56,15 +49,6 @@ export default function NightSkyMap({ isDark = true }: NightSkyMapProps) {
             mapInstanceRef.current = null;
         };
     }, []);
-
-    // Switch tiles smoothly when isDark prop changes
-    useEffect(() => {
-        if (!mapInstanceRef.current || !tileLayerRef.current) return;
-
-        mapInstanceRef.current.removeLayer(tileLayerRef.current);
-        const newLayer = L.tileLayer(isDark ? darkTiles : lightTiles, tileOptions).addTo(mapInstanceRef.current);
-        tileLayerRef.current = newLayer;
-    }, [isDark]);
 
     return (
         <div className="relative w-full h-full min-h-[500px]">
