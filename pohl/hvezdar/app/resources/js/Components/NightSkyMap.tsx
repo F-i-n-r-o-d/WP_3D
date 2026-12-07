@@ -24,7 +24,7 @@ export default function NightSkyMap({ isDark = true }: NightSkyMapProps) {
 
         const map = L.map(mapContainerRef.current, {
             center: [49.8175, 15.4730], // Střed ČR
-            zoom: 7,
+            zoom: 8,
             zoomControl: false,
         });
 
