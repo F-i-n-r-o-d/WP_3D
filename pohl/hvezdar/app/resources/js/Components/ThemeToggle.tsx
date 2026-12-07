@@ -13,6 +13,7 @@ export default function ThemeToggle({ onToggle, className = '' }: ThemeTogglePro
         return window.matchMedia('(prefers-color-scheme: dark)').matches;
     });
 
+    // Synchronizace s <html> a localStorage
     useEffect(() => {
         const root = document.documentElement;
         if (isDark) {
@@ -26,6 +27,22 @@ export default function ThemeToggle({ onToggle, className = '' }: ThemeTogglePro
             onToggle(isDark);
         }
     }, [isDark]);
+
+    // FIX: Dynamické naslouchání změnám systémového režimu zařízení
+    useEffect(() => {
+        if (typeof window === 'undefined' || !window.matchMedia) return;
+
+        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        const handleChange = (e: MediaQueryListEvent) => {
+            // Pokud si uživatel ručně neuložil preferenci, reagujeme na systém
+            if (!localStorage.getItem('theme')) {
+                setIsDark(e.matches);
+            }
+        };
+
+        mediaQuery.addEventListener('change', handleChange);
+        return () => mediaQuery.removeEventListener('change', handleChange);
+    }, []);
 
     const toggleTheme = () => {
         setIsDark((prev) => !prev);
