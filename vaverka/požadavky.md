@@ -11,7 +11,7 @@ Coffee shop ig
 **FP6:** může se nastavovat status objednávek \
 
 # Další věci
-**FP7:** Pokud uživatel chce může použít api z konzole
+**FP7:** Mít api endpoint aby se mohl vytvořit i alternativní frontendy
 
 # Nefunkční požadavky
 **NFP1:** načte se do 1 minuty \
