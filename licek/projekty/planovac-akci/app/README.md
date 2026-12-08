@@ -1,0 +1,60 @@
+# Přijdu! – fáze 1 (základ)
+
+Webová aplikace pro plánování akcí, ve které dané slovo něco stojí. Požadavky jsou v [`../pozadavky.md`](../pozadavky.md).
+
+**Autor:** Jiří Licek · **Předmět:** Webové projekty · **Technologie:** Laravel 13, PHP 8.4, Blade, Tailwind CSS, Alpine.js, SQLite
+
+## Co fáze 1 umí
+
+| Požadavek | Stav |
+|---|---|
+| FR-01 Registrace, přihlášení, odhlášení, obnova hesla, profil | hotovo |
+| FR-02 Seznam nadcházejících akcí (stránkování, hledání, filtry, pás 7 dní, stav akce) | hotovo |
+| FR-03 Detail akce (obsazenost, minimum, „chybí ještě X“, odpočet do uzávěrky, mapa) | hotovo |
+| FR-04 Vytvoření, úprava a smazání vlastní akce s validací | hotovo |
+| FR-05 Přihlášení na akci a odhlášení (kapacita v transakci se zámkem, ne vlastní/plná/proběhlá akce, odhlášení do uzávěrky) | hotovo, kauce se zatím jen zapisuje |
+| FR-11 Moje akce, Moje přihlášky | hotovo |
+| FR-12 Admin: role a blokace uživatelů, úprava a mazání libovolné akce | hotovo |
+| FR-06 až FR-10 (automatické vyhodnocení, check-in, vyúčtování kaucí, peněženka SLV, řetězec bloků) | fáze 2 |
+
+Databáze už obsahuje všechny sloupce potřebné pro fázi 2 (minimum, uzávěrka, kauce, stav, check-in kód).
+
+## Spuštění
+
+Potřeba: PHP 8.3+, Composer, Node.js.
+
+```bash
+composer install
+npm install
+npm run build
+cp .env.example .env        # ve Windows: copy .env.example .env
+php artisan key:generate
+php artisan migrate --seed  # vytvoří SQLite databázi a ukázková data
+php artisan serve
+```
+
+Aplikace poběží na http://127.0.0.1:8000.
+
+## Testovací účty
+
+Všechny mají heslo `heslo123` (jen pro lokální vývoj).
+
+| E-mail | Role |
+|---|---|
+| admin@prijdu.test | admin |
+| jirka@prijdu.test | uživatel |
+| petra@prijdu.test | uživatel |
+| tomas@prijdu.test | uživatel |
+
+## Struktura (to podstatné)
+
+- `app/Models/Event.php` – akce, stavy, výpočet volných míst a chybějících lidí
+- `app/Http/Controllers/EventController.php` – seznam, detail, CRUD, Moje akce
+- `app/Http/Controllers/RegistrationController.php` – přihlášky s kontrolou kapacity v transakci
+- `app/Http/Controllers/Admin/UserController.php` – správa uživatelů
+- `app/Policies/EventPolicy.php` – kdo smí akci upravit (autor nebo admin)
+- `app/Http/Requests/EventRequest.php` – validace formuláře akce s českými hláškami
+- `database/migrations/` – tabulky `users` (+ role), `events`, `event_user`
+- `database/seeders/DatabaseSeeder.php` – ukázková data
+- `resources/views/` – Blade šablony, vlastní pastelový design (barvy v `tailwind.config.js`)
+- `lang/cs*` – české překlady
