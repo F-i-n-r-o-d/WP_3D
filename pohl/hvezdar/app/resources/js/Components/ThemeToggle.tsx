@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import ControlToggle from '@/Components/ControlToggle';
 
 interface ThemeToggleProps {
     onToggle?: (isDark: boolean) => void;
-    className?: string;
 }
 
-export default function ThemeToggle({ onToggle, className = '' }: ThemeToggleProps) {
+export default function ThemeToggle({ onToggle }: ThemeToggleProps) {
     const [isDark, setIsDark] = useState<boolean>(() => {
         if (typeof window === 'undefined') return true;
         const saved = localStorage.getItem('theme');
@@ -13,7 +13,6 @@ export default function ThemeToggle({ onToggle, className = '' }: ThemeTogglePro
         return window.matchMedia('(prefers-color-scheme: dark)').matches;
     });
 
-    // Synchronizace s <html> a localStorage
     useEffect(() => {
         const root = document.documentElement;
         if (isDark) {
@@ -23,47 +22,28 @@ export default function ThemeToggle({ onToggle, className = '' }: ThemeTogglePro
             root.classList.remove('dark');
             localStorage.setItem('theme', 'light');
         }
-        if (onToggle) {
-            onToggle(isDark);
-        }
+        if (onToggle) onToggle(isDark);
     }, [isDark]);
 
-    // FIX: Dynamické naslouchání změnám systémového režimu zařízení
     useEffect(() => {
         if (typeof window === 'undefined' || !window.matchMedia) return;
-
         const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
         const handleChange = (e: MediaQueryListEvent) => {
-            // Pokud si uživatel ručně neuložil preferenci, reagujeme na systém
-            if (!localStorage.getItem('theme')) {
-                setIsDark(e.matches);
-            }
+            if (!localStorage.getItem('theme')) setIsDark(e.matches);
         };
-
         mediaQuery.addEventListener('change', handleChange);
         return () => mediaQuery.removeEventListener('change', handleChange);
     }, []);
 
-    const toggleTheme = () => {
-        setIsDark((prev) => !prev);
-    };
-
     return (
-        <button
-            type="button"
-            onClick={toggleTheme}
-            className={`p-2 rounded-xl transition-all duration-300 border focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                isDark
-                    ? 'bg-slate-800/80 hover:bg-slate-700/80 text-amber-400 border-slate-700 shadow-inner'
-                    : 'bg-white/80 hover:bg-slate-100/90 text-indigo-600 border-slate-200 shadow-sm'
-            } ${className}`}
-            aria-label={isDark ? 'Přepnout na světlý režim' : 'Přepnout na tmavý režim'}
+        <ControlToggle
+            onClick={() => setIsDark(!isDark)}
             title={isDark ? 'Přepnout na světlý režim' : 'Přepnout na tmavý režim'}
         >
             {isDark ? (
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
-                    className="w-5 h-5 transition-transform duration-300 transform rotate-0 hover:-rotate-12"
+                    className="w-5 h-5 text-amber-400 transition-transform duration-300 hover:-rotate-12"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -78,7 +58,7 @@ export default function ThemeToggle({ onToggle, className = '' }: ThemeTogglePro
             ) : (
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
-                    className="w-5 h-5 transition-transform duration-300 transform rotate-0 hover:rotate-45"
+                    className="w-5 h-5 text-indigo-600 transition-transform duration-300 hover:rotate-45"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -91,6 +71,6 @@ export default function ThemeToggle({ onToggle, className = '' }: ThemeTogglePro
                     />
                 </svg>
             )}
-        </button>
+        </ControlToggle>
     );
 }

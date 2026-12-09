@@ -3,9 +3,9 @@ import { Head, Link } from '@inertiajs/react';
 import { PageProps } from '@/types';
 import NightSkyMap from '@/Components/NightSkyMap';
 import ThemeToggle from '@/Components/ThemeToggle';
+import ControlToggle from '@/Components/ControlToggle';
 
 export default function Welcome({ auth }: PageProps<{ laravelVersion: string; phpVersion: string }>) {
-    // Stav motivu (Dark / Light)
     const [isDark, setIsDark] = useState<boolean>(() => {
         if (typeof window === 'undefined') return true;
         const saved = localStorage.getItem('theme');
@@ -13,7 +13,6 @@ export default function Welcome({ auth }: PageProps<{ laravelVersion: string; ph
         return window.matchMedia('(prefers-color-scheme: dark)').matches;
     });
 
-    // Stav vrstvy světelného znečištění (výchozí zapnuto)
     const [showPollution, setShowPollution] = useState<boolean>(true);
 
     return (
@@ -31,23 +30,17 @@ export default function Welcome({ auth }: PageProps<{ laravelVersion: string; ph
                     </div>
 
                     <div className="flex items-center gap-3">
-                        {/* tlačítko pro vrstvu světelného znečištění */}
-                        <button
-                            type="button"
+                        {/* Satelitní smog přes ControlToggle */}
+                        <ControlToggle
                             onClick={() => setShowPollution(!showPollution)}
-                            className={`relative p-2 rounded-xl transition-all duration-300 border focus:outline-none focus:ring-2 focus:ring-indigo-500 flex items-center justify-center w-10 h-10 ${
-                                showPollution
-                                    ? 'bg-amber-500/10 text-amber-500 border-amber-500/40 shadow-sm dark:bg-amber-400/10 dark:text-amber-400 dark:border-amber-400/40'
-                                    : 'bg-white/80 hover:bg-slate-100/90 text-slate-400 border-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 dark:text-slate-500 dark:border-slate-700'
-                            }`}
+                            isActive={showPollution}
+                            hasIndicator={true}
                             title={showPollution ? 'Vypnout satelitní vrstvu světelného znečištění (NASA)' : 'Zapnout satelitní vrstvu světelného znečištění (NASA)'}
-                            aria-label="Přepnout vrstvu světelného znečištění"
                         >
                             <span className="text-lg">🛰️</span>
+                        </ControlToggle>
 
-                        </button>
-
-                        {/* Přepínač motivu (Sun/Moon) */}
+                        {/* Přepínač motivu (také využívá ControlToggle) */}
                         <ThemeToggle onToggle={setIsDark} />
 
                         <div className="h-6 w-px bg-slate-200 dark:bg-slate-800 mx-1" />
@@ -80,7 +73,7 @@ export default function Welcome({ auth }: PageProps<{ laravelVersion: string; ph
                     </div>
                 </header>
 
-                {/* Celoobrazovková interaktivní mapa */}
+                {/* Mapa */}
                 <main className="flex-1 relative w-full h-full">
                     <NightSkyMap isDark={isDark} showPollution={showPollution} />
                 </main>
