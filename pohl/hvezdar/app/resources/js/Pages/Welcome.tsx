@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { PageProps } from '@/types';
 import NightSkyMap from '@/Components/NightSkyMap';
@@ -6,7 +6,7 @@ import ThemeToggle from '@/Components/ThemeToggle';
 import ControlToggle from '@/Components/ControlToggle';
 
 export default function Welcome({ auth }: PageProps<{ laravelVersion: string; phpVersion: string }>) {
-    // 1. Inicializace motivu z localStorage nebo nastavení zařízení
+    // Inicializace motivu z localStorage nebo nastavení zařízení
     const [isDark, setIsDark] = useState<boolean>(() => {
         if (typeof window === 'undefined') return true;
         const saved = localStorage.getItem('theme');
@@ -16,8 +16,14 @@ export default function Welcome({ auth }: PageProps<{ laravelVersion: string; ph
 
     const [showPollution, setShowPollution] = useState<boolean>(true);
 
-    // Synchronizace třídy 'dark' na <html> tagu a localStorage
+    // Paměť: Zda byl Dark Mode zapnut AUTOMATICKY kvůli satelitu
+    const autoSwitchedToDarkRef = useRef<boolean>(false);
+
+    // Ruční změna motivu uživatelem
     const handleThemeChange = (newDark: boolean) => {
+        // Pokud uživatel sám ručně klikne na slunce/měsíc, rušíme automatický návrat
+        autoSwitchedToDarkRef.current = false;
+
         setIsDark(newDark);
         const root = document.documentElement;
         if (newDark) {
@@ -39,14 +45,27 @@ export default function Welcome({ auth }: PageProps<{ laravelVersion: string; ph
         }
     }, []);
 
-    // 2. Chytré přepnutí vrstvy znečištění
+    // přepínání vrstvy znečištění s pamětí původního stavu
     const handleTogglePollution = () => {
         const nextState = !showPollution;
         setShowPollution(nextState);
 
-        // KDYŽ ZAPÍNÁME NOČNÍ VRSTVU A JSME VE SVĚTLÉM REŽIMU -> AUTOMATICKY PŘEPNOUT NA DARK MODE
-        if (nextState && !isDark) {
-            handleThemeChange(true);
+        if (nextState) {
+            // Pokud jsme ve světlém režimu, zapneme Dark Mode a zapamatujeme si, že to bylo automaticky
+            if (!isDark) {
+                autoSwitchedToDarkRef.current = true;
+                setIsDark(true);
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+        } else {
+            // Pokud byl Dark Mode zapnut jen kvůli satelitu, vrátíme uživatele do světlého režimu
+            if (autoSwitchedToDarkRef.current) {
+                autoSwitchedToDarkRef.current = false;
+                setIsDark(false);
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            }
         }
     };
 
@@ -58,7 +77,6 @@ export default function Welcome({ auth }: PageProps<{ laravelVersion: string; ph
                 {/* Horní navigační lišta */}
                 <header className="flex items-center justify-between px-6 py-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 z-10 transition-colors duration-300">
                     <div className="flex items-center gap-3">
-                        <span className="text-2xl">✨</span>
                         <div>
                             <h1 className="text-lg font-bold tracking-wide text-slate-900 dark:text-white">Pod hvězdami</h1>
                             <p className="text-xs text-slate-500 dark:text-slate-400">Atlas noční oblohy v ČR</p>
@@ -66,7 +84,7 @@ export default function Welcome({ auth }: PageProps<{ laravelVersion: string; ph
                     </div>
 
                     <div className="flex items-center gap-3">
-                        {/* Satelitní smog */}
+                        {/* Satelitní smog s chytrou pamětí */}
                         <ControlToggle
                             onClick={handleTogglePollution}
                             isActive={showPollution}
@@ -76,7 +94,7 @@ export default function Welcome({ auth }: PageProps<{ laravelVersion: string; ph
                             <span className="text-lg">🛰️</span>
                         </ControlToggle>
 
-                        {/* Přepínač motivu s obousměrnou synchronizací */}
+                        {/* Přepínač motivu */}
                         <ThemeToggle isDark={isDark} onToggle={handleThemeChange} />
 
                         <div className="h-6 w-px bg-slate-200 dark:bg-slate-800 mx-1" />

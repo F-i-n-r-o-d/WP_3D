@@ -70,7 +70,7 @@ export default function NightSkyMap({ isDark = true, showPollution = true }: Nig
         };
     }, []);
 
-    // 2. Reakce na zapnutí/vypnutí vrstvy znečištění z horní lišty
+    // Reakce na zapnutí/vypnutí vrstvy znečištění z horní lišty
     useEffect(() => {
         if (!mapInstanceRef.current || !pollutionLayerRef.current) return;
 
