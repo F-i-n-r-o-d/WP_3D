@@ -29,6 +29,7 @@ export default function NightSkyMap({ isDark = true, showPollution = true }: Nig
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
             maxZoom: 19,
+            className: 'osm-tile',
         }).addTo(map);
 
         // Satelitní vrstva nočních světel NASA
