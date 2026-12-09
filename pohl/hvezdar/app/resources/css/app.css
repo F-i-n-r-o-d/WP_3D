@@ -13,6 +13,6 @@
 }
 
 .nasa-tile {
-    filter: blur(2.5px) contrast(1.1);
-    mix-blend-mode: soft-light;
+    filter: blur(1.2px) contrast(1.15) brightness(1.0) saturate(1.25);
+    mix-blend-mode: screen;
 }

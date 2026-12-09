@@ -49,7 +49,7 @@ export default function NightSkyMap({
         // Satelitní vrstva NASA s vyhlazením
         const pollutionLayer = L.tileLayer(nasaPollutionTiles, {
             attribution: 'Noční světla &copy; NASA Earth Data / GIBS',
-            opacity: 0.65,
+            opacity: 0.7, // <-- SNÍŽENO Z 1.0 NA 0.7 (aby šly pod Prahou vidět ulice)
             maxNativeZoom: 8,
             maxZoom: 19,
             className: 'nasa-tile',
