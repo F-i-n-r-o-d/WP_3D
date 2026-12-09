@@ -11,3 +11,8 @@
 .leaflet-container {
     background-color: #020617 !important;
 }
+
+.nasa-tile {
+    filter: blur(2.5px) contrast(1.1);
+    mix-blend-mode: soft-light;
+}

@@ -38,6 +38,7 @@ export default function NightSkyMap({ isDark = true, showPollution = true }: Nig
             opacity: 0.65,
             maxNativeZoom: 8,
             maxZoom: 19,
+            className: 'nasa-tile',
         });
 
         if (showPollution) {
