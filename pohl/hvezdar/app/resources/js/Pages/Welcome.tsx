@@ -93,7 +93,7 @@ export default function Welcome({ auth }: PageProps<{ laravelVersion: string; ph
                         >
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
-                                className={`w-5 h-5 transition-all duration-300 transform hover:scale-110 ${
+                                className={`w-5 h-5 ${
                                     showPollution
                                         ? 'text-amber-500 dark:text-amber-400 fill-amber-500/20'
                                         : 'text-slate-400 dark:text-slate-500 fill-none'

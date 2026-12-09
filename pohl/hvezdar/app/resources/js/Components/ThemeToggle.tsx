@@ -7,7 +7,6 @@ interface ThemeToggleProps {
 }
 
 export default function ThemeToggle({ isDark, onToggle }: ThemeToggleProps) {
-    // Naslouchání systémové změně motivu (pokud není uložen v localStorage)
     useEffect(() => {
         if (typeof window === 'undefined' || !window.matchMedia) return;
         const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -23,6 +22,7 @@ export default function ThemeToggle({ isDark, onToggle }: ThemeToggleProps) {
     return (
         <ControlToggle
             onClick={() => onToggle(!isDark)}
+            isActive={isDark}
             title={isDark ? 'Přepnout na světlý režim' : 'Přepnout na tmavý režim'}
         >
             {isDark ? (
@@ -43,7 +43,7 @@ export default function ThemeToggle({ isDark, onToggle }: ThemeToggleProps) {
             ) : (
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
-                    className="w-5 h-5 text-indigo-600 transition-transform duration-300 hover:rotate-45"
+                    className="w-5 h-5 text-slate-400 "
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
