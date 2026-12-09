@@ -86,4 +86,5 @@ export default function NightSkyMap({ isDark = true, showPollution = true }: Nig
             <div ref={mapContainerRef} className="w-full h-full z-0" />
         </div>
     );
+
 }

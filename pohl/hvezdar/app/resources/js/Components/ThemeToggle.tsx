@@ -1,43 +1,28 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import ControlToggle from '@/Components/ControlToggle';
 
 interface ThemeToggleProps {
-    onToggle?: (isDark: boolean) => void;
+    isDark: boolean;
+    onToggle: (isDark: boolean) => void;
 }
 
-export default function ThemeToggle({ onToggle }: ThemeToggleProps) {
-    const [isDark, setIsDark] = useState<boolean>(() => {
-        if (typeof window === 'undefined') return true;
-        const saved = localStorage.getItem('theme');
-        if (saved) return saved === 'dark';
-        return window.matchMedia('(prefers-color-scheme: dark)').matches;
-    });
-
-    useEffect(() => {
-        const root = document.documentElement;
-        if (isDark) {
-            root.classList.add('dark');
-            localStorage.setItem('theme', 'dark');
-        } else {
-            root.classList.remove('dark');
-            localStorage.setItem('theme', 'light');
-        }
-        if (onToggle) onToggle(isDark);
-    }, [isDark]);
-
+export default function ThemeToggle({ isDark, onToggle }: ThemeToggleProps) {
+    // Naslouchání systémové změně motivu (pokud není uložen v localStorage)
     useEffect(() => {
         if (typeof window === 'undefined' || !window.matchMedia) return;
         const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
         const handleChange = (e: MediaQueryListEvent) => {
-            if (!localStorage.getItem('theme')) setIsDark(e.matches);
+            if (!localStorage.getItem('theme')) {
+                onToggle(e.matches);
+            }
         };
         mediaQuery.addEventListener('change', handleChange);
         return () => mediaQuery.removeEventListener('change', handleChange);
-    }, []);
+    }, [onToggle]);
 
     return (
         <ControlToggle
-            onClick={() => setIsDark(!isDark)}
+            onClick={() => onToggle(!isDark)}
             title={isDark ? 'Přepnout na světlý režim' : 'Přepnout na tmavý režim'}
         >
             {isDark ? (
