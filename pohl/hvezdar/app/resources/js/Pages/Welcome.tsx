@@ -1,12 +1,19 @@
 import { useState, useEffect, useRef } from 'react';
 import { Head, Link } from '@inertiajs/react';
-import { PageProps } from '@/types';
+import { PageProps, Spot } from '@/types';
 import NightSkyMap from '@/Components/NightSkyMap';
 import ThemeToggle from '@/Components/ThemeToggle';
 import ControlToggle from '@/Components/ControlToggle';
 
-export default function Welcome({ auth }: PageProps<{ laravelVersion: string; phpVersion: string }>) {
-    // Inicializace motivu z localStorage nebo nastavení zařízení
+interface WelcomeProps extends PageProps<{
+    laravelVersion: string;
+    phpVersion: string;
+}> {
+    spots: Spot[];
+}
+
+export default function Welcome({ auth, spots = [] }: WelcomeProps) {
+    // 1. Inicializace motivu z localStorage nebo nastavení zařízení
     const [isDark, setIsDark] = useState<boolean>(() => {
         if (typeof window === 'undefined') return true;
         const saved = localStorage.getItem('theme');
@@ -21,7 +28,6 @@ export default function Welcome({ auth }: PageProps<{ laravelVersion: string; ph
 
     // Ruční změna motivu uživatelem
     const handleThemeChange = (newDark: boolean) => {
-        // Pokud uživatel sám ručně klikne na slunce/měsíc, rušíme automatický návrat
         autoSwitchedToDarkRef.current = false;
 
         setIsDark(newDark);
@@ -45,13 +51,12 @@ export default function Welcome({ auth }: PageProps<{ laravelVersion: string; ph
         }
     }, []);
 
-    // přepínání vrstvy znečištění s pamětí původního stavu
+    // Inteligentní přepínání vrstvy znečištění s pamětí původního stavu
     const handleTogglePollution = () => {
         const nextState = !showPollution;
         setShowPollution(nextState);
 
         if (nextState) {
-            // Pokud jsme ve světlém režimu, zapneme Dark Mode a zapamatujeme si, že to bylo automaticky
             if (!isDark) {
                 autoSwitchedToDarkRef.current = true;
                 setIsDark(true);
@@ -59,7 +64,6 @@ export default function Welcome({ auth }: PageProps<{ laravelVersion: string; ph
                 localStorage.setItem('theme', 'dark');
             }
         } else {
-            // Pokud byl Dark Mode zapnut jen kvůli satelitu, vrátíme uživatele do světlého režimu
             if (autoSwitchedToDarkRef.current) {
                 autoSwitchedToDarkRef.current = false;
                 setIsDark(false);
@@ -143,9 +147,9 @@ export default function Welcome({ auth }: PageProps<{ laravelVersion: string; ph
                     </div>
                 </header>
 
-                {/* Mapa */}
+                {/* Mapa s předanými daty z databáze */}
                 <main className="flex-1 relative w-full h-full">
-                    <NightSkyMap isDark={isDark} showPollution={showPollution} />
+                    <NightSkyMap isDark={isDark} showPollution={showPollution} spots={spots} />
                 </main>
             </div>
         </>
