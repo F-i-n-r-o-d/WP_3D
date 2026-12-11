@@ -1,4 +1,4 @@
-# Pod hvězdami
+# Hvězdář
 
 ## Funkční požadavky
 

@@ -75,15 +75,14 @@ export default function Welcome({ auth, spots = [] }: WelcomeProps) {
 
     return (
         <>
-            <Head title="Pod hvězdami - Průvodce noční oblohou" />
+            <Head title="Hvězdář"/>
 
             <div className="flex flex-col h-screen w-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-white transition-colors duration-300 overflow-hidden">
                 {/* Horní navigační lišta */}
                 <header className="flex items-center justify-between px-6 py-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 z-10 transition-colors duration-300">
                     <div className="flex items-center gap-3">
                         <div>
-                            <h1 className="text-lg font-bold tracking-wide text-slate-900 dark:text-white">Pod hvězdami</h1>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">Atlas noční oblohy v ČR</p>
+                            <h1 className="text-lg font-bold tracking-wide text-slate-900 dark:text-white">Hvězdář</h1>
                         </div>
                     </div>
 
