@@ -1,9 +1,14 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { PageProps, Spot } from '@/types';
 import NightSkyMap from '@/Components/NightSkyMap';
 import ThemeToggle from '@/Components/ThemeToggle';
 import ControlToggle from '@/Components/ControlToggle';
+
+enum Theme {
+    Light = 'light',
+    Dark = 'dark',
+}
 
 interface WelcomeProps extends PageProps<{
     laravelVersion: string;
@@ -13,35 +18,32 @@ interface WelcomeProps extends PageProps<{
 }
 
 export default function Welcome({ auth, spots = [] }: WelcomeProps) {
-    // 1. Inicializace motivu z localStorage nebo nastavení zařízení
-    const [isDark, setIsDark] = useState<boolean>(() => {
-        if (typeof window === 'undefined') return true;
+    // 1. Základní preference uživatele (Slunce / Měsíc)
+    const [baseTheme, setBaseTheme] = useState<Theme>(() => {
+        if (typeof window === 'undefined') return Theme.Dark;
         const saved = localStorage.getItem('theme');
-        if (saved) return saved === 'dark';
-        return window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (saved === Theme.Light || saved === Theme.Dark) return saved;
+        return window.matchMedia('(prefers-color-scheme: dark)').matches
+            ? Theme.Dark
+            : Theme.Light;
     });
 
-    const [showPollution, setShowPollution] = useState<boolean>(true);
+    // Výchozí stav vrstvy z localStorage (jen při úplně první návštěvě podle Dark Mode)
+    const [showPollution, setShowPollution] = useState<boolean>(() => {
+        if (typeof window === 'undefined') return false;
+        const saved = localStorage.getItem('showPollution');
+        if (saved !== null) return saved === 'true';
+        return baseTheme === Theme.Dark;
+    });
 
-    // Paměť: Zda byl Dark Mode zapnut AUTOMATICKY kvůli satelitu
-    const autoSwitchedToDarkRef = useRef<boolean>(false);
+    // Uložení stavu vrstvy při každé změně
+    useEffect(() => {
+        localStorage.setItem('showPollution', String(showPollution));
+    }, [showPollution]);
+    // Odvozený stav: Dark Mode platí, pokud jsou zapnuté hvězdičky NEBO je zvolen Dark motiv
+    const isDark = showPollution || baseTheme === Theme.Dark;
 
-    // Ruční změna motivu uživatelem
-    const handleThemeChange = (newDark: boolean) => {
-        autoSwitchedToDarkRef.current = false;
-
-        setIsDark(newDark);
-        const root = document.documentElement;
-        if (newDark) {
-            root.classList.add('dark');
-            localStorage.setItem('theme', 'dark');
-        } else {
-            root.classList.remove('dark');
-            localStorage.setItem('theme', 'light');
-        }
-    };
-
-    // Při prvním načtení zajistíme správnou třídu na <html>
+    // Synchronizace třídy 'dark' na <html> při každé změně
     useEffect(() => {
         const root = document.documentElement;
         if (isDark) {
@@ -49,27 +51,17 @@ export default function Welcome({ auth, spots = [] }: WelcomeProps) {
         } else {
             root.classList.remove('dark');
         }
-    }, []);
+    }, [isDark]);
 
-    // Inteligentní přepínání vrstvy znečištění s pamětí původního stavu
-    const handleTogglePollution = () => {
-        const nextState = !showPollution;
-        setShowPollution(nextState);
+    // Ruční změna motivu uživatelem (Slunce / Měsíc)
+    const handleThemeChange = (newDark: boolean) => {
+        const nextTheme = newDark ? Theme.Dark : Theme.Light;
+        setBaseTheme(nextTheme);
+        localStorage.setItem('theme', nextTheme);
 
-        if (nextState) {
-            if (!isDark) {
-                autoSwitchedToDarkRef.current = true;
-                setIsDark(true);
-                document.documentElement.classList.add('dark');
-                localStorage.setItem('theme', 'dark');
-            }
-        } else {
-            if (autoSwitchedToDarkRef.current) {
-                autoSwitchedToDarkRef.current = false;
-                setIsDark(false);
-                document.documentElement.classList.remove('dark');
-                localStorage.setItem('theme', 'light');
-            }
+        // Pokud přepínáme na denní (světlý) režim, automaticky vypneme noční vrstvu
+        if (nextTheme === Theme.Light && showPollution) {
+            setShowPollution(false);
         }
     };
 
@@ -89,7 +81,7 @@ export default function Welcome({ auth, spots = [] }: WelcomeProps) {
                     <div className="flex items-center gap-3">
                         {/* Tlačítko pro vrstvu nočních světel / hvězd */}
                         <ControlToggle
-                            onClick={handleTogglePollution}
+                            onClick={() => setShowPollution((prev) => !prev)}
                             isActive={showPollution}
                             hasIndicator={true}
                             title={showPollution ? 'Vypnout vrstvu nočních světel NASA' : 'Zapnout vrstvu nočních světel NASA'}
