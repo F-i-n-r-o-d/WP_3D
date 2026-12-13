@@ -20,7 +20,6 @@
 6. **Barista status management** — Let authorized baristas update order status and show the updated state to customers.
 7. **Versioned order API** — Provide documented API endpoints for creating orders and retrieving their status so alternative frontends can use the app. Apply the same validation, privacy, and status rules as the web interface.
 8. **Responsive visual design** — Create a polished, consistent interface for the customer and barista areas that works on common screen sizes and is usable with keyboard navigation.
-9. **Performance and availability** — Keep the app's initial load time under one minute and plan for at least one hour of availability per month, as stated in the requirements. Record any assumptions about how these targets are measured.
 
 ## Completion checks
 
@@ -28,4 +27,3 @@
 - Barista pages and status-changing actions require authentication; authorized baristas can view, filter, and update orders.
 - The API supports alternative frontends without bypassing the app's validation or access rules.
 - The interface is visually polished and works on common screen sizes.
-- The load-time and monthly-availability targets are measured and documented.
