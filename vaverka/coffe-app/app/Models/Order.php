@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use app\Enums\OrderStatus;
+use App\Enums\OrderStatus;
 use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;

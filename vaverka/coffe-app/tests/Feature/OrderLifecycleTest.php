@@ -1,6 +1,6 @@
 <?php
 
-use app\Enums\OrderStatus;
+use App\Enums\OrderStatus;
 use App\Models\Order;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -38,7 +38,7 @@ it('stores named items with a positive quantity', function () {
 
     expect($item->order->is($order))->toBeTrue()
         ->and($order->items)->toHaveCount(1)
-        ->and(fn() => $order->items()->create(['name' => 'Flat white', 'quantity' => 0]))
+        ->and(fn () => $order->items()->create(['name' => 'Flat white', 'quantity' => 0]))
         ->toThrow(ValidationException::class);
 
 });

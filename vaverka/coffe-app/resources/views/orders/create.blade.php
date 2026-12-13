@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Place a coffee order</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body>
+<main class="order-card">
+    <p class="eyebrow">COFFEE SHOP</p>
+    <h1>What can we make for you?</h1>
+    <p class="intro">Add each drink and how many you would like.</p>
+
+    @if ($errors->any())
+        <div class="error-summary" role="alert">
+            <p>Please check your order:</p>
+            <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+        </div>
+    @endif
+
+    <form method="POST" action="{{ route('orders.store') }}" id="order-form">
+        @csrf
+        <div id="order-items">
+            @foreach (old('items', [['name' => '', 'quantity' => 1]]) as $index => $item)
+                <fieldset class="item-row">
+                    <legend>Drink <span class="item-number">{{ $index + 1 }}</span></legend>
+                    <label>Drink name
+                        <input name="items[{{ $index }}][name]" value="{{ $item['name'] ?? '' }}" maxlength="255" required autocomplete="off" placeholder="e.g. Cappuccino">
+                    </label>
+                    <label>Quantity
+                        <input name="items[{{ $index }}][quantity]" type="number" value="{{ $item['quantity'] ?? 1 }}" min="1" max="65535" required>
+                    </label>
+                    <button class="remove-item" type="button" aria-label="Remove drink {{ $index + 1 }}">Remove</button>
+                </fieldset>
+            @endforeach
+        </div>
+        <button class="secondary-button" type="button" id="add-item">+ Add another drink</button>
+        <button class="primary-button" type="submit">Place order</button>
+    </form>
+</main>
+<template id="item-template">
+    <fieldset class="item-row">
+        <legend>Drink <span class="item-number"></span></legend>
+        <label>Drink name
+            <input data-field="name" maxlength="255" required autocomplete="off" placeholder="e.g. Cappuccino">
+        </label>
+        <label>Quantity
+            <input data-field="quantity" type="number" value="1" min="1" max="65535" required>
+        </label>
+        <button class="remove-item" type="button">Remove</button>
+    </fieldset>
+</template>
+</body>
+</html>
