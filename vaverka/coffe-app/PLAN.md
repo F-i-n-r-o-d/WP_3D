@@ -16,11 +16,12 @@
 2. **Customer order placement** — Build the customer-facing flow for selecting products from the catalog and submitting an order, with clear validation and confirmation.
 3. **Customer order status page** — Let customers see the current status of the orders they created, without exposing other customers' orders.
 4. **Barista authentication** — Protect the barista area with a password-protected sign-in and restrict its pages and actions to authenticated barista users.
-5. **Barista product catalog management** — Let authorized baristas add, edit, and remove products customers can order.
-6. **Barista order overview and filters** — Show all orders to authorized baristas and provide useful filters, such as order status.
-7. **Barista status management** — Let authorized baristas update order status and show the updated state to customers.
-8. **Versioned order API** — Provide documented API endpoints for creating orders and retrieving their status so alternative frontends can use the app. Apply the same validation, privacy, and status rules as the web interface.
-9. **Responsive visual design** — Create a polished, consistent interface for the customer and barista areas that works on common screen sizes and is usable with keyboard navigation.
+5. **Customer accounts and cubicle numbers** — Let customers create an account with a cubicle number, associate their orders with their account, and use that identity to access their order status.
+6. **Barista product catalog management** — Let authorized baristas add, edit, and remove products customers can order.
+7. **Barista order overview and filters** — Show all orders to authorized baristas and provide useful filters, such as order status.
+8. **Barista status management** — Let authorized baristas update order status and show the updated state to customers.
+9. **Versioned order API** — Provide documented API endpoints for creating orders and retrieving their status so alternative frontends can use the app. Apply the same validation, privacy, and status rules as the web interface.
+10. **Responsive visual design** — Create a polished, consistent interface for the customer and barista areas that works on common screen sizes and is usable with keyboard navigation.
 
 ## Completion checks
 
