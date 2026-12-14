@@ -30,13 +30,31 @@ class CustomerOrderController extends Controller
             return $order;
         });
 
+        $ownedOrderIds = $request->session()->get('customer_order_ids', []);
+        $ownedOrderIds[] = $order->id;
+        $request->session()->put('customer_order_ids', array_values(array_unique($ownedOrderIds)));
+
         return to_route('orders.confirmation', $order->public_id);
     }
 
-    public function confirmation(string $publicId): View
+    public function confirmation(Request $request, string $publicId): View
     {
-        $order = Order::query()->with('items')->where('public_id', $publicId)->firstOrFail();
+        return $this->showStatus($request, $publicId);
+    }
 
-        return view('orders.confirmation', compact('order'));
+    public function status(Request $request, string $publicId): View
+    {
+        return $this->showStatus($request, $publicId);
+    }
+
+    private function showStatus(Request $request, string $publicId): View
+    {
+        $order = Order::query()
+            ->with('items')
+            ->where('public_id', $publicId)
+            ->whereIn('id', $request->session()->get('customer_order_ids', []))
+            ->firstOrFail();
+
+        return view('orders.status', compact('order'));
     }
 }
