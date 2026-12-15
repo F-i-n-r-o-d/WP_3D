@@ -7,33 +7,37 @@
 
         <title>{{ config('app.name', 'Laravel') }}</title>
 
-        <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet" />
+        {{-- Noční režim se nastaví dřív, než se stránka vykreslí, aby neproblikla. --}}
+        <script>try { if (localStorage.getItem('prijdu-night')) document.documentElement.classList.add('night'); } catch (e) {}</script>
 
-        <!-- Scripts -->
+        <link rel="preconnect" href="https://fonts.bunny.net">
+        <link href="https://fonts.bunny.net/css?family=jersey-25:400|inter:400,500,600,700&display=swap" rel="stylesheet" />
+
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="font-sans antialiased bg-canvas text-ink">
-        <div class="flex min-h-screen flex-col bg-canvas">
+    <body class="font-sans antialiased text-ink">
+        <div class="flex min-h-screen flex-col">
             @include('layouts.navigation')
 
-            <!-- Page Heading -->
             @isset($header)
                 <header>
-                    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+                    <div class="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:px-8 [&_h2]:text-5xl">
                         {{ $header }}
                     </div>
                 </header>
             @endisset
 
-            <!-- Page Content -->
             <main class="flex-1">
                 {{ $slot }}
             </main>
 
-            <footer class="py-8 text-center text-sm text-ink/50">
-                <span class="font-bold text-ink">Přijdu!</span> · akce, kde dané slovo něco stojí · {{ date('Y') }}
+            <footer class="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 lg:px-8">
+                <div class="flex flex-wrap justify-between gap-4 border-t-4 border-dotted border-ink pt-5 text-sm text-muted">
+                    <span>© {{ date('Y') }} Jiří Licek · školní projekt</span>
+                    <span class="flex flex-wrap gap-x-5 gap-y-1">
+                        <a class="text-ink underline" href="{{ route('chain.index') }}">Řetězec</a>
+                    </span>
+                </div>
             </footer>
         </div>
     </body>

@@ -1,40 +1,46 @@
 @php
-    $links = [['events.index', 'Akce']];
+    $links = [['events.index', 'Akce'], ['chain.index', 'Řetězec']];
     if (auth()->check()) {
-        $links[] = ['events.mine', 'Moje akce'];
-        $links[] = ['registrations.mine', 'Moje přihlášky'];
+        array_splice($links, 1, 0, [['events.mine', 'Moje akce'], ['registrations.mine', 'Přihlášky']]);
         if (auth()->user()->isAdmin()) {
             $links[] = ['admin.users.index', 'Admin'];
         }
     }
 @endphp
-<nav x-data="{ open: false }" class="pt-4">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16 items-center rounded-full bg-white px-5 shadow-sm">
-            <div class="flex">
-                <div class="shrink-0 flex items-center">
-                    <a href="{{ route('events.index') }}" class="flex items-center gap-2 text-lg font-extrabold tracking-tight text-ink"><span class="flex h-8 w-8 items-center justify-center rounded-full bg-lemon text-sm">P!</span>Přijdu!</a>
-                </div>
-
-                <div class="hidden gap-1 sm:ms-8 sm:flex sm:items-center">
+<nav x-data="{ open: false }" class="pt-5">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div class="px-frame flex min-h-[64px] items-center justify-between gap-4 bg-white px-4">
+            <div class="flex items-center gap-6">
+                <a href="{{ route('events.index') }}" class="font-pixel flex items-center gap-2.5 text-4xl leading-none text-ink">
+                    <x-px-icon name="logo" :size="36" />Přijdu!
+                </a>
+                <div class="hidden items-center gap-1 md:flex">
                     @foreach ($links as [$route, $label])
                         <x-nav-link :href="route($route)" :active="request()->routeIs($route)">{{ $label }}</x-nav-link>
                     @endforeach
                 </div>
             </div>
 
-            <div class="hidden sm:flex sm:items-center sm:ms-6">
+            <div class="hidden items-center gap-2.5 md:flex">
+                @auth
+                    <a href="{{ route('wallet.index') }}" data-balance title="Peněženka"
+                       class="font-pixel px-line flex min-h-[44px] items-center gap-2 px-3 text-[26px] leading-none tabular-nums {{ request()->routeIs('wallet.index') ? 'bg-ink text-white' : 'text-ink hover:bg-canvas' }}">
+                        <x-px-icon name="coin" :size="22" />{{ Auth::user()->balance }} SLV
+                    </a>
+                @endauth
+                <button type="button" x-data="nightMode" @click="toggle()" :aria-pressed="night.toString()" aria-label="Přepnout denní a noční režim"
+                        class="px-line flex h-11 w-11 items-center justify-center text-ink hover:bg-canvas">
+                    <span x-show="!night"><x-px-icon name="moon" :size="24" /></span>
+                    <span x-show="night" x-cloak><x-px-icon name="sun" :size="24" /></span>
+                </button>
                 @auth
                     <x-dropdown align="right" width="48">
                         <x-slot name="trigger">
-                            <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
-                                <div>{{ Auth::user()->name }}</div>
-                                <div class="ms-1">
-                                    <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
-                                </div>
-                            </button>
+                            <button class="font-pixel px-line flex h-11 w-11 items-center justify-center bg-coin text-[32px] leading-none text-[#1E1B3A]" aria-label="Účet: {{ Auth::user()->name }}">{{ mb_substr(Auth::user()->name, 0, 1) }}</button>
                         </x-slot>
                         <x-slot name="content">
+                            <div class="border-b-2 border-ink px-4 py-2 text-sm font-semibold text-ink">{{ Auth::user()->name }}</div>
+                            <x-dropdown-link :href="route('wallet.index')">Peněženka</x-dropdown-link>
                             <x-dropdown-link :href="route('profile.edit')">Profil</x-dropdown-link>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
@@ -43,49 +49,36 @@
                         </x-slot>
                     </x-dropdown>
                 @else
-                    <div class="flex items-center gap-4 text-sm">
-                        <a href="{{ route('login') }}" class="text-gray-600 hover:text-gray-900">Přihlásit</a>
-                        <a href="{{ route('register') }}" class="rounded-full bg-ink px-4 py-2 font-semibold text-white">Registrace</a>
-                    </div>
+                    <a href="{{ route('login') }}" class="px-3 text-sm font-semibold text-ink underline">Přihlásit</a>
+                    <a href="{{ route('register') }}" class="px-btn px-btn-sm px-btn-red">Registrace</a>
                 @endauth
             </div>
 
-            <div class="-me-2 flex items-center sm:hidden">
-                <button @click="open = ! open" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none">
-                    <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                        <path :class="{'hidden': open, 'inline-flex': ! open }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                        <path :class="{'hidden': ! open, 'inline-flex': open }" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
+            <button @click="open = ! open" class="px-line flex h-11 w-11 items-center justify-center text-ink md:hidden" aria-label="Menu" :aria-expanded="open.toString()">
+                <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                    <path :class="{'hidden': open, 'inline-flex': ! open }" class="inline-flex" stroke-linecap="square" stroke-width="3" d="M4 6h16M4 12h16M4 18h16" />
+                    <path :class="{'hidden': ! open, 'inline-flex': open }" class="hidden" stroke-linecap="square" stroke-width="3" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
         </div>
-    </div>
 
-    <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
-        <div class="pt-2 pb-3 space-y-1">
+        <div :class="{'block': open, 'hidden': ! open}" class="px-frame mt-3 hidden bg-white p-2 md:hidden">
             @foreach ($links as [$route, $label])
                 <x-responsive-nav-link :href="route($route)" :active="request()->routeIs($route)">{{ $label }}</x-responsive-nav-link>
             @endforeach
-        </div>
-        <div class="pt-4 pb-1 border-t border-gray-200">
-            @auth
-                <div class="px-4">
-                    <div class="font-medium text-base text-gray-800">{{ Auth::user()->name }}</div>
-                    <div class="font-medium text-sm text-gray-500">{{ Auth::user()->email }}</div>
-                </div>
-                <div class="mt-3 space-y-1">
-                    <x-responsive-nav-link :href="route('profile.edit')">Profil</x-responsive-nav-link>
+            <div class="mt-2 border-t-2 border-ink pt-2">
+                @auth
+                    <x-responsive-nav-link :href="route('wallet.index')">Peněženka ({{ Auth::user()->balance }} SLV)</x-responsive-nav-link>
+                    <x-responsive-nav-link :href="route('profile.edit')">Profil ({{ Auth::user()->name }})</x-responsive-nav-link>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <x-responsive-nav-link :href="route('logout')" onclick="event.preventDefault(); this.closest('form').submit();">Odhlásit se</x-responsive-nav-link>
                     </form>
-                </div>
-            @else
-                <div class="space-y-1">
+                @else
                     <x-responsive-nav-link :href="route('login')">Přihlásit</x-responsive-nav-link>
                     <x-responsive-nav-link :href="route('register')">Registrace</x-responsive-nav-link>
-                </div>
-            @endauth
+                @endauth
+            </div>
         </div>
     </div>
 </nav>
