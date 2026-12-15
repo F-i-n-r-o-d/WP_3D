@@ -2,18 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\InsufficientFundsException;
 use App\Models\Event;
+use App\Services\TokenService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class RegistrationController extends Controller
 {
     /** Přihlášení na akci – kapacita se kontroluje v transakci se zámkem. */
-    public function store(Request $request, Event $event)
+    public function store(Request $request, Event $event, TokenService $tokens)
     {
         $user = $request->user();
 
-        $error = DB::transaction(function () use ($event, $user) {
+        $error = DB::transaction(function () use ($event, $user, $tokens) {
             // Zamkne řádek akce, takže dvě současné přihlášky nepřečerpají kapacitu.
             $locked = Event::whereKey($event->id)->lockForUpdate()->first();
 
@@ -33,24 +35,51 @@ class RegistrationController extends Controller
                 return 'Akce je plná.';
             }
 
-            // Kauce se zatím jen zapíše; odečítání tokenů přijde ve fázi „Tokeny a řetězec“.
+            // Kauce se strhne z peněženky a zamkne v úschově (vznikne blok v řetězci).
+            try {
+                $tokens->lockDeposit($user, $locked, $locked->deposit);
+            } catch (InsufficientFundsException $e) {
+                return $e->getMessage();
+            }
             $locked->participants()->attach($user->id, ['deposit_locked' => $locked->deposit]);
 
             return null;
         });
 
-        return back()->with($error ? 'error' : 'status', $error ?? 'Jsi přihlášený na akci.');
+        $ok = $event->deposit > 0
+            ? "Jsi přihlášený na akci. Kauce {$event->deposit} SLV je zamčená."
+            : 'Jsi přihlášený na akci.';
+
+        return back()->with($error ? 'error' : 'status', $error ?? $ok);
     }
 
-    public function destroy(Request $request, Event $event)
+    public function destroy(Request $request, Event $event, TokenService $tokens)
     {
         if (! $event->unregistrationOpen()) {
             return back()->with('error', 'Po uzávěrce se už odhlásit nelze.');
         }
 
-        $event->participants()->detach($request->user()->id);
+        $user = $request->user();
 
-        return back()->with('status', 'Odhlásil ses z akce.');
+        $returned = DB::transaction(function () use ($event, $user, $tokens) {
+            $registration = $event->participants()->whereKey($user->id)->first();
+            if (! $registration) {
+                return null;
+            }
+            $amount = (int) $registration->pivot->deposit_locked;
+            $event->participants()->detach($user->id);
+            $tokens->returnDeposit($user, $event, $amount);
+
+            return $amount;
+        });
+
+        if ($returned === null) {
+            return back()->with('error', 'Na tuto akci nejsi přihlášený.');
+        }
+
+        return back()->with('status', $returned > 0
+            ? "Odhlásil ses z akce. Kauce {$returned} SLV se ti vrátila."
+            : 'Odhlásil ses z akce.');
     }
 
     /** Akce, na které jsem přihlášený. */

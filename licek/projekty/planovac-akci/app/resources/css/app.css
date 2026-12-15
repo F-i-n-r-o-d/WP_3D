@@ -3,3 +3,119 @@
 @tailwind utilities;
 
 [x-cloak] { display: none !important; }
+
+/* ---------- Barvy: den a noc ---------- */
+:root {
+    --c-paper: 244 236 216;
+    --c-card: 255 253 246;
+    --c-ink: 30 27 58;
+    --c-muted: 90 86 112;
+    --c-empty: 231 222 198;
+    --c-panel: 30 27 58;
+    --c-lemon: 244 213 107;
+    --c-lilac: 185 167 240;
+    --c-peach: 243 179 145;
+    --c-mint: 169 216 184;
+    --c-sky: 169 196 242;
+    --px: 4px;
+    --shade: rgb(30 27 58 / 0.22);
+    --dot: rgb(30 27 58 / 0.035);
+}
+html.night {
+    --c-paper: 21 19 42;
+    --c-card: 34 31 68;
+    --c-ink: 244 236 216;
+    --c-muted: 185 180 214;
+    --c-empty: 58 54 102;
+    --c-panel: 44 40 82;
+    --c-lemon: 122 99 18;
+    --c-lilac: 75 63 143;
+    --c-peach: 143 74 46;
+    --c-mint: 42 107 76;
+    --c-sky: 47 85 145;
+    --shade: rgb(0 0 0 / 0.45);
+    --dot: rgb(244 236 216 / 0.04);
+    color-scheme: dark;
+}
+
+@layer base {
+    body {
+        background-color: rgb(var(--c-paper));
+        background-image: repeating-conic-gradient(var(--dot) 0 25%, transparent 0 50%);
+        background-size: 8px 8px;
+    }
+    h1, h2, .font-pixel { font-family: "Jersey 25", ui-monospace, monospace; font-weight: 400 !important; letter-spacing: 0; }
+    h1 { line-height: 0.9; }
+    svg.px-icon { shape-rendering: crispEdges; display: block; flex: none; }
+    :focus-visible { outline: 3px solid #3D6FD9; outline-offset: 3px; }
+}
+
+@layer components {
+    /* Pixelový rámeček: čtyři stíny místo borderu dají „ukousnuté“ rohy. */
+    .px-frame, .rounded-4xl {
+        margin: var(--px);
+        box-shadow:
+            calc(-1 * var(--px)) 0 0 0 rgb(var(--c-ink)), var(--px) 0 0 0 rgb(var(--c-ink)),
+            0 calc(-1 * var(--px)) 0 0 rgb(var(--c-ink)), 0 var(--px) 0 0 rgb(var(--c-ink)),
+            var(--px) calc(2 * var(--px)) 0 0 var(--shade), calc(2 * var(--px)) var(--px) 0 0 var(--shade);
+    }
+    .px-line { box-shadow: inset 0 0 0 2px rgb(var(--c-ink)); }
+
+    .px-btn {
+        position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+        min-height: 48px; padding: 0 1.25rem; margin: var(--px); cursor: pointer;
+        font-family: "Jersey 25", ui-monospace, monospace; font-size: 1.5rem; line-height: 1;
+        color: rgb(var(--c-card)); background: rgb(var(--c-ink));
+        box-shadow:
+            calc(-1 * var(--px)) 0 0 0 rgb(var(--c-ink)), var(--px) 0 0 0 rgb(var(--c-ink)),
+            0 calc(-1 * var(--px)) 0 0 rgb(var(--c-ink)), 0 var(--px) 0 0 rgb(var(--c-ink)),
+            inset 0 calc(-1 * var(--px)) 0 0 rgb(0 0 0 / 0.28), inset 0 var(--px) 0 0 rgb(255 255 255 / 0.18);
+    }
+    .px-btn:hover { filter: brightness(1.1); }
+    .px-btn:active { transform: translateY(3px); }
+    .px-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .px-btn-red { background: #E4572E; color: #fff; }
+    .px-btn-green { background: #2E9E6B; color: #fff; }
+    .px-btn-yellow { background: #F4C542; color: #1E1B3A; }
+    .px-btn-ghost { background: rgb(var(--c-card)); color: rgb(var(--c-ink)); }
+    .px-btn-sm { min-height: 44px; font-size: 1.375rem; padding: 0 1rem; }
+
+    .px-input {
+        border: 0; background: rgb(var(--c-card)); color: rgb(var(--c-ink)); min-height: 44px; padding: 0 0.875rem;
+        box-shadow: inset 0 0 0 2px rgb(var(--c-ink));
+    }
+    .px-input:focus { outline: 3px solid #3D6FD9; outline-offset: 2px; box-shadow: inset 0 0 0 2px rgb(var(--c-ink)); }
+
+    /* Rastr na barevném pruhu karty */
+    .px-dither {
+        background-image: repeating-conic-gradient(rgb(30 27 58 / 0.16) 0 25%, transparent 0 50%);
+        background-size: 8px 8px;
+    }
+
+    /* Dílky obsazenosti */
+    .px-seats { display: flex; gap: 3px; }
+    .px-seats i { display: block; height: 12px; flex: 1; background: rgb(var(--c-empty)); box-shadow: inset 0 0 0 2px rgb(var(--c-ink)); }
+    .px-seats i.on { background: rgb(var(--c-ink)); animation: px-fill 0.2s steps(2) both; animation-delay: calc(var(--n, 0) * 70ms + var(--k, 0) * 45ms + 0.3s); }
+    .px-seats i.min { margin-right: 6px; position: relative; }
+    .px-seats i.min::after { content: ""; position: absolute; right: -6px; top: -4px; width: 3px; height: 20px; background: #E4572E; }
+
+    .px-pop { animation: px-pop 0.35s steps(5) both; animation-delay: calc(var(--n, 0) * 70ms); }
+    .px-card:hover { transform: translateY(-4px); }
+    .px-cursor { display: inline-block; width: 0.3em; height: 0.1em; margin-left: 0.06em; background: #E4572E; animation: px-blink 1s steps(1) infinite; }
+    /* Hláška jen poposkočí; nikdy nezačíná neviditelná, aby se neztratila. */
+    .px-flash { animation: px-slide 0.3s steps(4); }
+    .px-bump { animation: px-bump 0.3s steps(3); }
+    .px-bit { position: fixed; width: 8px; height: 8px; pointer-events: none; z-index: 60; animation: px-burst 0.7s steps(7) forwards; }
+}
+
+@keyframes px-blink { 50% { opacity: 0; } }
+@keyframes px-pop { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes px-slide { from { transform: translateY(-12px); } to { transform: none; } }
+@keyframes px-fill { from { background: rgb(var(--c-empty)); } to { background: rgb(var(--c-ink)); } }
+@keyframes px-bump { 50% { transform: scale(1.12); } }
+@keyframes px-burst { to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .px-card:hover { transform: none; }
+}
