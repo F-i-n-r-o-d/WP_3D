@@ -1,0 +1,2 @@
+{{-- An arrow when the experiment shows the variant beat or lost to the default by more than chance. --}}
+@php($verdict = $results->verdict($measured))@if ($verdict)<span class="verdict" aria-hidden="true">{{ $verdict === 'better' ? '▲' : '▼' }}</span><span class="sr-only">, {{ $verdict === 'better' ? 'lepší' : 'horší' }} než výchozí víc než náhodou</span>@endif

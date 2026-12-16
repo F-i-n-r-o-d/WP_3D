@@ -13,7 +13,7 @@ return new class extends Migration
             // Null for the preset tracks that ship with the app.
             $table->foreignId('user_id')->nullable()->constrained()->cascadeOnDelete();
             $table->string('name', 60);
-            // easy / medium / hard for presets, null for user tracks.
+            // easy / medium / hard / monza for presets, null for user tracks.
             $table->string('difficulty', 10)->nullable();
             $table->boolean('is_public')->default(false);
             $table->unsignedSmallInteger('width');
