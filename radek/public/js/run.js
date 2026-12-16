@@ -449,6 +449,10 @@ function drawRoad(selected) {
 let replayRequest = null; // the replay being downloaded; aborted when the slider moves on
 let replayTimer = null;
 
+// The page counts generations 1..count; the server knows them by their stored number, which skips
+// ahead where a run kept only some generations (a pretrained starter keeps its last one).
+const generationUrl = (n) => `${data.runUrl}/generations/${data.generations[n - 1]?.number ?? n}`;
+
 async function loadReplay(n, { live = false } = {}) {
     clearTimeout(replayTimer);
     replayRequest?.abort();
@@ -457,7 +461,7 @@ async function loadReplay(n, { live = false } = {}) {
     root.classList.add('is-loading');
 
     try {
-        const replay = await getJson(onTrack(`${data.runUrl}/generations/${n}/replay`), mine.signal);
+        const replay = await getJson(onTrack(`${generationUrl(n)}/replay`), mine.signal);
         if (replayRequest !== mine) return; // the slider moved on while this was loading
 
         setCars(replay, n);
@@ -526,7 +530,7 @@ async function loadSwarm(n) {
     const mine = new AbortController();
     swarmRequest = mine;
     try {
-        const body = await getJson(onTrack(`${data.runUrl}/generations/${n}/swarm`), mine.signal);
+        const body = await getJson(onTrack(`${generationUrl(n)}/swarm`), mine.signal);
         if (swarmRequest !== mine || shownGen !== n) return; // the page moved on to another generation
         swarm = body.cars;
         showSwarm3d();
@@ -575,7 +579,7 @@ async function loadStudio() {
     const mine = new AbortController();
     studioRequest = mine;
     const car = cars[best];
-    const url = `${data.runUrl}/generations/${shownGen}/cars/${car.id}`;
+    const url = `${generationUrl(shownGen)}/cars/${car.id}`;
     try {
         const [lineage, { line }] = await Promise.all([getJson(`${url}/lineage`, mine.signal), getJson(`${url}/ancestry`, mine.signal)]);
         // An elite is an unchanged copy, often for many generations. The interesting part is how the
@@ -790,7 +794,7 @@ function addGenerations(list) {
 }
 
 const restartPolling = createPolling(
-    () => getJson(`${data.progressUrl}&after=${data.generations.length}`),
+    () => getJson(`${data.progressUrl}&after=${data.generations.at(-1)?.number ?? 0}`),
     (body) => {
         target = body.target;
         data.epochsLeft = body.epochsLeft;

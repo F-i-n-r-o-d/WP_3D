@@ -103,6 +103,14 @@ class CampaignControllerTest extends TestCase
         return $campaign->refresh();
     }
 
+    public function test_the_run_page_of_a_campaign_sends_the_player_to_the_campaign(): void
+    {
+        $campaign = $this->start();
+
+        $this->actingAs($this->player)->get(route('runs.show', $campaign->run))
+            ->assertRedirect(route('campaign.page'));
+    }
+
     public function test_a_valid_plan_creates_a_campaign_and_returns_its_id(): void
     {
         $response = $this->actingAs($this->player)

@@ -132,9 +132,13 @@ class TrainingRunController extends Controller
     }
 
     /** The run page: replay, generation slider, chart and the "Trénuj" button (F12–F14, F18–F20). */
-    public function show(Request $request, TrainingRun $run, TrainingService $training): View
+    public function show(Request $request, TrainingRun $run, TrainingService $training): View|RedirectResponse
     {
         Gate::authorize('view', $run);
+        // A campaign keeps only a few generations, which this page cannot play: the campaign page shows them.
+        if ($run->campaign()->exists()) {
+            return redirect()->route('campaign.page');
+        }
 
         $run->load(['track', 'parent.track']);
         // The page looks at one track at a time: the one the run stands on, or ?track=<id>.

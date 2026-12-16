@@ -12,6 +12,7 @@ import { CELL, drawTrack, trackBox } from './track.js';
 import { swarmAt } from './replay.js';
 import { deckHeight, liftAt } from './overpass.js';
 import { tvSightline } from './tv-sightline.js';
+import { createDirector, planPosts } from './tv-director.js';
 import { planScenery } from './scenery-plan.js';
 import { addTrackside } from './trackside3d.js';
 import { createLandscape } from './landscape3d.js';
@@ -234,8 +235,9 @@ async function buildReplay(renderer, container, track, pathEvery, onCamera) {
     let best = 0;
     let focus = 0;
     let meshes = [];
-    let posts = [];      // TV camera positions along the track
-    let post = null;     // the post in use
+    let director = createDirector([], sees); // picks the trackside camera and when to cut
+    const aim = new THREE.Vector3();         // where the TV camera points, eased towards the car
+    let zoom = null;                         // the TV camera's field of view, eased the same way
 
     function setCars(nextCars, nextBest) {
         meshes.forEach((mesh) => {
@@ -250,8 +252,8 @@ async function buildReplay(renderer, container, track, pathEvery, onCamera) {
             scene.add(mesh);
             return mesh;
         });
-        posts = tvPosts(cars, isDrivable, canFilm, ground);
-        post = null;
+        const longest = cars.reduce((a, b) => (b.path.length > a.path.length ? b : a), cars[0]);
+        director = createDirector(planPosts(longest?.path, { isDrivable, canFilm, ground }), sees);
         swing = null;
     }
 
@@ -351,7 +353,7 @@ async function buildReplay(renderer, container, track, pathEvery, onCamera) {
         if (cars[index]) {
             focus = index;
             swing = null;
-            post = null;
+            director.reset();
         }
     }
 
@@ -364,7 +366,7 @@ async function buildReplay(renderer, container, track, pathEvery, onCamera) {
     function setCamera(id) {
         mode = CAMERAS.some((c) => c.id === id) ? id : 'chase';
         swing = null;
-        post = null;
+        director.reset();
         onCamera(mode);
     }
 
@@ -410,16 +412,23 @@ async function buildReplay(renderer, container, track, pathEvery, onCamera) {
             lookAt.copy(center);
             fov = 40;
         } else {
-            // TV: the nearest trackside post films the car with a zoom that keeps it the same size.
-            // Only posts with a clear view count, so a pit building or a stand never fills the frame.
-            const nearest = posts.reduce((found, p) => (
-                (!found || p.distanceTo(position) < found.distanceTo(position)) && sees(p, position) ? p : found
-            ), null);
-            if (!post || !sees(post, position) || (nearest && nearest.distanceTo(position) < post.distanceTo(position) - 6)) post = nearest;
-            const at = post ?? position.clone().add(new THREE.Vector3(20, 6, 20));
+            // TV: one trackside camera films the car coming, passing and leaving, then the picture
+            // cuts to the next one (tv-director.js). Between cuts it pans and zooms smoothly.
+            const { post, cut } = director.update(position, forward, now / 1000);
+            const at = post ?? position.clone().add(new THREE.Vector3(20, 8, 20));
+            const subject = position.clone().setY(position.y + 0.8);
+            // Wide enough to show the road around the car, not only the car.
+            const wanted = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.atan(12 / at.distanceTo(position))), 8, 55);
+            if (cut || zoom === null) {
+                aim.copy(subject);
+                zoom = wanted;
+            } else {
+                aim.lerp(subject, 1 - Math.exp(-9 * dt));
+                zoom += (wanted - zoom) * (1 - Math.exp(-3 * dt));
+            }
             target = at;
-            lookAt.copy(position).setY(position.y + 0.8);
-            fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.atan(7 / at.distanceTo(position))), 6, 50);
+            lookAt.copy(aim);
+            fov = zoom;
         }
 
         camera.position.copy(target);
@@ -575,32 +584,6 @@ function swarmCarShape() {
     shape.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     shape.setIndex(index);
     return shape;
-}
-
-/**
- * Trackside TV cameras: every ~90 simulation steps along the longest path, a post stands on the
- * grass 4 m outside the road, 4 m up. Cars are then filmed from the nearest post.
- */
-function tvPosts(cars, isDrivable, canFilm, ground) {
-    const longest = cars.reduce((a, b) => (b.path.length > a.path.length ? b : a), cars[0]);
-    if (!longest) return [];
-    const posts = [];
-    for (let k = 10; k < longest.path.length; k += 45) {
-        const [x, y, angle] = longest.path[k];
-        // Try the right side first, then the left; walk out until the road ends, then 2 more cells:
-        // in front of the barriers and catch fences, which stand further out.
-        for (const side of [1, -1]) {
-            const nx = -Math.sin(angle) * side, ny = Math.cos(angle) * side;
-            let d = 1;
-            while (d < 12 && isDrivable(x + nx * d, y + ny * d)) d++;
-            const px = x + nx * (d + 2), py = y + ny * (d + 2);
-            if (canFilm(px, py, x, y)) {
-                posts.push(ground(px, py, 4));
-                break;
-            }
-        }
-    }
-    return posts;
 }
 
 // Which way each model's front (the side that faces the cars) points in its own file.
