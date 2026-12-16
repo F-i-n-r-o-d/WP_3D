@@ -25,8 +25,20 @@
         </section>
     @endauth
 
+    @if ($circuits->isNotEmpty())
+        <section class="track-section" id="okruhy">
+            <h2>Skutečné okruhy</h2>
+            <p class="empty section-lead">Tratě podle reálných závodních okruhů. Na nich běží <a href="{{ route('campaign.page') }}">kampaň</a>, natrénovat tu jde i každý zvlášť.</p>
+            <ul class="track-grid">
+                @foreach ($circuits as $track)
+                    @include('tracks._tile')
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     <section class="track-section">
-        <h2>Předpřipravené</h2>
+        <h2>Tréninkové</h2>
         <ul class="track-grid">
             @foreach ($presets as $track)
                 @include('tracks._tile')

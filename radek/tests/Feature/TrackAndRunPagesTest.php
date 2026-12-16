@@ -189,6 +189,17 @@ class TrackAndRunPagesTest extends TestCase
         $this->actingAs($admin)->get(route('tracks.index'))->assertOk()->assertSee('Skrytá');
     }
 
+    public function test_track_list_shows_the_real_circuits_but_not_the_exam_circuit(): void
+    {
+        $this->track(null, 'Suzuka', public: true)->forceFill(['circuit' => 'suzuka'])->save();
+        $this->track(null, 'Nordschleife', public: true)->forceFill(['circuit' => 'nordschleife', 'is_exam' => true])->save();
+
+        $this->actingAs($this->me)->get(route('tracks.index'))->assertOk()
+            ->assertSeeInOrder(['Skutečné okruhy', 'Suzuka', 'Tréninkové'])
+            ->assertSee('5,8 km')
+            ->assertDontSee('Nordschleife');
+    }
+
     public function test_public_tracks_are_paged_by_24(): void
     {
         foreach (range(1, 25) as $n) {

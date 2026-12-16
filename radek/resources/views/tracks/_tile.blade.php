@@ -11,6 +11,9 @@
                 @if ($track->isPreset())
                     <span class="level level-{{ $track->difficulty }}" aria-hidden="true"><i></i><i></i><i></i></span>
                     {{ $track->difficultyLabel() }}
+                @elseif ($track->isCircuit())
+                    @php($lengthM = $track->circuitInfo()['length_m'] ?? null)
+                    {{ $lengthM ? number_format($lengthM / 1000, 1, ',', ' ').' km' : 'Okruh' }}
                 @elseif (auth()->check() && $track->user_id === auth()->id())
                     {{ $track->is_public ? 'Veřejná' : 'Jen pro mě' }}
                 @elseif ($track->user)

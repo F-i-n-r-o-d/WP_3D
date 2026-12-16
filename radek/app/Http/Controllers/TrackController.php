@@ -30,6 +30,13 @@ class TrackController extends Controller
                 ->withCount($myRuns)
                 ->orderBy('id')
                 ->get(),
+            // The real circuits, which the campaign trains on; the exam circuit stays out like every exam track.
+            'circuits' => Track::whereNotNull('circuit')
+                ->where('is_public', true)
+                ->trainable()
+                ->withCount($myRuns)
+                ->orderBy('id')
+                ->get(),
             'mine' => $user?->tracks()->trainable()->withCount($myRuns)->latest()->get() ?? collect(),
             'public' => Track::where('is_public', true)
                 ->whereNull('difficulty')

@@ -328,6 +328,7 @@ a.button { display: inline-flex; align-items: center; justify-content: center; m
 .track-section { margin-top: var(--s6); }
 .track-section h2 { margin: 0 0 var(--s3); font-size: 18px; }
 .track-section > p { margin: var(--s3) 0 0; }
+.track-section > .section-lead { margin: 0 0 var(--s4); }
 .track-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s6) var(--s5); }
 .track-tile a { display: block; text-decoration: none; }
 .track-tile-map { display: block; aspect-ratio: 16 / 10; overflow: hidden; }

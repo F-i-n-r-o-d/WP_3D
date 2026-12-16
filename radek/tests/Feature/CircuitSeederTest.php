@@ -89,7 +89,7 @@ class CircuitSeederTest extends TestCase
         );
     }
 
-    public function test_circuits_are_not_in_the_community_track_list(): void
+    public function test_circuits_have_their_own_section_not_the_community_list(): void
     {
         $this->seed(CircuitSeeder::class);
 
@@ -112,9 +112,11 @@ class CircuitSeederTest extends TestCase
         $this->assertContains($community->id, $listed);
         $this->assertEmpty(array_intersect($listed, Track::whereNotNull('circuit')->pluck('id')->all()));
 
-        foreach ($this->circuits() as $circuit) {
-            $response->assertDontSee($circuit['name']);
-        }
+        // They get their own section instead, without the exam circuit.
+        $this->assertEqualsCanonicalizing(
+            Track::whereNotNull('circuit')->where('is_exam', false)->pluck('id')->all(),
+            $response->viewData('circuits')->pluck('id')->all(),
+        );
     }
 
     public function test_exam_landmarks_lie_on_the_road_in_lap_order(): void
