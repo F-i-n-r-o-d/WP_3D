@@ -1,0 +1,376 @@
+/* The run page: one training run shown as the TV broadcast of a record attempt.
+   Tokens are in app.css. Sections top to bottom: head, picture, deck, road, studio, foot. */
+
+.cast { --rail: 300px; margin-top: calc(var(--s5) * -1); font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+.cast h2 { margin: 0; }
+.cast p { margin: 0; }
+
+/* ---------- head: the question and the four counters ---------- */
+.cast-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s4) var(--s7); align-items: end; padding: var(--s5) 0; }
+.cast-head h1 { margin: 0; line-height: 1.02; }
+.cast .cast-sub { margin-top: var(--s2); font-size: 12.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+.cast-sub a { color: var(--text); text-underline-offset: 4px; }
+
+/* ---------- picture: the replay with the graphics laid over it ---------- */
+.cast-screen { position: relative; }
+.picture { position: relative; aspect-ratio: 16 / 8.6; overflow: hidden; background: var(--stripes); }
+/* The track keeps clear of the graphics: the rail on the left, the bug above, the lower third below. */
+.picture > canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; padding: 62px var(--s4) 76px calc(var(--rail) + var(--s6)); object-fit: contain; transition: opacity 0.15s ease; }
+.cast.is-loading .picture > canvas { opacity: 0.55; }
+.stage3d { position: absolute; inset: 0; }
+.stage3d canvas { display: block; width: 100%; height: 100%; }
+
+.tower { position: absolute; left: var(--s4); top: var(--s4); width: var(--rail); background: var(--glass); }
+.tower h2 { display: flex; justify-content: space-between; gap: var(--s2); padding: 8px 10px; border-top: 3px solid var(--live); font: 800 12px/1.3 var(--font-display); font-stretch: 120%; letter-spacing: 0.05em; }
+.tower h2 span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tower ol { list-style: none; margin: 0; padding: 0; }
+.tower li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; height: 23px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 600; text-transform: uppercase; }
+.tower .pos { height: 100%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.07); font-weight: 800; }
+.tower .name { padding-left: 10px; font-stretch: 112%; }
+.tower .state { padding-right: 10px; font-size: 12px; color: var(--dim); text-transform: none; }
+.tower li.is-best .pos { background: #fff; color: var(--deep); }
+.tower li.is-finished .state { color: var(--fin); }
+.tower li.is-out { color: #666D74; }
+.tower li.is-changed { animation: tower-flash 240ms ease-out; }
+.tower li.tower-empty { display: block; height: auto; padding: 10px; font: 400 13px/1.4 var(--font-text); text-transform: none; color: var(--dim); }
+.tower-more { padding: 6px 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--dim); }
+/* In 3D a row is a button: it puts the camera on that car. */
+.cast.is-3d .tower li { cursor: pointer; }
+.cast.is-3d .tower li:hover { background: rgba(255, 255, 255, 0.08); }
+.cast.is-3d .tower li.is-focus { box-shadow: inset -3px 0 0 #fff; }
+@keyframes tower-flash { from { background-color: rgba(225, 6, 0, 0.4); } to { background-color: transparent; } }
+
+.bug { position: absolute; right: var(--s4); top: var(--s4); display: flex; font: 800 12px/1 var(--font-display); font-stretch: 120%; letter-spacing: 0.05em; text-transform: uppercase; }
+.bug > * { display: flex; align-items: center; gap: var(--s2); height: 38px; padding: 0 var(--s3); background: var(--glass); }
+.bug-live { background: var(--live); }
+.bug-live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: live-blink 1s steps(2) infinite; }
+.bug-replay { color: var(--dim); }
+.bug-gen b { font-size: 21px; font-stretch: 125%; }
+.bug-gen small { font-size: 12px; font-weight: 600; color: var(--dim); }
+.bug .view-switch { padding: 0; gap: 0; margin-left: 1px; }
+.bug .view-switch button { height: 100%; }
+@keyframes live-blink { 50% { opacity: 0.25; } }
+
+/* The lower third: who the picture follows and how far it is from the record. */
+.third { position: absolute; left: calc(var(--rail) + var(--s6)); bottom: var(--s4); display: flex; align-items: stretch; text-transform: uppercase; pointer-events: none; }
+.third > * { display: flex; flex-direction: column; justify-content: center; padding: 7px 14px; background: var(--glass); font-weight: 800; font-stretch: 115%; font-size: 17px; line-height: 1.1; white-space: nowrap; }
+.third small { font-size: 10.5px; font-weight: 600; font-stretch: 100%; letter-spacing: 0.07em; color: var(--dim); }
+.third .third-pos { min-width: 54px; align-items: center; background: #fff; color: var(--deep); font-size: 24px; font-stretch: 125%; }
+.third .third-gap { min-width: 190px; padding-left: 18px; box-shadow: inset 4px 0 var(--rec); }
+.third .third-gap.is-ahead { color: var(--rec-text); }
+.third-speed { display: none; }
+.cast.is-3d .third-speed { display: flex; }
+.cast.is-3d .third-alive { display: none; }
+
+.stinger { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(100deg, transparent 0 38%, var(--live) 38% 39.5%, #fff 39.5% 60.5%, var(--live) 60.5% 62%, transparent 62%); background-size: 300% 100%; }
+.stinger.is-on { animation: stinger 0.6s cubic-bezier(0.6, 0, 0.4, 1); }
+@keyframes stinger { from { opacity: 1; background-position: 100% 0; } to { opacity: 1; background-position: 0 0; } }
+.picture-empty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: var(--s3) var(--s5); background: var(--glass); border-left: 6px solid var(--live); font: 800 18px/1.2 var(--font-display); font-stretch: 115%; text-transform: uppercase; text-align: center; }
+
+.cam-bar { position: absolute; right: var(--s4); top: 62px; display: flex; background: var(--glass); }
+.cam-bar button { height: 34px; padding: 0 var(--s3); border: 0; background: none; color: var(--dim); font: 700 11.5px var(--font-display); font-stretch: 112%; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+.cam-bar button:hover { color: var(--text); }
+.cam-bar button[aria-pressed="true"] { background: #fff; color: var(--deep); }
+.cam-bar kbd { margin-right: 5px; font: inherit; opacity: 0.55; }
+
+/* The network of the watched car, live. */
+.brain { position: absolute; left: var(--s4); bottom: var(--s4); width: var(--rail); background: var(--glass); border-top: 3px solid #fff; }
+.brain h2 { padding: 8px 12px 0; font: 800 12px/1.3 var(--font-display); font-stretch: 120%; letter-spacing: 0.05em; }
+.brain h2 small { display: block; margin-top: 2px; font: 600 11.5px/1.3 var(--font-display); letter-spacing: 0.02em; text-transform: none; color: var(--dim); }
+.brain canvas { display: block; width: 100%; height: 150px; }
+.brain-out { display: grid; grid-template-columns: 1fr 1fr; margin: 0; border-top: 1px solid var(--line); }
+.brain-out div { padding: 8px 12px; }
+.brain-out div + div { border-left: 1px solid var(--line); }
+.brain-out dt { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+.brain-out dd { margin: 2px 0 6px; font-size: 15px; font-weight: 700; font-stretch: 115%; }
+.gauge { position: relative; display: block; height: 6px; background: rgba(255, 255, 255, 0.12); }
+.gauge::after { content: ""; position: absolute; left: 50%; top: -2px; width: 1px; height: 10px; background: rgba(255, 255, 255, 0.35); }
+.gauge i { position: absolute; top: -3px; left: calc(50% + var(--v, 0) * 50% - 2px); width: 4px; height: 12px; background: #fff; }
+.gauge.is-bar::after { display: none; }
+.gauge.is-bar i { top: 0; left: 0; height: 100%; width: calc(max(0, var(--v, 0)) * 100%); }
+.gauge.is-bar.is-braking i { background: var(--live); }
+
+/* ---------- deck: the console under the picture ----------
+   Left: the lap as a bar, the ghost of the record against the watched car. Right: the training control. */
+.deck { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--s6); align-items: center; padding: var(--s3) var(--s4); background: var(--deep); }
+.chase { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s3) var(--s5); align-items: center; }
+.lap { position: relative; height: 56px; --me: 0; --ghost: 0; }
+.lap-rail { position: absolute; left: 0; right: 0; top: 26px; height: 4px; background: rgba(255, 255, 255, 0.14); }
+.lap-rail i { position: absolute; top: -5px; width: 1px; height: 14px; background: rgba(255, 255, 255, 0.4); }
+.lap-done { position: absolute; left: 0; top: 26px; height: 4px; width: calc(var(--me) * 100%); background: #fff; }
+.lap-mark { position: absolute; top: 22px; width: 12px; height: 12px; margin-left: -6px; }
+.lap-mark.is-car { left: calc(var(--me) * 100%); background: #fff; }
+.lap-mark.is-ghost { left: calc(var(--ghost) * 100%); background: var(--rec); transform: rotate(45deg); }
+.lap-tag { position: absolute; transform: translateX(-50%); font-size: 10.5px; font-weight: 800; font-stretch: 118%; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.lap-tag.is-ghost { top: 0; left: clamp(46px, calc(var(--ghost) * 100%), calc(100% - 46px)); color: var(--rec-text); }
+.lap-tag.is-car { top: 42px; left: clamp(30px, calc(var(--me) * 100%), calc(100% - 30px)); }
+.chase-none { max-width: 54ch; font: 400 15px/1.5 var(--font-text); color: var(--dim); }
+
+/* ---------- road: the best time of every generation on its way to the record ---------- */
+.road { padding: var(--s7) 0 var(--s6); }
+.road h2 { font-size: clamp(22px, 2.6vw, 34px); text-wrap: balance; }
+.road h2 b { font-weight: inherit; color: var(--warn); white-space: nowrap; }
+.road h2 b.is-record { color: var(--rec-text); }
+.cast .road-sub { max-width: 62ch; margin-top: var(--s2); font: 400 15px/1.5 var(--font-text); color: var(--dim); }
+.road svg { display: block; width: 100%; height: auto; margin-top: var(--s4); overflow: visible; }
+.road text { fill: var(--dim); font: 600 11px var(--font-display); }
+.road-grid line { stroke: var(--line); }
+.road-none { fill: rgba(255, 255, 255, 0.025); }
+.road-step { fill: none; stroke: #fff; stroke-width: 2.5; }
+.road-pb { fill: #fff; }
+.road .road-pb-text { paint-order: stroke; stroke: var(--page); stroke-width: 5px; fill: var(--text); font-weight: 800; font-stretch: 115%; font-size: 12px; }
+.road-record { stroke: var(--rec); stroke-width: 2; }
+.road .road-record-text { fill: var(--rec-text); font-weight: 800; font-stretch: 115%; font-size: 12px; letter-spacing: 0.05em; paint-order: stroke; stroke: var(--page); stroke-width: 5px; }
+.road-miss line { stroke: var(--warn); stroke-width: 2; }
+.road .road-miss text { fill: var(--warn); font-weight: 800; font-stretch: 115%; font-size: 13px; paint-order: stroke; stroke: var(--page); stroke-width: 5px; }
+.road-finished { fill: #3A4047; }
+.road-finished.is-selected { fill: var(--fin); }
+.road-cursor { stroke: rgba(255, 255, 255, 0.5); stroke-width: 1; stroke-dasharray: 2 3; }
+.road-hit { fill: transparent; cursor: pointer; }
+.road-hit:hover { fill: rgba(255, 255, 255, 0.06); }
+/* The slider is the chart's own scrubber: it spans G1 to the newest generation (run.js sets the three values). */
+.road input[type="range"] { --share: 1; --plot-left: 0%; --plot-right: 0%; display: block; margin-left: calc(var(--plot-left) - 7px); width: calc((100% - var(--plot-left) - var(--plot-right)) * var(--share) + 14px); }
+.road .hint { font-family: var(--font-text); }
+
+.train-box { grid-column: 2; display: flex; gap: var(--s2); }
+.train { display: flex; align-items: stretch; height: 60px; }
+.train-track { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 150px; padding: 0 var(--s3); border: 1px solid var(--line); border-right: 0; }
+.train-track small { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+.train-track select { width: 100%; padding: 0; border: 0; background: none; color: var(--text); font: 800 16px/1.2 var(--font-display); font-stretch: 115%; text-transform: uppercase; cursor: pointer; }
+.train-track select option { background: var(--panel); color: var(--text); font-weight: 600; text-transform: none; }
+.train-count { display: flex; align-items: stretch; border: 1px solid var(--line); border-right: 0; }
+.train-count button { width: 44px; border: 0; background: none; color: var(--dim); font-size: 20px; cursor: pointer; }
+.train-count button:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+.train-count label { display: flex; flex-direction: column; justify-content: center; align-items: center; width: 72px; }
+.train-count input { width: 100%; padding: 0; border: 0; background: none; color: var(--text); text-align: center; font: 800 22px/1 var(--font-display); font-stretch: 120%; appearance: textfield; -moz-appearance: textfield; }
+.train-count input::-webkit-inner-spin-button, .train-count input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.train-count small { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+.train-go { min-width: 200px; padding: 0 var(--s6); border: 0; background: var(--live); color: #fff; font: 900 20px var(--font-display); font-stretch: 125%; text-transform: uppercase; cursor: pointer; }
+.train-go:hover { background: #FF2418; }
+.train-go:active { transform: translateY(1px); }
+.train-go[disabled] { background: #6D2A27; cursor: progress; }
+.stop-button { height: 60px; justify-content: center; }
+.train-progress { grid-column: 1 / -1; height: 3px; margin: var(--s3) calc(var(--s4) * -1) 0; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.train-progress span { display: block; height: 100%; width: 0; background: var(--live); transition: width 0.4s ease; }
+.deck-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s5); margin-top: var(--s3); padding-top: 10px; border-top: 1px solid var(--line); }
+.train-progress:not([hidden]) + .deck-foot { margin-top: 0; border-top: 0; }
+.train-caption { font: 400 13px/1.4 var(--font-text); color: var(--dim); }
+.train-caption:empty { display: none; }
+.train-caption[data-train-caption] { margin-left: auto; text-align: right; }
+/* The next move, in one sentence, before everything else in the foot of the deck. */
+.cast .coach { flex: 1 1 100%; max-width: 78ch; margin-bottom: var(--s1); font: 500 15px/1.45 var(--font-text); color: var(--text); }
+.coach::before { content: "Co teď"; margin-right: var(--s2); font: 700 10.5px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+
+/* ---------- the score table: one row per track ---------- */
+.board { padding: var(--s7) 0 var(--s5); }
+.board-head { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--s4) var(--s7); align-items: end; }
+.board h2 { font-size: clamp(22px, 2.6vw, 34px); }
+.board h2 b { font-weight: inherit; }
+.board h2 small { font-size: 0.5em; font-weight: 700; color: var(--dim); }
+.board-line svg { display: block; width: 100%; height: auto; overflow: visible; }
+.board-line text { fill: var(--text); font: 800 13px var(--font-display); font-stretch: 115%; }
+.board-line .board-ends { fill: var(--dim); font-weight: 600; font-size: 11px; font-stretch: 100%; }
+.board-axis { stroke: var(--line); }
+.board-path { fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round; }
+.board-dot { fill: #fff; }
+.board-table { width: 100%; margin-top: var(--s5); border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.board-table th, .board-table td { padding: 14px var(--s4) 14px 0; border-top: 1px solid var(--line); text-align: left; vertical-align: middle; font: 400 14.5px/1.3 var(--font-text); color: var(--dim); }
+.board-table thead th { padding-block: 0 var(--s2); border-top: 0; font: 700 10.5px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
+.board-table tbody th { font: 800 17px var(--font-display); font-stretch: 118%; text-transform: uppercase; color: var(--text); white-space: nowrap; }
+.board-table tbody th a { color: inherit; text-decoration-color: rgba(255, 255, 255, 0.3); text-underline-offset: 5px; }
+.board-table tbody th a:hover { text-decoration-color: #fff; }
+.board-table tbody th a[aria-current] { text-decoration: none; }
+/* The track on screen: a white block in front of its name, as "selected" is white everywhere. */
+.board-table tr.is-viewed th::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; background: #fff; }
+.board-table td b { color: var(--text); font-weight: 600; }
+.board-tag { margin-left: var(--s3); font: 700 10.5px var(--font-display); font-stretch: 100%; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); white-space: nowrap; }
+.board-tag.is-off, .board-unseen { color: var(--dim); }
+.board-unseen { font-style: italic; }
+.board-table .board-points { width: 34%; padding-right: 0; white-space: nowrap; }
+.board-table thead .board-points { text-align: right; }
+.board-points div { display: flex; align-items: center; gap: var(--s3); }
+.board-points div b { min-width: 3.2em; text-align: right; font: 800 20px var(--font-display); font-stretch: 120%; }
+.board-bar { flex: 1; height: 8px; background: rgba(255, 255, 255, 0.08); }
+.board-bar i { display: block; height: 100%; background: #fff; transition: width 0.4s ease; }
+.road-away { fill: rgba(255, 255, 255, 0.045); }
+.road .road-away-text { font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* ---------- what the run was set up with ---------- */
+.lab-card { padding: var(--s6) 0; border-top: 1px solid var(--line); }
+.lab-card h2 { font-size: 20px; }
+.lab-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--s4) var(--s5); margin: var(--s4) 0 0; }
+.lab-list dt { font: 700 10.5px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.lab-list dd { margin: 4px 0 0; font: 500 15px/1.35 var(--font-text); color: var(--text); }
+.budget-field { display: flex; align-items: center; gap: var(--s2); font: 400 13px var(--font-text); color: var(--dim); white-space: nowrap; }
+.budget-field input { width: 84px; flex: none; }
+.cast-foot .rename-form { max-width: 640px; flex-wrap: wrap; }
+.race-link { font: 700 12.5px var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text); text-underline-offset: 4px; }
+.race-link::after { content: " →"; }
+
+/* ---------- studio: three views of how the cars learn, switched by the rail on the left ---------- */
+.studio { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); gap: var(--s5) var(--s7); align-items: start; padding: var(--s6) 0 var(--s7); border-top: 1px solid var(--line); }
+.studio-rail h2 { font-size: 26px; }
+.studio-tabs { display: grid; margin-top: var(--s4); border-bottom: 1px solid var(--line); }
+.studio-tabs button { padding: 12px var(--s3); border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); text-align: left; cursor: pointer; }
+.studio-tabs b { display: block; font: 800 15px/1.2 var(--font-display); font-stretch: 118%; text-transform: uppercase; }
+.studio-tabs small { display: block; margin-top: 3px; font: 400 13px/1.4 var(--font-text); color: var(--dim); }
+.studio-tabs button:hover { background: rgba(255, 255, 255, 0.06); }
+.studio-tabs button[aria-pressed="true"] { background: #fff; color: var(--deep); }
+.studio-tabs button[aria-pressed="true"] small { color: #3A4047; }
+.segment { min-width: 0; }
+.segment h3 { margin: 0 0 var(--s2); font: 800 20px/1.1 var(--font-display); font-stretch: 118%; text-transform: uppercase; text-wrap: balance; }
+.segment p:not(.hint, .empty, .gene-key) { max-width: 62ch; font: 400 14px/1.5 var(--font-text); color: var(--dim); }
+.segment p b { color: var(--text); font-weight: 600; }
+.cast .segment p + p { margin-top: var(--s2); }
+
+.tournaments { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); margin: 18px 0 var(--s4); }
+.tournament { border: 1px solid var(--line); padding: 10px 12px; }
+.tournament h4 { display: flex; justify-content: space-between; gap: 10px; margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+.candidates { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--s2); }
+.candidate { padding: 4px 8px; background: rgba(255, 255, 255, 0.06); font-size: 12.5px; font-weight: 700; }
+.candidate small { margin-left: 4px; font-weight: 600; color: var(--dim); }
+.candidate.is-winner { background: var(--c); color: var(--deep); }
+.candidate.is-winner small { color: rgba(0, 0, 0, 0.6); }
+.strips { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 7px var(--s3); align-items: center; margin-top: var(--s4); }
+.strip-label { font-size: 11px; font-weight: 800; font-stretch: 115%; letter-spacing: 0.05em; text-transform: uppercase; color: var(--dim); }
+.strip-label b { display: block; font-size: 13px; letter-spacing: 0; color: var(--text); white-space: nowrap; }
+.strip-label small { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.genes { display: grid; gap: 2px; }
+.genes i { position: relative; height: 22px; background: var(--g); }
+.genes i.gene-gap { background: none; }
+.genes.is-child i { height: 30px; }
+.genes.is-child i.from-a { box-shadow: inset 0 3px var(--parent-a); }
+.genes.is-child i.from-b { box-shadow: inset 0 3px var(--parent-b); }
+.genes.is-child i.is-mutated { outline: 2px solid var(--live); outline-offset: 1px; z-index: 1; }
+.genes.is-child i.is-mutated::after { content: attr(data-delta); position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 4px; font-size: 10px; font-weight: 700; white-space: nowrap; color: var(--warn); }
+.genes.is-child i.is-mutated.is-low::after { margin-top: 17px; }
+.gene-groups { display: grid; gap: 0 var(--s2); margin-top: 34px; font-size: 10.5px; letter-spacing: 0.03em; color: var(--dim); }
+.gene-groups span { padding-top: 4px; border-top: 1px solid var(--line); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gene-groups b, .gene-groups em { font: inherit; }
+.genes:not(.is-child) + span + .gene-groups { margin-top: 0; }
+.gene-groups span:last-child { display: flex; justify-content: flex-end; gap: 0.3em; overflow: visible; }
+.cast .gene-groups-note { display: none; grid-column: -2 / -1; margin-top: var(--s2); font: 400 12.5px/1.4 var(--font-text); color: var(--dim); }
+[data-breeding-body] { container-type: inline-size; }
+@container (max-width: 920px) {
+    .gene-groups em { display: none; }
+    .gene-groups span:last-child { display: block; }
+    .cast .gene-groups-note { display: block; }
+}
+.cast .gene-key { display: flex; flex-wrap: wrap; gap: 6px var(--s4); margin-top: var(--s4); font: 400 12.5px/1.3 var(--font-text); color: var(--dim); }
+.gene-key span { display: inline-flex; align-items: center; gap: 7px; }
+.gene-key i { width: 12px; height: 12px; background: #5A6169; }
+.gene-key .key-low { background: #1B1F24; box-shadow: inset 0 0 0 1px var(--line); }
+.gene-key .key-high { background: #F4F5F6; }
+.gene-key .key-a { box-shadow: inset 0 3px var(--parent-a); }
+.gene-key .key-b { box-shadow: inset 0 3px var(--parent-b); }
+.gene-key .key-mutated { outline: 2px solid var(--live); outline-offset: 1px; }
+
+.family svg { display: block; width: 100%; height: auto; margin-top: 14px; overflow: visible; }
+.family text { fill: var(--dim); font: 600 11px var(--font-display); }
+.tree-grid line { stroke: var(--line); }
+.tree-line { fill: none; stroke: #fff; stroke-width: 2; }
+.tree-dot { fill: #fff; }
+.tree-dot.is-elite { fill: var(--page); stroke: #fff; stroke-width: 2; }
+.tree-champion { fill: #fff; stroke: var(--page); stroke-width: 3; }
+.family .tree-note { fill: var(--text); font-weight: 700; paint-order: stroke; stroke: var(--page); stroke-width: 5px; }
+
+.score-compare { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin-top: var(--s4); font: 400 14px var(--font-text); }
+.score-compare label { color: var(--dim); }
+.score-compare select { min-height: 40px; padding: 0 var(--s3); border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+.score-compare a { color: var(--dim); }
+.score-plot { margin-top: var(--s4); padding: 0; background: none; }
+.score .empty { margin-top: var(--s4); font-family: var(--font-text); }
+.score-key { font-family: var(--font-text); }
+
+/* ---------- foot ---------- */
+.cast-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s3) var(--s5); padding: var(--s5) 0 0; border-top: 1px solid var(--line); }
+.run-params { font: 400 13px/1.5 var(--font-text); color: var(--dim); }
+.cast-foot .head-actions { margin: 0; }
+
+/* ---------- narrower screens ---------- */
+@media (max-width: 1100px) {
+    .cast { --rail: 264px; }
+    .cast-head { grid-template-columns: 1fr; }
+    .brain canvas { height: 130px; }
+    .tower li:nth-child(n+7), .tower-more { display: none; }
+}
+@media (max-width: 900px) {
+    /* The picture runs edge to edge; the text keeps the page gutter. */
+    .picture, .cam-bar, .brain { margin-inline: calc(var(--s4) * -1); }
+    .picture { aspect-ratio: 1 / 1; }
+    .picture > canvas { padding: 150px var(--s3) 64px; }
+    .tower { left: var(--s3); top: var(--s3); width: 172px; }
+    .tower li:nth-child(n+5) { display: none; }
+    .bug { right: var(--s3); top: var(--s3); flex-direction: column; align-items: flex-end; gap: 1px; }
+    .bug-replay { display: none; }
+    .bug .view-switch { margin: 0; }
+    .third { left: var(--s3); bottom: var(--s3); }
+    .third > * { padding: 6px 9px; font-size: 13px; }
+    .third .third-pos { min-width: 40px; font-size: 18px; }
+    .third .third-alive { display: none; }
+    .third .third-gap { min-width: 0; padding-left: 12px; }
+    .brain canvas { height: 150px; }
+    .brain { position: static; width: auto; border-top-width: 0; border-bottom: 1px solid var(--line); background: var(--deep); padding-inline: var(--s1); }
+    .cam-bar { position: static; overflow-x: auto; background: var(--deep); border-bottom: 1px solid var(--line); }
+    .cam-bar button { flex: 1 0 auto; height: 44px; }
+    .cam-bar kbd { display: none; }
+    /* On a phone the training control comes right under the picture and the cameras; the brain follows it. */
+    .cast { display: flex; flex-direction: column; }
+    .cast-screen { display: contents; }
+    .cam-bar { order: 1; }
+    .deck { order: 2; }
+    .brain { order: 3; }
+    .board { order: 4; }
+    .road { order: 5; }
+    .studio { order: 6; }
+    .lab-card { order: 7; }
+    .cast-foot { order: 8; }
+    /* The deck runs edge to edge like the picture, with the training control first. */
+    .deck { grid-template-columns: 1fr; gap: var(--s4); margin-inline: calc(var(--s4) * -1); }
+    .train-box { grid-column: 1; order: -1; flex-wrap: wrap; }
+    .train { flex: 1 1 100%; flex-wrap: wrap; height: auto; }
+    .train-track { flex: 1 1 100%; height: 52px; border-right: 1px solid var(--line); border-bottom: 0; }
+    .train-count { height: 60px; }
+    .train-go { flex: 1; min-width: 0; height: 60px; }
+    .stop-button { flex: 1; }
+    .chase, .studio { grid-template-columns: 1fr; }
+    .clock { justify-content: space-between; gap: var(--s3); }
+    .clock dd { font-size: 20px; }
+    .board { padding: var(--s6) 0 var(--s4); }
+    .board-head { grid-template-columns: 1fr; }
+    .board-line { max-width: 320px; }
+    /* On a phone each track is a small card: its name, then the facts in one line, then the points. */
+    .board-table thead { display: none; }
+    .board-table tr { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--s3); padding: var(--s3) 0; border-top: 1px solid var(--line); }
+    .board-table th, .board-table td { padding: 0; border: 0; }
+    .board-table tbody th { grid-column: 1 / -1; white-space: normal; }
+    .board-table td.board-record { display: none; }
+    .board-table td.board-points { grid-column: 1 / -1; width: auto; margin-top: var(--s1); }
+    .board-table td:nth-child(3) { text-align: right; }
+    .lab-list { grid-template-columns: 1fr 1fr; }
+    .cast-foot .rename-form input[type="text"] { flex: 1 1 100%; }
+    .budget-field { flex: 1; }
+    .train-progress, .deck-foot { margin-top: 0; }
+    .train-caption[data-train-caption] { margin-left: 0; text-align: left; }
+    .race-link { padding: var(--s1) 0; }
+    .road { padding: var(--s6) 0 var(--s5); }
+    .studio { gap: var(--s5); padding: var(--s5) 0 var(--s6); }
+    .studio-tabs { grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); }
+    .studio-tabs button { padding: 0 var(--s1); min-height: 44px; border-top: 0; text-align: center; }
+    .studio-tabs b { font-size: 12.5px; }
+    .studio-tabs small { display: none; }
+    .tournaments { grid-template-columns: 1fr; }
+    .strips { grid-template-columns: 1fr; }
+    .genes i { height: 16px; }
+    .genes.is-child i { height: 22px; }
+    .cast-foot { display: block; }
+    .cast-foot .head-actions { margin-top: var(--s3); }
+}
+@media (max-width: 600px) {
+    .picture { aspect-ratio: 39 / 47; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bug-live::before, .stinger.is-on, .tower li.is-changed { animation: none; }
+    .train-progress span, .picture > canvas { transition: none; }
+}

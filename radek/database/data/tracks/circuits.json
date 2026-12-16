@@ -1,0 +1,284 @@
+{
+    "monaco": {
+        "name": "Monako",
+        "file": "monaco.txt",
+        "start_x": 103,
+        "start_y": 43,
+        "start_angle": -1.751,
+        "length_m": 3335,
+        "max_steps": 1668,
+        "source": "bacinger/f1-circuits (MIT)",
+        "landmarks": []
+    },
+    "silverstone": {
+        "name": "Silverstone",
+        "file": "silverstone.txt",
+        "start_x": 132,
+        "start_y": 11,
+        "start_angle": -0.089,
+        "length_m": 6047,
+        "max_steps": 3024,
+        "source": "bacinger/f1-circuits (MIT)",
+        "landmarks": []
+    },
+    "spa": {
+        "name": "Spa-Francorchamps",
+        "file": "spa.txt",
+        "start_x": 83,
+        "start_y": 49,
+        "start_angle": -2.093,
+        "length_m": 7072,
+        "max_steps": 3536,
+        "source": "bacinger/f1-circuits (MIT)",
+        "landmarks": []
+    },
+    "monza-gp": {
+        "name": "Monza GP",
+        "file": "monza-gp.txt",
+        "start_x": 16,
+        "start_y": 279,
+        "start_angle": -1.479,
+        "length_m": 5907,
+        "max_steps": 2954,
+        "source": "bacinger/f1-circuits (MIT)",
+        "landmarks": []
+    },
+    "suzuka": {
+        "name": "Suzuka",
+        "file": "suzuka.txt",
+        "start_x": 344,
+        "start_y": 120,
+        "start_angle": 0.877,
+        "length_m": 5803,
+        "max_steps": 2902,
+        "source": "bacinger/f1-circuits (MIT)",
+        "landmarks": [],
+        "bridge": {
+            "x": 166.48438200377655,
+            "y": 105.02242453993728,
+            "angle": 0.36276087391806366
+        }
+    },
+    "nordschleife": {
+        "name": "Nordschleife",
+        "file": "nordschleife.txt",
+        "start_x": 770,
+        "start_y": 712,
+        "start_angle": 2.596,
+        "length_m": 20800,
+        "max_steps": 10400,
+        "source": "OpenStreetMap relation 38566, © OpenStreetMap contributors, ODbL 1.0",
+        "landmarks": [
+            {
+                "name": "Antoniusbuche",
+                "x": 689,
+                "y": 763
+            },
+            {
+                "name": "Tiergarten",
+                "x": 544,
+                "y": 867
+            },
+            {
+                "name": "Hohenrain",
+                "x": 510,
+                "y": 914
+            },
+            {
+                "name": "T13",
+                "x": 452,
+                "y": 962
+            },
+            {
+                "name": "Sabine-Schmitz-Kurve",
+                "x": 418,
+                "y": 934
+            },
+            {
+                "name": "Hatzenbogen",
+                "x": 401,
+                "y": 933
+            },
+            {
+                "name": "Hatzenbach",
+                "x": 328,
+                "y": 959
+            },
+            {
+                "name": "Hocheichen",
+                "x": 234,
+                "y": 912
+            },
+            {
+                "name": "Quiddelbacher Höhe",
+                "x": 143,
+                "y": 848
+            },
+            {
+                "name": "Flugplatz",
+                "x": 99,
+                "y": 798
+            },
+            {
+                "name": "Schwedenkreuz",
+                "x": 104,
+                "y": 665
+            },
+            {
+                "name": "Aremberg",
+                "x": 34,
+                "y": 536
+            },
+            {
+                "name": "Fuchsröhre",
+                "x": 40,
+                "y": 495
+            },
+            {
+                "name": "Adenauer Forst",
+                "x": 155,
+                "y": 375
+            },
+            {
+                "name": "Metzgesfeld",
+                "x": 190,
+                "y": 295
+            },
+            {
+                "name": "Kallenhard",
+                "x": 252,
+                "y": 182
+            },
+            {
+                "name": "Spiegelkurve",
+                "x": 231,
+                "y": 130
+            },
+            {
+                "name": "Dreifach-Rechts",
+                "x": 249,
+                "y": 99
+            },
+            {
+                "name": "Wehrseifen",
+                "x": 302,
+                "y": 85
+            },
+            {
+                "name": "Breidscheid",
+                "x": 364,
+                "y": 99
+            },
+            {
+                "name": "Exmühle",
+                "x": 439,
+                "y": 73
+            },
+            {
+                "name": "Lauda-Links",
+                "x": 506,
+                "y": 41
+            },
+            {
+                "name": "Bergwerk",
+                "x": 570,
+                "y": 12
+            },
+            {
+                "name": "Senkenlinks",
+                "x": 594,
+                "y": 68
+            },
+            {
+                "name": "Kesselchen",
+                "x": 681,
+                "y": 150
+            },
+            {
+                "name": "Mutkurve",
+                "x": 828,
+                "y": 189
+            },
+            {
+                "name": "Klostertal",
+                "x": 897,
+                "y": 180
+            },
+            {
+                "name": "Steilstrecke",
+                "x": 958,
+                "y": 151
+            },
+            {
+                "name": "Karussell",
+                "x": 944,
+                "y": 199
+            },
+            {
+                "name": "Hohe Acht",
+                "x": 952,
+                "y": 207
+            },
+            {
+                "name": "Hedwigshöhe",
+                "x": 1113,
+                "y": 107
+            },
+            {
+                "name": "Wippermann",
+                "x": 1139,
+                "y": 121
+            },
+            {
+                "name": "Eschbach",
+                "x": 1188,
+                "y": 156
+            },
+            {
+                "name": "Brünnchen",
+                "x": 1201,
+                "y": 226
+            },
+            {
+                "name": "Eiskurve",
+                "x": 1184,
+                "y": 276
+            },
+            {
+                "name": "Pflanzgarten",
+                "x": 1158,
+                "y": 294
+            },
+            {
+                "name": "Sprunghügel",
+                "x": 1095,
+                "y": 413
+            },
+            {
+                "name": "Stefan-Bellof-S",
+                "x": 1065,
+                "y": 456
+            },
+            {
+                "name": "Schwalbenschwanz",
+                "x": 994,
+                "y": 499
+            },
+            {
+                "name": "Mini-Karussell",
+                "x": 904,
+                "y": 496
+            },
+            {
+                "name": "Galgenkopf",
+                "x": 903,
+                "y": 544
+            },
+            {
+                "name": "Döttinger Höhe",
+                "x": 900,
+                "y": 635
+            }
+        ]
+    }
+}

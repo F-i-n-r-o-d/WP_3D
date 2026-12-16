@@ -30,11 +30,17 @@ return [
 
     // When a car stops.
     'max_steps' => 1500,
+    // The lap clock: this many simulation steps are one second (1500 steps = 50 s).
+    'steps_per_second' => 30,
     'stall_steps' => 150,
 
     // Scoring and replay.
     'finish_bonus' => 1000,
     'path_every' => 2,
+    // A replay drives only this many of the best cars again in full detail.
+    'replay_cars' => 30,
+    // The swarm shows every car, so it keeps only each 3rd path point: 5 positions per second.
+    'swarm_every' => 3,
 
     // Evolution.
     'elite_count' => 2,

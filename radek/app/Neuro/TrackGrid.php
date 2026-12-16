@@ -8,12 +8,15 @@ namespace App\Neuro;
  * The track as a grid of cells. Cell (x, y) is the character at index y·width + x.
  *
  * .  grass    #  road    m  mud    i  ice
+ * U/D upper/lower approach, X both roads overlap without connecting.
  * w  water    b  bridge  F  finish
  */
 final class TrackGrid
 {
-    private const CELL_TYPES = '.#miwbF';
-    private const DRIVABLE = '#mibF';
+    private const CELL_TYPES = '.#miwbFUDX';
+
+    /** Cells a car can drive on, also sent to the canvas scripts that draw sensor rays. */
+    public const DRIVABLE = '#mibF';
 
     /** BFS result: steps to the nearest finish cell for every cell, -1 = unreachable. */
     private ?array $distances = null;
@@ -51,6 +54,12 @@ final class TrackGrid
         return $this->height;
     }
 
+    /** All cells as one string, row by row (the format stored in the database). */
+    public function cells(): string
+    {
+        return $this->cells;
+    }
+
     public function cellAt(int $x, int $y): string
     {
         if (! $this->isInside($x, $y)) {
@@ -60,9 +69,15 @@ final class TrackGrid
         return $this->cells[$y * $this->width + $x];
     }
 
-    public function isDrivable(int $x, int $y): bool
+    public function isDrivable(int $x, int $y, ?string $level = null): bool
     {
-        return str_contains(self::DRIVABLE, $this->cellAt($x, $y));
+        $cell = $this->cellAt($x, $y);
+
+        return match ($cell) {
+            'U', 'D' => $level === null || $level === $cell,
+            'X' => true,
+            default => str_contains(self::DRIVABLE, $cell),
+        };
     }
 
     public function isFinish(int $x, int $y): bool
@@ -70,14 +85,22 @@ final class TrackGrid
         return $this->cellAt($x, $y) === 'F';
     }
 
-    public function distanceToFinish(int $x, int $y): ?int
+    public function distanceToFinish(int $x, int $y, ?string $level = null): ?int
     {
         if (! $this->isInside($x, $y)) {
             return null;
         }
 
+        // The last step of a crash must not score progress on the other road.
+        if ($level !== null && ! $this->isDrivable($x, $y, $level)) {
+            return null;
+        }
         $this->distances ??= $this->buildDistances();
-        $distance = $this->distances[$y * $this->width + $x];
+        $index = $y * $this->width + $x;
+        if ($this->cells[$index] === 'X' && $level === 'U') {
+            $index += strlen($this->cells);
+        }
+        $distance = $this->distances[$index] ?? -1;
 
         return $distance === -1 ? null : $distance;
     }
@@ -125,13 +148,27 @@ final class TrackGrid
 
         for ($head = 0; $head < count($queue); $head++) {
             $index = $queue[$head];
+            // Only shared cells need a second distance, stored one grid length above the first.
+            $size = strlen($this->cells);
+            $cell = $this->cells[$index % $size];
+            $level = match ($cell) {
+                'U', 'D' => $cell,
+                'X' => $index >= $size ? 'U' : 'D',
+                default => null,
+            };
             $x = $index % $this->width;
-            $y = intdiv($index, $this->width);
+            $y = intdiv($index % $size, $this->width);
 
             foreach ([[$x - 1, $y], [$x + 1, $y], [$x, $y - 1], [$x, $y + 1]] as [$nx, $ny]) {
                 $next = $ny * $this->width + $nx;
 
-                if (! $this->isDrivable($nx, $ny) || $distances[$next] !== -1) {
+                if (! $this->isDrivable($nx, $ny, $level)) {
+                    continue;
+                }
+                if ($level === 'U' && $this->cells[$next] === 'X') {
+                    $next += $size;
+                }
+                if (($distances[$next] ?? -1) !== -1) {
                     continue;
                 }
 

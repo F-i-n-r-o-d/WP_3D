@@ -1,0 +1,162 @@
+/* The campaign page: plan as a strategy chart, training as a broadcast, test as a classification.
+   Tokens live in app.css; this file only lays them out. Yellow marks a car that stopped without crashing. */
+.campaign { --stop: #E8B923; --shade-0: #ECEDEE; --shade-1: #9AA1A8; --shade-2: #3A3F45; }
+.campaign button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; border-radius: var(--radius); }
+.campaign button:disabled { cursor: default; opacity: 0.45; }
+.campaign :is(button, [tabindex]):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.campaign [hidden] { display: none !important; }
+.is-fin { color: var(--fin); }
+.is-out { color: var(--warn); }
+.is-stop { color: var(--stop); }
+
+/* ---------- steps ---------- */
+.cp-step { padding: var(--s6) 0; border-top: 1px solid var(--line); }
+.cp-step:first-of-type { border-top: 0; padding-top: 0; }
+.cp-step > header { display: flex; align-items: baseline; gap: var(--s3); margin-bottom: var(--s5); }
+.cp-step > header b { font: 900 13px/1 var(--font-display); font-stretch: 120%; letter-spacing: 0.06em; color: var(--live); white-space: nowrap; }
+.cp-step > header h2 { margin: 0; font-size: clamp(22px, 3vw, 34px); font-stretch: 118%; text-wrap: balance; }
+.cp-label { margin-bottom: var(--s2); }
+.cp-hint { margin: var(--s2) 0 0; font-size: 13.5px; color: var(--dim); }
+
+/* ---------- 1 · plan ---------- */
+.cp-pool { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.campaign .cp-pool button { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 0 var(--s3); align-items: center; padding: var(--s3); background: var(--page); text-align: left; }
+.cp-pool canvas { display: block; width: 64px; height: 44px; background: var(--stripes); }
+.cp-pool button > span { min-width: 0; }
+.cp-pool strong { display: block; font: 800 14px/1.15 var(--font-display); font-stretch: 110%; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 18px; }
+.cp-pool button > span > span { font-size: 13px; color: var(--dim); }
+.campaign .cp-pool button:hover { background: var(--panel); }
+.campaign .cp-pool button[aria-pressed="true"] { background: var(--panel); box-shadow: inset 0 -3px var(--live); }
+.cp-pool i { position: absolute; top: var(--s2); right: 10px; font: 900 13px/1 var(--font-display); font-style: normal; color: var(--live); }
+
+.cp-strat { margin-top: var(--s6); }
+.cp-blocks { display: flex; align-items: flex-end; gap: 3px; height: 132px; border-bottom: 1px solid var(--line); }
+.cp-blocks > div { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: var(--s2) 10px; }
+.cp-blocks > [data-shade="0"] { background: var(--shade-0); color: var(--page); }
+.cp-blocks > [data-shade="1"] { background: var(--shade-1); color: var(--page); }
+.cp-blocks > [data-shade="2"] { background: var(--shade-2); color: var(--text); }
+.cp-blocks strong { font: 900 15px/1 var(--font-display); font-stretch: 115%; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-blocks span { font: 700 12px/1.2 var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-axis { display: flex; justify-content: space-between; gap: var(--s3); margin-top: 6px; font: 600 12px var(--font-display); color: var(--dim); font-variant-numeric: tabular-nums; }
+
+.cp-budget { display: grid; gap: 1px; margin-top: var(--s4); background: var(--line); border: 1px solid var(--line); }
+.cp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--s4); align-items: center; padding: var(--s2) var(--s3); background: var(--page); }
+.cp-row > strong { font: 800 14px var(--font-display); font-stretch: 110%; text-transform: uppercase; overflow-wrap: anywhere; }
+.cp-stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); }
+.campaign .cp-stepper button { width: 36px; height: 36px; font: 700 18px/1 var(--font-display); color: var(--dim); }
+.campaign .cp-stepper button:not(:disabled):hover { color: var(--text); background: var(--panel); }
+.cp-stepper output { min-width: 64px; text-align: center; font: 800 15px var(--font-display); font-stretch: 110%; font-variant-numeric: tabular-nums; }
+
+.cp-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5); margin-top: var(--s6); }
+.cp-seg { display: flex; flex-wrap: wrap; gap: 1px; margin-top: var(--s2); background: var(--line); border: 1px solid var(--line); }
+.campaign .cp-seg button { flex: 1 1 auto; padding: 10px var(--s3); background: var(--page); font: 700 13px var(--font-display); font-stretch: 108%; text-transform: uppercase; color: var(--dim); }
+.campaign .cp-seg button:not(:disabled):hover { color: var(--text); }
+.campaign .cp-seg button[aria-pressed="true"] { background: #fff; color: var(--page); opacity: 1; }
+
+.cp-lock { display: flex; align-items: center; gap: var(--s5); margin-top: var(--s6); padding-top: var(--s5); border-top: 1px solid var(--line); }
+.campaign .cp-lock button { padding: 14px 26px; background: var(--live); color: #fff; font: 900 15px var(--font-display); font-stretch: 118%; letter-spacing: 0.03em; text-transform: uppercase; }
+.cp-lock p { margin: 0; font-size: 14px; color: var(--dim); }
+.cp-error { margin: var(--s4) 0 0; padding: var(--s3) var(--s4); border-left: 4px solid var(--warn); background: rgba(255, 106, 99, 0.08); color: var(--text); }
+
+/* ---------- the picture: 2D canvas or 3D, with broadcast graphics on top ---------- */
+.cp-pic { position: relative; aspect-ratio: 16 / 8.2; overflow: hidden; background: var(--stripes); }
+.cp-pic canvas, .cp-3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cp-tower { position: absolute; left: 14px; top: 14px; width: 220px; background: var(--glass); font-variant-numeric: tabular-nums; pointer-events: none; }
+.cp-tower header { display: flex; justify-content: space-between; gap: var(--s2); padding: var(--s2) 10px; border-top: 3px solid var(--live); font: 800 12px var(--font-display); font-stretch: 120%; letter-spacing: 0.05em; text-transform: uppercase; }
+.cp-tower ol { margin: 0; padding: 0; list-style: none; }
+.cp-tower li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; height: 24px; border-top: 1px solid var(--line); font: 600 13px var(--font-display); }
+.cp-tower li b { display: grid; place-items: center; height: 100%; background: rgba(255, 255, 255, 0.07); }
+.cp-tower li span { padding-left: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-tower li small { padding: 0 10px; font-size: 12px; }
+.cp-clock { position: absolute; right: 14px; top: 14px; padding: var(--s2) var(--s3); background: var(--glass); font: 800 20px var(--font-display); font-stretch: 120%; font-variant-numeric: tabular-nums; pointer-events: none; }
+.cp-clock small { margin-right: var(--s2); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.cp-third { position: absolute; left: 14px; bottom: 14px; max-width: calc(100% - 28px); padding: 10px 14px 10px var(--s3); border-left: 4px solid var(--live); background: var(--glass); pointer-events: none; }
+.cp-third:has(strong:empty) { display: none; }
+.cp-third strong { display: block; font: 900 20px/1.1 var(--font-display); font-stretch: 120%; text-transform: uppercase; }
+.cp-third span { font-size: 13px; color: var(--dim); }
+.cp-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; background: rgba(11, 13, 16, 0.55); font: 700 13px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
+
+.cp-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); padding: var(--s2) 0; }
+.cp-tools .cp-seg { margin-top: 0; }
+.cp-view button { flex: 0 0 auto; }
+.cp-cams { display: flex; flex-wrap: wrap; gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.campaign .cp-cams button { padding: 7px 10px; background: var(--page); font: 700 12px var(--font-display); text-transform: uppercase; color: var(--dim); }
+.campaign .cp-cams button[aria-pressed="true"] { color: var(--text); box-shadow: inset 0 -2px var(--live); }
+.cp-status { margin: 0 0 0 auto; font-size: 13px; color: var(--dim); }
+
+/* ---------- 2 · training timeline ---------- */
+.cp-scrub { position: relative; margin-top: var(--s3); }
+.cp-scrub .cp-blocks { height: 46px; }
+.cp-scrub .cp-blocks > div { justify-content: center; padding: 6px var(--s2); }
+.cp-head { position: absolute; top: -6px; bottom: -6px; left: 0; width: 2px; background: var(--live); pointer-events: none; transition: left 0.4s ease; }
+.cp-marks { position: relative; height: 54px; }
+.campaign .cp-marks button { position: absolute; top: 6px; translate: -50% 0; display: grid; justify-items: center; gap: 2px; padding: 0 var(--s1); font: 700 11px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+.cp-marks button::before { content: ""; width: 10px; height: 10px; rotate: 45deg; border: 2px solid var(--dim); background: var(--page); }
+.cp-marks button.is-seen::before { border-color: #fff; }
+.cp-marks button[aria-current]::before { border-color: var(--live); background: var(--live); }
+.campaign .cp-marks button[aria-current] { color: var(--text); }
+.cp-marks button.is-edge:not([aria-current]) span { visibility: hidden; }
+.campaign .cp-marks button:first-child { translate: calc(-1 * var(--s1) - 7px) 0; justify-items: start; }
+.cp-tour { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
+.cp-tour .cp-hint { margin: 0; }
+
+/* ---------- 3 · test ---------- */
+.cp-verdict { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s4) var(--s5); align-items: center; margin-bottom: var(--s5); padding: var(--s4) var(--s5); border-left: 6px solid var(--fin); background: var(--deep); }
+.cp-verdict p { margin: 0; color: var(--dim); font-size: 14.5px; max-width: 60ch; }
+.cp-verdict .cp-big { margin-bottom: var(--s1); font: 900 clamp(26px, 3.6vw, 42px)/1.02 var(--font-display); font-stretch: 118%; text-transform: uppercase; color: var(--text); }
+.cp-verdict dl { display: flex; gap: var(--s5); margin: 0; }
+.cp-verdict dd { margin: var(--s1) 0 0; font: 900 32px/1 var(--font-display); font-stretch: 120%; font-variant-numeric: tabular-nums; }
+
+.cp-step .cp-label + .cp-table { margin-top: 0; }
+.cp-step [data-stage="test"] + .cp-label { margin-top: var(--s5); }
+.cp-table { overflow-x: auto; }
+.cp-class { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.cp-class th, .cp-class td { padding: 11px var(--s3); border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.cp-class thead th { font: 700 11.5px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.cp-class tbody th { font: 800 15px var(--font-display); font-stretch: 110%; text-transform: uppercase; }
+.cp-class tbody th small { display: block; font: 500 12.5px var(--font-text); text-transform: none; color: var(--dim); }
+.cp-class .cp-group td { padding: var(--s2) var(--s3); background: var(--deep); font: 700 11.5px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.cp-class td b { display: block; font: 800 15px var(--font-display); font-stretch: 112%; white-space: nowrap; }
+.cp-class td small { font-size: 12.5px; color: var(--dim); }
+.cp-class td.is-no { background: rgba(255, 106, 99, 0.07); }
+.cp-class tr[data-track] { cursor: pointer; }
+.cp-class tr[data-track]:hover > * { background-color: rgba(255, 255, 255, 0.03); }
+.cp-class tr[aria-current] > th { box-shadow: inset 4px 0 var(--live); }
+
+/* ---------- phone ---------- */
+@media (max-width: 700px) {
+    .cp-step > header { flex-direction: column; gap: 6px; }
+    .cp-pool { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .campaign .cp-pool button { grid-template-columns: 44px minmax(0, 1fr); gap: 0 var(--s2); padding: var(--s2); }
+    .cp-pool canvas { width: 44px; height: 32px; }
+    .cp-pool strong { font-size: 12px; }
+    .cp-blocks strong { font-size: 12px; }
+    .cp-blocks > div { padding: 6px; }
+    .cp-row { grid-template-columns: 1fr 1fr; gap: var(--s2); }
+    .cp-row > strong { grid-column: 1 / -1; }
+    .cp-stepper { justify-content: space-between; }
+    .cp-stepper output { min-width: 0; flex: 1; }
+    .cp-choices { grid-template-columns: 1fr; gap: var(--s4); }
+    .cp-lock { flex-direction: column; align-items: stretch; }
+    .cp-pic { aspect-ratio: 4 / 3.6; }
+    .cp-tower { left: var(--s2); top: var(--s2); width: 176px; }
+    .cp-tower header { padding: 6px var(--s2); font-size: 10px; white-space: nowrap; }
+    .cp-tower li:nth-child(n+3) { display: none; }
+    .cp-clock { right: var(--s2); top: var(--s2); font-size: 16px; }
+    .cp-clock small { display: none; }
+    .cp-third { left: var(--s2); bottom: var(--s2); max-width: calc(100% - 16px); }
+    .cp-third strong { font-size: 16px; }
+    .cp-status { margin-left: 0; flex-basis: 100%; }
+    .campaign .cp-marks button { font-size: 0; }
+    .campaign .cp-marks button[aria-current] { font-size: 10px; }
+    .cp-verdict { grid-template-columns: 1fr; }
+    .cp-class th, .cp-class td { padding: 9px 6px; }
+    .cp-class tbody th, .cp-class td b { font-size: 13px; }
+    .cp-class tbody th { overflow-wrap: anywhere; }
+    .cp-class td small { display: none; font-size: 11px; }
+    .cp-class td.is-no small, .cp-class tbody th small { display: block; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cp-head { transition: none; }
+}
