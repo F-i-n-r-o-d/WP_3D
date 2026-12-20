@@ -55,8 +55,8 @@ class RunPageBroadcastTest extends TestCase
     /** Two runs on the same track; with these seeds only the second one reaches the finish. */
     private function pairWithRecord(): array
     {
-        $first = $this->makeRun(seed: 3);
-        $second = $this->makeRun(seed: 11);
+        $first = $this->makeRun(seed: 4);
+        $second = $this->makeRun(seed: 3);
         app(TrainingService::class)->train($first, 4);
         app(TrainingService::class)->train($second, 4);
 

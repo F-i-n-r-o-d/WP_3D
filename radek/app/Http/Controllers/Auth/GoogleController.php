@@ -65,7 +65,7 @@ class GoogleController extends Controller
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('home'));
+        return redirect()->intended(route('campaign.page'));
     }
 
     private function failed(string $message): RedirectResponse

@@ -456,3 +456,7 @@ Checked the same scripted lap at 1440 and 390 px and verified placement on all t
 ## 2026-12-16 — Project finished
 
 Tomáš called the project done. The campaign, the real circuits with Suzuka, the 3D trackside and the study page are in one branch for the teacher's review. Checks at the end: 430 PHP tests and 35 browser-module tests pass. Still unverified: frame rate and layout on a real phone.
+
+## 2026-12-20 — School campaign build
+
+The campaign now learns with grip, slope and a target speed. The three selected cars get a skippable 12-second broadcast opening on each test circuit. Verified a fresh SQLite migration and seed, 486 PHP tests with a 768 MB limit and 159 JavaScript tests. The default PHP memory limit was insufficient for the full suite. Use a fresh database or back up before upgrading. The physics reset removes previous training data, race laps, queued jobs and retired presets.

@@ -93,8 +93,8 @@ class RecordChaseTest extends TestCase
         $training = app(TrainingService::class);
         $this->assertNull($training->record($this->track));
 
-        $first = $this->run_(seed: 3);
-        $second = $this->run_(seed: 11);
+        $first = $this->run_(seed: 1);
+        $second = $this->run_(seed: 3);
         $training->train($first, 4);
         $training->train($second, 4);
 
@@ -106,7 +106,7 @@ class RecordChaseTest extends TestCase
         $this->assertSame($fastest, $record['steps']);
         $this->assertSame('Tomáš', $record['holder']);
         $this->assertSame($second->id, $record['run']);
-        $this->assertSame(3, $record['generation']);
+        $this->assertSame(4, $record['generation']);
         // The ghost's path ends on the finish cell, the last one of the corridor.
         $this->assertGreaterThanOrEqual(9, end($record['path'])[0]);
 

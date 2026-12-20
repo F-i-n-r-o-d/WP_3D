@@ -99,3 +99,23 @@ test('with no camera in reach the director waits before looking again', () => {
     near.update(car(0), east, BLOCK_GRACE);
     assert.equal(looks, 2);
 });
+
+test('a blocked last post gives way to an overhead shot until it can see again', () => {
+    const only = post(30, 10);
+    let visible = true;
+    const director = createDirector([only], () => visible);
+    assert.equal(director.update(car(0), east, 0).post, only);
+    visible = false;
+    assert.equal(director.update(car(1), east, 1).post, only);
+    assert.deepEqual(director.update(car(2), east, 2), { post: null, cut: true });
+    visible = true;
+    assert.deepEqual(director.update(car(3), east, 3), { post: only, cut: true });
+});
+
+test('street circuits fit posts in narrow verges and cut immediately behind buildings', () => {
+    const posts = planPosts(straight, { isDrivable: road, canFilm: (_, y) => Math.abs(y) < 6, ground, urban: true });
+    assert.ok(posts.length > 10);
+    const director = createDirector(posts, (p, car) => car.x < 1, { urban: true });
+    assert.ok(director.update(car(0), east, 0).post);
+    assert.deepEqual(director.update(car(1), east, 0.1), { post: null, cut: true });
+});

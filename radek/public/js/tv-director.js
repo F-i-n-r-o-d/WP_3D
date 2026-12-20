@@ -27,13 +27,15 @@ export const LEAVE_RANGE = 55;
  * whether a post at (px, py) is allowed and sees the road at (x, y); `ground(px, py, h)` turns a
  * grid point into a world point h meters above the ground.
  */
-export function planPosts(path, { isDrivable, canFilm, ground }) {
+export function planPosts(path, { isDrivable, canFilm, ground, urban = false }) {
     const posts = [];
     if (!path || path.length < 2) return posts;
-    let travelled = POST_SPACING / 2; // the first camera a little after the start
+    const spacing = urban ? 10 : POST_SPACING;
+    const setback = urban ? 1 : POST_SETBACK;
+    let travelled = spacing / 2; // the first camera a little after the start
     for (let k = 1; k < path.length; k++) {
         travelled += Math.hypot(path[k][0] - path[k - 1][0], path[k][1] - path[k - 1][1]);
-        if (travelled < POST_SPACING) continue;
+        if (travelled < spacing) continue;
         const [x, y, angle] = path[k];
         // Turn of the road around here: positive turns towards +side 1.
         const ahead = path[Math.min(path.length - 1, k + 12)][2];
@@ -44,7 +46,7 @@ export function planPosts(path, { isDrivable, canFilm, ground }) {
             const nx = -Math.sin(angle) * side, ny = Math.cos(angle) * side;
             let d = 1;
             while (d < 14 && isDrivable(x + nx * d, y + ny * d)) d++;
-            const px = x + nx * (d + POST_SETBACK), py = y + ny * (d + POST_SETBACK);
+            const px = x + nx * (d + setback), py = y + ny * (d + setback);
             if (canFilm(px, py, x, y)) {
                 posts.push(ground(px, py, POST_HEIGHT));
                 travelled = 0;
@@ -63,7 +65,7 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
  * world vector {x, z} and the time in seconds; it returns the post to film from (or null), and
  * whether that is a fresh cut, so the camera can jump instead of easing.
  */
-export function createDirector(posts, sees) {
+export function createDirector(posts, sees, { urban = false } = {}) {
     let post = null;
     let since = 0;        // when the current shot started
     let blockedSince = null;
@@ -103,10 +105,10 @@ export function createDirector(posts, sees) {
 
         const d = distance(post, car);
         const held = now - since >= MIN_HOLD;
-        const lost = (blockedSince !== null && now - blockedSince >= BLOCK_GRACE) || d > MAX_RANGE;
+        const lost = (blockedSince !== null && (urban || now - blockedSince >= BLOCK_GRACE)) || d > MAX_RANGE;
         const leaving = held && d > LEAVE_RANGE && ahead(post, car, forward) < 0;
 
-        if ((lost || leaving) && now >= retryAt) {
+        if ((lost || leaving) && (!visible || now >= retryAt)) {
             const next = choose(car, forward, post);
             if (next) {
                 post = next;
@@ -114,9 +116,11 @@ export function createDirector(posts, sees) {
                 blockedSince = null;
                 return { post, cut: true };
             }
-            // No other camera can take the car: stay on this one rather than lose the picture,
-            // and look again a little later.
             retryAt = now + BLOCK_GRACE;
+            if (!visible) {
+                post = null;
+                return { post, cut: true };
+            }
         }
         return { post, cut: false };
     }
@@ -128,4 +132,52 @@ export function createDirector(posts, sees) {
     }
 
     return { update, reset };
+}
+
+/**
+ * Which car the broadcast follows. A car that stopped (crashed or finished) is kept for a
+ * couple of seconds so the moment is seen, then the picture moves on to the car furthest
+ * along the road. A car still racing is kept until the next camera cut, and then the
+ * broadcast cycles to the next racing car, like a real director.
+ *
+ * `cars[i].progress` is 0 to 1 along the car's own path; a car that ran its whole path is
+ * further along than one that stopped halfway, even if the stopped one ran a shorter road.
+ * `cut` says the camera just cut; `heldSeconds` how long the current car has been followed.
+ */
+export function pickFocus({ cars, frame, focus, heldSeconds, cut, stoppedSeconds }) {
+    if (!cars.length) return focus;
+    if (!cars[focus]) return 0;
+    const racing = (i) => frame < cars[i].path.length - 1;
+    const racingCars = cars.map((_, i) => i).filter(racing);
+
+    // The followed car just stopped: show the crash or finish for a moment, even if it was the last car out.
+    if (!racing(focus) && stoppedSeconds < 2.5) return focus;
+
+    if (racingCars.length === 0) {
+        // Nobody is driving: the winner (the finished car with the fewest path points, the
+        // first over the line), else the last focused car.
+        const finished = cars
+            .map((car, i) => ({ car, i }))
+            .filter(({ car }) => car.finished || car.outcome === 'finished');
+        const winner = finished.sort((a, b) => a.car.path.length - b.car.path.length)[0];
+        return winner ? winner.i : focus;
+    }
+
+    if (!racing(focus)) {
+        // The followed car stopped a while ago: move on to the racing car furthest along the road.
+        return racingCars.reduce((a, b) => (distanceAlong(b, cars, frame) > distanceAlong(a, cars, frame) ? b : a));
+    }
+
+    // Still racing: hold unless the camera just cut and the shot is long enough.
+    if (!cut || heldSeconds < MIN_HOLD) return focus;
+    for (let step = 1; step <= cars.length; step++) {
+        const i = (focus + step) % cars.length;
+        if (racing(i)) return i;
+    }
+    return focus; // focus was the only racing car
+}
+
+/** How far along the road a racing car is, in path points. */
+function distanceAlong(i, cars, frame) {
+    return cars[i].progress * Math.min(1, frame / (cars[i].path.length - 1));
 }

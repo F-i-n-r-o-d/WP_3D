@@ -70,7 +70,7 @@
 
             <section class="lab-step" aria-labelledby="lab-brain">
                 <h2 id="lab-brain"><span class="lab-num">2</span>Mozek</h2>
-                <p class="lab-what">Model: neuronová síť každého auta. Z pěti senzorů a rychlosti počítá zatáčení a plyn.</p>
+                <p class="lab-what">Model: neuronová síť každého auta. Z pěti senzorů, rychlosti, přilnavosti povrchu a sklonu cesty počítá zatáčení a plyn.</p>
 
                 <label for="hidden_size">Neuronů ve skryté vrstvě (4–10)</label>
                 <input id="hidden_size" name="hidden_size" type="number" min="4" max="10" required

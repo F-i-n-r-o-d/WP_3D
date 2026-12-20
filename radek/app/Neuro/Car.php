@@ -25,15 +25,15 @@ final class Car
     ) {}
 
     /**
-     * Cast 5 distance rays relative to the car heading, plus normalized speed.
+     * Cast 5 distance rays relative to the car heading, normalized speed, grip and slope.
      *
      * @return list<float>
      */
     public function sensors(TrackGrid $grid): array
     {
         $readings = [];
-        $surface = $grid->cellAt((int) floor($this->x), (int) floor($this->y));
-        $level = $this->roadLevel($surface);
+        $cell = $grid->cellAt((int) floor($this->x), (int) floor($this->y));
+        $level = $this->roadLevel($cell);
         $range = (int) $this->config['sensor_range'];
 
         foreach ($this->config['sensor_angles_deg'] as $angleDeg) {
@@ -54,6 +54,12 @@ final class Car
         }
 
         $readings[] = $this->speed / $this->config['max_speed'];
+
+        $surface = $this->config['surfaces'][$level === null && $cell !== 'X' ? $cell : '#'] ?? $this->config['surfaces']['#'];
+        $readings[] = (float) $surface['grip'];
+
+        $slope = $grid->slope($this->x, $this->y, $this->angle, (float) $this->config['cell_meters']);
+        $readings[] = max(-1.0, min(1.0, $slope / 0.15));
 
         return $readings;
     }
@@ -81,10 +87,9 @@ final class Car
 
         $this->angle += $steer * $this->config['max_turn'] * $surface['grip'];
 
-        // Clamp speed between 0 and the surface-adjusted maximum speed.
-        $maxSpeed = $this->config['max_speed'] * $surface['speed'];
-        $nextSpeed = $this->speed + $throttle * $this->config['acceleration'];
-        $this->speed = max(0.0, min($maxSpeed, $nextSpeed));
+        $slope = $grid->slope($this->x, $this->y, $this->angle, (float) $this->config['cell_meters']);
+        $cap = $this->config['max_speed'] * $surface['speed'] * max(0.6, min(1.15, 1 - $this->config['hill_cap'] * $slope));
+        $this->speed = max(0.0, min($cap, $this->speed + $throttle * $this->config['acceleration'] - $this->config['hill_pull'] * $slope));
 
         $this->x += cos($this->angle) * $this->speed;
         $this->y += sin($this->angle) * $this->speed;

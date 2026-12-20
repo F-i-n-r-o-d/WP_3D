@@ -25,6 +25,7 @@ class RaceController extends Controller
                 'lapsUrl' => route('runs.laps.store', [$run, 'track' => $track->id]),
                 'physics' => Arr::only($track->simConfig(), [
                     'acceleration', 'max_speed', 'max_turn', 'surfaces', 'max_steps', 'path_every', 'steps_per_second',
+                    'cell_meters', 'hill_cap', 'hill_pull',
                 ]),
             ],
         ]);

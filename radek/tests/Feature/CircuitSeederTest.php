@@ -6,7 +6,6 @@ use App\Models\Track;
 use App\Models\User;
 use App\Services\Scoreboard;
 use Database\Seeders\CircuitSeeder;
-use Database\Seeders\PresetTrackSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -29,12 +28,13 @@ class CircuitSeederTest extends TestCase
         $this->seed(CircuitSeeder::class);
         $this->seed(CircuitSeeder::class);
 
+        $circuits = $this->circuits();
         $tracks = Track::whereNotNull('circuit')->get();
 
-        $this->assertCount(6, $tracks);
-        $this->assertEqualsCanonicalizing(array_keys($this->circuits()), $tracks->pluck('circuit')->all());
+        $this->assertCount(count($circuits), $tracks);
+        $this->assertEqualsCanonicalizing(array_keys($circuits), $tracks->pluck('circuit')->all());
 
-        foreach ($this->circuits() as $key => $circuit) {
+        foreach ($circuits as $key => $circuit) {
             $track = $tracks->firstWhere('circuit', $key);
 
             $this->assertNotNull($track, "Circuit '$key' is missing.");
@@ -42,7 +42,16 @@ class CircuitSeederTest extends TestCase
             $this->assertTrue($track->is_public);
             $this->assertSame($circuit['max_steps'], $track->max_steps, "Circuit '$key' has the wrong step limit.");
             $this->assertSame($key === CircuitSeeder::EXAM, $track->is_exam, "Circuit '$key' has the wrong exam flag.");
+            $this->assertSame($circuit['difficulty'] ?? null, $track->difficulty, "Circuit '$key' has the wrong difficulty.");
         }
+
+        $redBull = $tracks->firstWhere('circuit', 'red-bull-ring');
+        $this->assertSame('easy', $redBull->difficulty);
+        $this->assertIsArray($redBull->heights);
+        $this->assertArrayHasKey('every', $redBull->heights);
+        $this->assertArrayHasKey('w', $redBull->heights);
+        $this->assertArrayHasKey('h', $redBull->heights);
+        $this->assertArrayHasKey('dm', $redBull->heights);
     }
 
     public function test_suzuka_opens_with_two_road_levels_and_no_training_or_record(): void
@@ -76,13 +85,12 @@ class CircuitSeederTest extends TestCase
 
     public function test_circuits_do_not_count_towards_the_scoreboard(): void
     {
-        $this->seed(PresetTrackSeeder::class);
         $this->seed(CircuitSeeder::class);
 
         $scored = Scoreboard::tracks();
 
         $this->assertNotEmpty($scored);
-        $this->assertTrue($scored->every(fn (Track $track) => ! $track->isCircuit()));
+        $this->assertTrue($scored->every(fn (Track $track) => $track->difficulty !== null));
         $this->assertEqualsCanonicalizing(
             Track::whereNotNull('difficulty')->pluck('id')->all(),
             $scored->pluck('id')->all(),
@@ -141,9 +149,9 @@ class CircuitSeederTest extends TestCase
 
     public function test_only_circuits_have_circuit_info(): void
     {
-        $this->seed([PresetTrackSeeder::class, CircuitSeeder::class]);
+        $this->seed(CircuitSeeder::class);
 
         $this->assertSame(20800, Track::where('circuit', 'nordschleife')->firstOrFail()->circuitInfo()['length_m']);
-        $this->assertNull(Track::whereNull('circuit')->firstOrFail()->circuitInfo());
+        $this->assertNull((new Track)->circuitInfo());
     }
 }

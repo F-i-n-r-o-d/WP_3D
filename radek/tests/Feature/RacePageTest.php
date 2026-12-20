@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\TrainingRun;
 use App\Models\User;
+use App\Neuro\NeuralNetwork;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -46,9 +47,9 @@ class RacePageTest extends TestCase
 
     public function test_race_can_use_a_legacy_generation_without_per_car_fitness(): void
     {
-        $stalled = array_fill(0, 38, 0.0);
+        $stalled = array_fill(0, $this->genomeLength(), 0.0);
         $fast = $stalled;
-        $fast[37] = 10.0;
+        $fast[$this->genomeLength() - 1] = 10.0; // the throttle bias
         $generation = $this->run->generations()->create([
             'number' => 1, 'genomes' => [$stalled, $fast], 'fitness' => null,
             'best_fitness' => 2000, 'avg_fitness' => 1000, 'finished_count' => 1, 'best_time' => 29,
@@ -62,8 +63,8 @@ class RacePageTest extends TestCase
     public function test_race_replays_the_best_saved_car_and_does_not_save_a_result(): void
     {
         // A straight-line driver with full throttle from the output bias.
-        $genome = array_fill(0, 38, 0.0);
-        $genome[37] = 10.0;
+        $genome = array_fill(0, $this->genomeLength(), 0.0);
+        $genome[$this->genomeLength() - 1] = 10.0; // the throttle bias
         foreach ([1 => 2000, 2 => 1800, 3 => 2000] as $number => $fitness) {
             $this->run->generations()->create([
                 'number' => $number, 'genomes' => [$genome], 'fitness' => [$fitness],
@@ -82,5 +83,11 @@ class RacePageTest extends TestCase
         $this->assertNotEmpty($opponent['path']);
         $this->assertDatabaseCount('generations', 3);
         $this->assertDatabaseCount('training_runs', 1);
+    }
+
+    /** Genome length for the run's 4 hidden neurons; its last value is the throttle bias. */
+    private function genomeLength(): int
+    {
+        return NeuralNetwork::genomeLength(config('neuro.inputs'), 4, config('neuro.outputs'));
     }
 }

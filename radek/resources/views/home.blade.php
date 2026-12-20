@@ -7,36 +7,25 @@
     <section class="stage">
         <div class="stage-in">
             <div class="stage-text">
-                <h1>Porazí tisíc neuronových aut rekord trati?</h1>
+                <h1>Natrénuj auta na trať, kterou nikdy neviděla</h1>
                 <p class="lead">
-                    Každé auto řídí malá neuronová síť. Vidí pět paprsků ke kraji trati a rozhoduje,
-                    kam zatočit a kolik přidat plyn. Nejlepší auta generace mají potomky, a tak se auta
-                    generaci po generaci blíží k rekordu.
+                    Každé auto řídí malá neuronová síť. V kampani rozdělíš rozpočet generací mezi skutečné
+                    okruhy, vybereš, jak se auta učí, a necháš je trénovat. Pak tři nejlepší vyjedou na
+                    tratě, které nikdy neviděla. Teprve tam se ukáže, jestli se naučila řídit, nebo jen trať.
                 </p>
-                @auth
-                    @if ($lastRun)
-                        @php($last = $lastRun->latestGeneration)
-                        <dl class="clock stage-run">
-                            <div><dt>Celkové skóre</dt><dd>{{ $last?->score !== null ? number_format($last->score, 1, ',', ' ') : '–' }}</dd></div>
-                            <div><dt>Epochy</dt><dd>{{ $last?->number ?? 0 }} / {{ $lastRun->epochs }}</dd></div>
-                            <div><dt>Auta stojí na trati</dt><dd>{{ $lastRun->track->name }}</dd></div>
-                        </dl>
-                        <p class="home-actions">
-                            <a class="button" href="{{ route('runs.show', $lastRun) }}">Pokračovat v tréninku</a>
-                            <a href="{{ route('tracks.index') }}">Vybrat jinou trať</a>
-                        </p>
+                <p class="home-actions">
+                    @auth
+                        <a class="button" href="{{ route('campaign.page') }}">Hrát kampaň</a>
+                        @if ($lastRun)
+                            <a href="{{ route('runs.show', $lastRun) }}">Pokračovat v tréninku na trati {{ $lastRun->track->name }}</a>
+                        @else
+                            <a href="{{ route('tracks.index') }}">Volný trénink na jedné trati</a>
+                        @endif
                     @else
-                        <p class="home-actions">
-                            <a class="button" href="{{ route('tracks.index') }}">Vybrat trať</a>
-                            <a href="{{ route('tracks.create') }}">Nakreslit vlastní</a>
-                        </p>
-                    @endif
-                @else
-                    <p class="home-actions">
-                        <a class="button" href="{{ route('register') }}">Vytvořit účet</a>
+                        <a class="button" href="{{ route('register') }}">Hrát kampaň</a>
                         <a href="{{ route('login') }}">Už mám účet</a>
-                    </p>
-                @endauth
+                    @endauth
+                </p>
             </div>
 
             <figure class="stage-demo">
@@ -62,22 +51,21 @@
         <ol>
             <li>
                 <span class="lab-num">1</span>
-                <h3>Vyber trať</h3>
-                <p>Čtyři připravené, nebo vlastní: stačí nakreslit jednu čáru a silnice, start i cíl se doplní.</p>
-                <a href="{{ route('tracks.index') }}">Tratě</a>
+                <h3>Naplánuj</h3>
+                <p>Vyber až tři okruhy, rozděl mezi ně generace a auta a zvol metodu učení. Po zamčení plánu už nic nezměníš.</p>
             </li>
             <li>
                 <span class="lab-num">2</span>
-                <h3>Sestav auta</h3>
-                <p>Kolik jich pojede, jak velký mají mozek, jak se učí a za co dostanou body. Všechno má výchozí hodnoty.</p>
-                @auth <a href="{{ route('runs.index') }}">Moje tréninky</a> @endauth
+                <h3>Nech je trénovat</h3>
+                <p>Generace se jedou v pozadí. Mezitím se díváš na záznamy ze začátku, půlky a konce tréninku.</p>
             </li>
             <li>
                 <span class="lab-num">3</span>
-                <h3>Trénuj a sbírej skóre</h3>
-                <p>Máš rozpočet epoch a utrácíš ho na tratích podle sebe. Skóre je průměr ze všech připravených tratí, takže naučit se jednu nazpaměť nestačí.</p>
+                <h3>Test na neznámých tratích</h3>
+                <p>Tři nejlepší auta vyjedou na okruhy, které nikdy neviděla. Závěrečnou jízdu si přehraješ, jak chceš.</p>
             </li>
         </ol>
+        <p class="home-actions"><a class="button" href="{{ route(auth()->check() ? 'campaign.page' : 'register') }}">Začít kampaň</a></p>
     </section>
 
     @if ($presets->isNotEmpty())

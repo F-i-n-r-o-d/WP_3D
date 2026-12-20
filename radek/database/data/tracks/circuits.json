@@ -8,7 +8,10 @@
         "length_m": 3335,
         "max_steps": 1668,
         "source": "bacinger/f1-circuits (MIT)",
-        "landmarks": []
+        "landmarks": [],
+        "heights": "monaco.heights.json",
+        "difficulty": "hard",
+        "starter": "pretrained-hard.json"
     },
     "silverstone": {
         "name": "Silverstone",
@@ -19,7 +22,8 @@
         "length_m": 6047,
         "max_steps": 3024,
         "source": "bacinger/f1-circuits (MIT)",
-        "landmarks": []
+        "landmarks": [],
+        "heights": "silverstone.heights.json"
     },
     "spa": {
         "name": "Spa-Francorchamps",
@@ -30,7 +34,8 @@
         "length_m": 7072,
         "max_steps": 3536,
         "source": "bacinger/f1-circuits (MIT)",
-        "landmarks": []
+        "landmarks": [],
+        "heights": "spa.heights.json"
     },
     "monza-gp": {
         "name": "Monza GP",
@@ -41,7 +46,10 @@
         "length_m": 5907,
         "max_steps": 2954,
         "source": "bacinger/f1-circuits (MIT)",
-        "landmarks": []
+        "landmarks": [],
+        "heights": "monza-gp.heights.json",
+        "difficulty": "medium",
+        "starter": "pretrained-monza.json"
     },
     "suzuka": {
         "name": "Suzuka",
@@ -57,7 +65,8 @@
             "x": 166.48438200377655,
             "y": 105.02242453993728,
             "angle": 0.36276087391806366
-        }
+        },
+        "heights": "suzuka.heights.json"
     },
     "nordschleife": {
         "name": "Nordschleife",
@@ -279,6 +288,71 @@
                 "x": 900,
                 "y": 635
             }
-        ]
+        ],
+        "heights": "nordschleife.heights.json"
+    },
+    "baku": {
+        "name": "Baku",
+        "file": "baku.txt",
+        "start_x": 388,
+        "start_y": 83,
+        "start_angle": -0.398,
+        "length_m": 6110,
+        "max_steps": 3055,
+        "source": "bacinger/f1-circuits (MIT)",
+        "landmarks": [],
+        "heights": "baku.heights.json"
+    },
+    "red-bull-ring": {
+        "name": "Red Bull Ring",
+        "file": "red-bull-ring.txt",
+        "start_x": 173,
+        "start_y": 149,
+        "start_angle": 2.88,
+        "length_m": 4352,
+        "max_steps": 2177,
+        "source": "bacinger/f1-circuits (MIT)",
+        "landmarks": [],
+        "heights": "red-bull-ring.heights.json",
+        "difficulty": "easy",
+        "starter": "pretrained.json"
+    },
+    "zandvoort": {
+        "name": "Zandvoort",
+        "file": "zandvoort.txt",
+        "start_x": 32,
+        "start_y": 81,
+        "start_angle": -1.176,
+        "length_m": 4310,
+        "max_steps": 2156,
+        "source": "bacinger/f1-circuits (MIT)",
+        "landmarks": [],
+        "heights": "zandvoort.heights.json",
+        "difficulty": "medium",
+        "starter": "pretrained-medium.json"
+    },
+    "imola": {
+        "name": "Imola",
+        "file": "imola.txt",
+        "start_x": 239,
+        "start_y": 30,
+        "start_angle": 3.089,
+        "length_m": 5227,
+        "max_steps": 2614,
+        "source": "bacinger/f1-circuits (MIT)",
+        "landmarks": [],
+        "heights": "imola.heights.json"
+    },
+    "bahrain": {
+        "name": "Bahrajn",
+        "file": "bahrain.txt",
+        "start_x": 13,
+        "start_y": 119,
+        "start_angle": -1.526,
+        "length_m": 5714,
+        "max_steps": 2858,
+        "source": "bacinger/f1-circuits (MIT)",
+        "landmarks": [],
+        "heights": "bahrain.heights.json"
     }
 }

@@ -7,6 +7,8 @@
 // Coordinates are cells (1 cell = 2 m in 3D), heights are meters. The height field covers the
 // track grid plus MARGIN cells on every side, one value per cell corner.
 
+import { heightAt } from './race-physics.js';
+
 const isRoad = (c) => c !== undefined && c !== '.' && c !== 'w';
 export const MARGIN = 140;
 const BANK_DROP = 0.15;  // m: the ground at the water's edge lies this far under the road's level
@@ -16,12 +18,32 @@ const WATER_DROP = 0.5;  // m: the water surface lies this far under the road's 
  * Each landscape: how much the road climbs, how high the hills beside it and the mountains far
  * away rise, and the colours of the ground. Colours are 0xRRGGBB, the same in every view.
  */
+// Shaded floor of a dense wood, for steep slopes below the tree line.
+const FOREST = 0x2f4a26;
+// Trees are instanced, but a big real circuit (the Nordschleife) would still grow 30 000+.
+const MAX_TREES = 20000;
+
+/** Keeps at most `max` items of a list, picked evenly so no area goes bare. */
+function thinTo(list, max) {
+    if (list.length <= max) return;
+    const picked = [];
+    for (let k = 0; k < max; k++) picked.push(list[Math.floor(k * list.length / max)]);
+    list.length = 0;
+    for (const item of picked) list.push(item);
+}
+
 export const THEMES = {
     alpine: {
         road: 6, hill: 16, hillFrom: 4, hillTo: 26, mountain: 150, snowLine: 95, treeLine: 90,
         sky: 0x8fb4d1, horizon: 0xcfdde6, sun: 0xfff1d8, sunPower: 2.6,
         ground: [0x4e7a35, 0x5f8c3e, 0x456d30], rock: 0x7a7b74, snow: 0xf3f6f8,
         trees: { kind: 'pine', density: 0.55 }, rocks: 0.04,
+    },
+    caspian: {
+        road: 5, hill: 4, hillFrom: 8, hillTo: 35, mountain: 26, snowLine: Infinity, treeLine: Infinity,
+        sky: 0x7abde1, horizon: 0xf3e6cf, sun: 0xffe6c6, sunPower: 2.85,
+        ground: [0x938967, 0x949e65, 0x779050], rock: 0xb6a98a, snow: 0xffffff,
+        trees: { kind: 'cypress', density: 0.18 }, rocks: 0,
     },
     canyon: {
         road: 5, hill: 34, hillFrom: 9, hillTo: 18, mountain: 90, snowLine: Infinity, treeLine: Infinity,
@@ -101,13 +123,26 @@ const smoothstep = (from, to, x) => {
     return t * t * (3 - 2 * t);
 };
 
+// A stylised waterfront parallel to Baku Boulevard. Positive distances are
+// offshore. Two short piers keep the outlying mapped structures on dry land.
+export function bayDistance(x, y) {
+    const quay = Math.max(130, 305 - .42*x, 414 - .96*x);
+    const pier = Math.min(Math.abs(x - 307) - 5, Math.max(Math.abs(x - 369) - 16, y - 264));
+    return Math.min(y - quay, Math.max(pier, y - 296));
+}
+
 /**
  * Builds the height field. Returns { cols, rows, heights, distance, at(x, y), slope(x, y),
- * trees, theme } where heights[j * cols + i] is the height of the cell corner
+ * trees, houses, villages, bushes, theme } where heights[j * cols + i] is the height of the cell corner
  * (i - MARGIN, j - MARGIN) in track cells.
  */
-export function buildTerrain(track, themeName = 'alpine') {
-    const theme = THEMES[themeName] ?? THEMES.alpine;
+export function buildTerrain(track, themeName = 'alpine', blocked = null, { villages: wantVillages = true } = {}) {
+    const bay = track.circuit === 'baku';
+    const theme = bay ? THEMES.caspian : THEMES[themeName] ?? THEMES.alpine;
+    if (bay) {
+        const footprint = blocked;
+        blocked = (x, y) => bayDistance(x, y) > -4 || footprint?.(x, y);
+    }
     const seed = hashOf(track.cells);
     const cols = track.width + 2 * MARGIN + 1, rows = track.height + 2 * MARGIN + 1;
 
@@ -131,8 +166,20 @@ export function buildTerrain(track, themeName = 'alpine') {
     for (let i = 0; i < shore.length; i++) shore[i] = water[i] ? Infinity : 0;
     spread(shore, W, H);
 
-    /** The road's own height: long, gentle waves, so it climbs and dips like a real circuit. */
-    const roadLevel = (x, y) => theme.road * (0.65 * noise(seed, x / 70, y / 70) + 0.35 * noise(seed + 1, x / 33, y / 33));
+    // Real circuits carry a coarse height grid (decimetres). Physics uses 5 m/cell, 3D uses 2 m/cell,
+    // so scale real metres by 2/5 to keep the same visible grade. The lowest point sits at 0.
+    const realHeights = track.heights?.dm != null && track.heights.w >= 2 && track.heights.h >= 2 && track.heights.every != null;
+    let minDm = 0;
+    if (realHeights) {
+        minDm = Infinity;
+        for (let k = 0; k < track.heights.dm.length; k++) { const v = track.heights.dm[k]; if (v < minDm) minDm = v; }
+        if (!Number.isFinite(minDm)) minDm = 0;
+    }
+
+    /** The road's own height: real elevation when available, else long gentle noise waves. */
+    const roadLevel = realHeights
+        ? (x, y) => (heightAt(track.heights, x, y) - minDm / 10) * 0.4
+        : (x, y) => theme.road * (0.65 * noise(seed, x / 70, y / 70) + 0.35 * noise(seed + 1, x / 33, y / 33));
 
     // Corner heights. A corner takes the smallest distance of the four cells around it, so the
     // ground stays level right up to the road edge.
@@ -155,11 +202,14 @@ export function buildTerrain(track, themeName = 'alpine') {
             const hill = theme.hill * smoothstep(theme.hillFrom, theme.hillTo, d) * side;
             // Mountains in the distance, with sharper ridges.
             const ridge = 1 - Math.abs(noise(seed + 3, x / 45, y / 45));
-            const mountain = theme.mountain * smoothstep(75, 165, d) * (0.35 + 0.65 * ridge * ridge);
+            // Real circuits already carry their own relief, so the invented far range stays a
+            // low rolling ridge there instead of a wall.
+            const mountain = theme.mountain * (realHeights ? 0.45 : 1) * smoothstep(75, 165, d) * (0.35 + 0.65 * ridge * ridge);
             const bumps = 1.2 * noise(seed + 4, x / 7, y / 7) * smoothstep(2, 7, d);
             let h = roadLevel(x, y) + hill + mountain + bumps;
             // The bed of a river or lake: just under the bank at the shore, deeper towards the middle.
             if (wet && !road) h = roadLevel(x, y) - BANK_DROP - 0.55 * Math.min(deep, 3);
+            if (bay && d > 0) h += (-1 - h) * smoothstep(-8, 0, bayDistance(x, y));
             heights[j * cols + i] = h;
             distance[j * cols + i] = d;
         }
@@ -189,21 +239,169 @@ export function buildTerrain(track, themeName = 'alpine') {
         for (let i = 2; i < cols - 2; i += 3) {
             const x = i - MARGIN + (lattice(seed + 5, i, j) - 0.5) * 2.6;
             const y = j - MARGIN + (lattice(seed + 6, i, j) - 0.5) * 2.6;
+            if (blocked && blocked(x, y)) continue;
             const d = distance[Math.round(y + MARGIN) * cols + Math.round(x + MARGIN)];
             if (d < 14 || slope(Math.round(x + MARGIN), Math.round(y + MARGIN)) > 0.9) continue;
             const clump = noise(seed + 7, x / 16, y / 16);
-            const chance = theme.trees.density * (clump > 0 ? 1 : 0.15) * (1 - smoothstep(60, 130, d));
+            // On real circuits the far hills stay wooded (Ardennes, Eifel) instead of going bare.
+            const fade = realHeights ? 1 - 0.6 * smoothstep(60, 130, d) : 1 - smoothstep(60, 130, d);
+            const chance = theme.trees.density * (clump > 0 ? 1 : 0.15) * fade;
             const roll = lattice(seed + 8, i, j);
             const height = at(x, y);
-            if (roll < chance && height < theme.treeLine) trees.push({ x, y, h: height, size: 0.75 + lattice(seed + 9, i, j) * 0.6, turn: roll * 40 });
+            const relief = realHeights ? height - roadLevel(x, y) : height;
+            if (roll < chance && relief < theme.treeLine) trees.push({ x, y, h: height, size: 0.75 + lattice(seed + 9, i, j) * 0.6, turn: roll * 40 });
             else if (roll > 1 - theme.rocks) rocks.push({ x, y, h: height, size: 0.6 + lattice(seed + 10, i, j) * 1.8, turn: roll * 40 });
         }
+    }
+
+    // Villages: little clusters of houses and barns on flat ground well away from the road and
+    // water, so the countryside looks lived-in. Centres are picked in a pseudo-random but fixed
+    // order (sorted by a lattice roll), at least 120 cells apart, at most 12 of them.
+    const houses = [];
+    const villages = [];
+    const distAt = (x, y) => {
+        const i = Math.round(x + MARGIN), j = Math.round(y + MARGIN);
+        return i < 0 || j < 0 || i >= cols || j >= rows ? Infinity : distance[j * cols + i];
+    };
+    const cellAt = (x, y) => {
+        const cx = Math.floor(x), cy = Math.floor(y);
+        return cx < 0 || cy < 0 || cx >= track.width || cy >= track.height ? '.' : track.cells[cy * track.width + cx];
+    };
+    /** Rotated-rectangle helpers, in cell coordinates (building `angle` turns local x towards y). */
+    const cornersOf = (b) => {
+        const cos = Math.cos(b.angle), sin = Math.sin(b.angle);
+        return [[-b.w / 2, -b.d / 2], [b.w / 2, -b.d / 2], [b.w / 2, b.d / 2], [-b.w / 2, b.d / 2]]
+            .map(([lx, ly]) => [b.x + lx * cos - ly * sin, b.y + lx * sin + ly * cos]);
+    };
+    const insideRect = (px, py, b, pad) => {
+        const dx = px - b.x, dy = py - b.y;
+        const cos = Math.cos(b.angle), sin = Math.sin(b.angle);
+        return Math.abs(dx * cos + dy * sin) <= b.w / 2 + pad && Math.abs(-dx * sin + dy * cos) <= b.d / 2 + pad;
+    };
+    const overlapsRect = (a, b) => {
+        const ca = cornersOf(a), cb = cornersOf(b);
+        const axes = [];
+        for (const r of [a, b]) {
+            axes.push([Math.cos(r.angle), Math.sin(r.angle)], [-Math.sin(r.angle), Math.cos(r.angle)]);
+        }
+        return axes.every(([ax, ay]) => {
+            const pa = ca.map(([x, y]) => x * ax + y * ay), pb = cb.map(([x, y]) => x * ax + y * ay);
+            return Math.max(...pa) >= Math.min(...pb) && Math.max(...pb) >= Math.min(...pa);
+        });
+    };
+    const flatEnough = (b) => {
+        const hs = cornersOf(b).map(([x, y]) => at(x, y));
+        hs.push(at(b.x, b.y));
+        return Math.max(...hs) - Math.min(...hs) <= 2;
+    };
+    const footprintClear = (b) => [[b.x, b.y], ...cornersOf(b)].every(([x, y]) => cellAt(x, y) === '.');
+
+    const centres = [];
+    for (let j = 24; j < rows - 24; j += 5) {
+        for (let i = 24; i < cols - 24; i += 5) {
+            const x = i - MARGIN, y = j - MARGIN;
+            const dc = distance[j * cols + i];
+            if (dc < 45 || dc > 120) continue;
+            const h = at(x, y);
+            if (slope(i, j) > 0.3 || (realHeights ? h - roadLevel(x, y) : h) >= theme.treeLine || cellAt(x, y) !== '.') continue;
+            centres.push({ x, y, i, j, roll: lattice(seed + 20, i, j) });
+        }
+    }
+    centres.sort((a, b) => a.roll - b.roll);
+
+    for (const centre of centres) {
+        if (!wantVillages || villages.length >= 12) break;
+        if (villages.some((v) => Math.hypot(v.x - centre.x, v.y - centre.y) < 120)) continue;
+        if (blocked && blocked(centre.x, centre.y)) continue;
+        // A small deterministic generator for this village's layout rolls.
+        let state = (seed ^ Math.imul(centre.i + 1, 374761393) ^ Math.imul(centre.j + 1, 668265263)) >>> 0;
+        const rand = () => {
+            state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+            return state / 4294967296;
+        };
+        const count = 4 + Math.floor(rand() * 6);
+        const baseAngle = rand() * Math.PI;
+        const placed = [];
+        for (let k = 0; k < count; k++) {
+            const tries = k === 0 ? 16 : 80;
+            for (let attempt = 0; attempt < tries; attempt++) {
+                const kind = rand() < 0.3 ? 'barn' : 'house';
+                const b = {
+                    x: centre.x, y: centre.y, angle: baseAngle + (rand() - 0.5) * 0.7, kind,
+                    w: kind === 'barn' ? 5.6 + rand() : 3.6 + rand(),
+                    d: kind === 'barn' ? 8.4 + rand() * 1.2 : 4.6 + rand(),
+                };
+                if (k > 0) {
+                    const radius = Math.sqrt(rand()) * 16, heading = rand() * Math.PI * 2;
+                    b.x += radius * Math.cos(heading);
+                    b.y += radius * Math.sin(heading);
+                    const nearest = Math.min(...placed.map((p) => Math.hypot(p.x - b.x, p.y - b.y)));
+                    if (nearest < 6 || nearest > 10.5) continue;
+                }
+                const dc = distAt(b.x, b.y);
+                if (dc < 45 || dc > 120) continue;
+                if (slope(Math.round(b.x + MARGIN), Math.round(b.y + MARGIN)) > 0.35) continue;
+                const bh = at(b.x, b.y);
+                if ((realHeights ? bh - roadLevel(b.x, b.y) : bh) >= theme.treeLine || !flatEnough(b) || !footprintClear(b)) continue;
+                if (blocked && [[b.x, b.y], ...cornersOf(b)].some(([cx, cy]) => blocked(Math.floor(cx), Math.floor(cy)))) continue;
+                if (placed.some((p) => overlapsRect(p, b))) continue;
+                placed.push(b);
+                break;
+            }
+        }
+        if (placed.length < 4) continue;
+        villages.push({ x: centre.x, y: centre.y });
+        houses.push(...placed);
+    }
+
+    // Every building sits within 16 cells of its village centre and is under 6 cells across, so
+    // anything further than 26 cells from every centre cannot touch one; skip the rectangle tests.
+    const nearBuilding = (x, y) => villages.some((v) => Math.hypot(v.x - x, v.y - y) < 26)
+        && houses.some((b) => insideRect(x, y, b, 1));
+
+    // A building replaces whatever grew in its footprint (plus a cell to spare).
+    for (const list of [trees, rocks]) {
+        const kept = list.filter((item) => !nearBuilding(item.x, item.y));
+        list.length = 0;
+        list.push(...kept);
+    }
+    thinTo(trees, MAX_TREES);
+
+    // Bushes: low clumps near where the trees clump, and along the field edges in the theme with
+    // fields. The desert theme (bands) grows none. Capped, thinned evenly if the cap is hit.
+    const bushes = [];
+    const bushDensity = theme.bands ? 0 : theme.fields ? 0.32 : theme.trees.kind === 'snowpine' ? 0.2 : 0.42;
+    if (bushDensity > 0) {
+        const fieldAt = (x, y) => {
+            const fx = Math.floor((x + 1000) / 14 + noise(seed + 11, x / 30, y / 30) * 0.6);
+            const fy = Math.floor((y + 1000) / 11 + noise(seed + 12, x / 30, y / 30) * 0.6);
+            return fx * 4096 + fy;
+        };
+        for (let j = 3; j < rows - 3; j += 3) {
+            for (let i = 3; i < cols - 3; i += 3) {
+                const x = i - MARGIN + (lattice(seed + 30, i, j) - 0.5) * 2.4;
+                const y = j - MARGIN + (lattice(seed + 31, i, j) - 0.5) * 2.4;
+                if (blocked && blocked(x, y)) continue;
+                if (distAt(x, y) < 12 || slope(Math.round(x + MARGIN), Math.round(y + MARGIN)) > 0.9) continue;
+                const height = at(x, y);
+                if ((realHeights ? height - roadLevel(x, y) : height) >= theme.treeLine) continue;
+                if (nearBuilding(x, y)) continue;
+                const nearClump = noise(seed + 7, x / 16, y / 16) > 0.1;
+                const fieldEdge = theme.fields && (fieldAt(x, y) !== fieldAt(x + 3, y) || fieldAt(x, y) !== fieldAt(x, y + 3)
+                    || fieldAt(x, y) !== fieldAt(x - 3, y) || fieldAt(x, y) !== fieldAt(x, y - 3));
+                if (!nearClump && !fieldEdge) continue;
+                const chance = Math.min(0.85, bushDensity * (nearClump ? 1 : 0.55) * (fieldEdge ? 1.3 : 1));
+                const roll = lattice(seed + 32, i, j);
+                if (roll < chance) bushes.push({ x, y, h: height, size: 0.7 + lattice(seed + 33, i, j) * 0.9, turn: roll * 40 });
+            }
+        }
+        thinTo(bushes, 4000);
     }
 
     /** Height of the water surface at a point (in track cells): it follows the road's level, below the bridge. */
     const waterAt = (x, y) => roadLevel(x, y) - WATER_DROP;
 
-    return { cols, rows, heights, distance, at, waterAt, slope, trees, rocks, theme, seed };
+    return { cols, rows, heights, distance, at, waterAt, slope, trees, rocks, houses, villages, bushes, theme, seed, realHeights, roadLevel };
 }
 
 /** Ground colour of a corner, as [r, g, b] from 0 to 1. */
@@ -211,6 +409,15 @@ export function groundColor(terrain, i, j) {
     const { theme, heights, cols, seed } = terrain;
     const h = heights[j * cols + i];
     const x = i - MARGIN, y = j - MARGIN;
+    if (theme === THEMES.caspian) {
+        const offshore = bayDistance(x, y);
+        if (offshore > -2 && offshore <= 0) return [0.74, 0.69, 0.55];
+        if (offshore > 0) {
+            const shoal = 1 - smoothstep(0, 18, offshore);
+            const ripple = noise(seed, x / 7, y / 1.8) * .045;
+            return [.025 + shoal * .07, .19 + shoal * .31 + ripple, .31 + shoal * .26 + ripple];
+        }
+    }
     const hex = (value) => [(value >> 16 & 255) / 255, (value >> 8 & 255) / 255, (value & 255) / 255];
     const mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
 
@@ -235,9 +442,13 @@ export function groundColor(terrain, i, j) {
         base = mix(base, hex(theme.rock), band * smoothstep(4, 14, h));
     }
     const steep = smoothstep(0.35, 0.8, terrain.slope(i, j));
-    base = mix(base, hex(theme.rock), steep);
     // Snow above the snow line. ±Infinity means everywhere or nowhere (smoothstep would give NaN).
-    const above = Number.isFinite(theme.snowLine) ? smoothstep(theme.snowLine, theme.snowLine + 20, h) : Number(theme.snowLine < 0);
+    const snowH = terrain.realHeights ? h - terrain.roadLevel(x, y) : h;
+    // Steep ground on a real circuit is wooded below the tree line, not bare rock. Themes with no
+    // tree line (desert, Tuscan hills) keep their rock.
+    const wooded = terrain.realHeights && Number.isFinite(theme.treeLine) && snowH < theme.treeLine;
+    base = mix(base, hex(wooded ? FOREST : theme.rock), steep);
+    const above = Number.isFinite(theme.snowLine) ? smoothstep(theme.snowLine, theme.snowLine + 20, snowH) : Number(theme.snowLine < 0);
     const snow = above * (1 - steep * 0.85);
     return mix(base, hex(theme.snow), snow);
 }

@@ -1,10 +1,10 @@
 # Status
 
-Updated 2026-12-16. Project finished for the school defense. Branch `t3/clarify-project-architecture`, in review, not merged.
+Updated 2026-12-20. Use a fresh database for the school demo. The December 17 and 19 migrations permanently reset incompatible training data, race laps, queued jobs and old presets. Back up existing installations first.
 
 ## Works
 - Neuroevolution training (Laravel, pure PHP network and genetic algorithm), live run page, 2D/3D replay, human race, lab settings with measured comparisons.
-- Real circuits Monaco, Silverstone, Spa, Monza GP and Suzuka with separate roads at the crossover; the Nordschleife as an exam track, unreachable for training (`Track::trainable`).
+- Eleven real circuits with elevation, hidden slick zones and separate roads at the Suzuka crossing. The Nordschleife is reserved for the exam. Baku has a waterfront, and building footprints come from OpenStreetMap.
 - `/kampan`: the IOAI-style campaign that replaced the season. One locked plan (up to 3 tracks, a split of 60 generations and 300 cars, start, method, learning curve), background training shown as a 2× timeline of up to nine moments, then the 3 best cars tested on tracks they never saw, with a verdict and a replay per track in 2D or 3D. Rules in `docs/campaign-plan.md`.
 - Campaign runs stay out of the ordinary run lists.
 - 3D trackside: sponsor boards, cheering crowd banks, hospitality tents and team trucks along every circuit, mainly for the TV camera; animation is shader-only and stops under reduced motion.

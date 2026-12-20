@@ -2,6 +2,8 @@
 // and the family line of a car. Both are drawn from the server's lineage and ancestry JSON.
 
 const number = (value, digits = 0) => Number(value).toLocaleString('cs-CZ', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+import { inputCount } from './brain-view.js';
+
 const PARENT_COLORS = ['#4CC9F0', '#F4A259'];
 
 function mix(from, to, t) {
@@ -14,7 +16,7 @@ function mix(from, to, t) {
 /** The weights of one genome as a strip of cells: dark = negative, light = positive, grouped by layer. */
 function genesHtml(genome, hidden, lineage = null) {
     // Same order as NeuralNetwork.php: input weights, hidden biases, output weights, output biases.
-    const groups = [6 * hidden, hidden, 2 * hidden, 2];
+    const groups = [inputCount(genome.length, hidden) * hidden, hidden, 2 * hidden, 2];
     const mutated = new Map((lineage?.mutations ?? []).map((m) => [m.gene, m.delta]));
     let k = 0, seen = 0, html = '';
     groups.forEach((count, group) => {
@@ -41,10 +43,10 @@ function genesHtml(genome, hidden, lineage = null) {
 }
 
 /** Under a strip: which weights belong to which layer of the network. */
-function groupsHtml(hidden) {
+function groupsHtml(hidden, inputs) {
     // Genome order: weights into the hidden neurons, their thresholds, weights into the two outputs, their thresholds.
     const groups = [
-        [6 * hidden, 'vah: vstupy → neurony'],
+        [inputs * hidden, 'vah: vstupy → neurony'],
         [hidden, 'prahů neuronů'],
         [2 * hidden, 'vah: neurony → řízení'],
         [2, 'prahy řízení'],
@@ -70,7 +72,7 @@ function keyHtml(child) {
 export function breedingHtml(lineage, born = null) {
     const car = `Auto ${lineage.car + 1}`;
     const hidden = lineage.hidden;
-    const own = `<div class="strips"><span class="strip-label">${car}<small>${lineage.rank}. v G${lineage.generation}</small></span>${genesHtml(lineage.genome, hidden)}<span></span>${groupsHtml(hidden)}</div>${keyHtml(false)}`;
+    const own = `<div class="strips"><span class="strip-label">${car}<small>${lineage.rank}. v G${lineage.generation}</small></span>${genesHtml(lineage.genome, hidden)}<span></span>${groupsHtml(hidden, inputCount(lineage.genome.length, hidden))}</div>${keyHtml(false)}`;
 
     if (lineage.kind === 'elite' && born) {
         const since = born.generation === lineage.generation - 1 ? `z generace ${born.generation}` : `už od generace ${born.generation}`;
@@ -106,7 +108,7 @@ export function breedingHtml(lineage, born = null) {
         + `<div class="strips">${label('Rodič A', a, lineage.generation - 1)}${genesHtml(a.genome, hidden)}`
         + `${label('Rodič B', b, lineage.generation - 1)}${genesHtml(b.genome, hidden)}`
         + `${label('Dítě', lineage, lineage.generation)}${genesHtml(lineage.genome, hidden, lineage)}`
-        + `<span></span>${groupsHtml(hidden)}</div>${keyHtml(true)}`;
+        + `<span></span>${groupsHtml(hidden, inputCount(lineage.genome.length, hidden))}</div>${keyHtml(true)}`;
 }
 
 /**

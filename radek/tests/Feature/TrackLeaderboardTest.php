@@ -13,11 +13,11 @@ class TrackLeaderboardTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_presets_rank_each_driver_by_their_fastest_finish(): void
+    public function test_circuits_rank_each_driver_by_their_fastest_finish(): void
     {
         $this->seed(DatabaseSeeder::class);
-        $easy = Track::where('difficulty', 'easy')->firstOrFail();
-        $medium = Track::where('difficulty', 'medium')->firstOrFail();
+        $easy = Track::where('circuit', 'red-bull-ring')->firstOrFail();
+        $medium = Track::where('circuit', 'zandvoort')->firstOrFail();
         [$first, $second, $third, $unfinished] = User::factory()->count(4)->create()->all();
 
         $this->record($easy, $first, 200, 150);
@@ -44,7 +44,8 @@ class TrackLeaderboardTest extends TestCase
         ]);
 
         // The track page drives the record lap again, so the genome must fit the network.
-        $genome = array_fill(0, NeuralNetwork::genomeLength(6, 4, 2), 0.0);
+        $config = config('neuro');
+        $genome = array_fill(0, NeuralNetwork::genomeLength($config['inputs'], 4, $config['outputs']), 0.0);
 
         foreach ($times as $index => $time) {
             $run->generations()->create([

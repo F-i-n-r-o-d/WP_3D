@@ -5,8 +5,8 @@
 const form = document.querySelector('[data-lab]');
 const INPUTS = Number(form.dataset.inputs);
 const OUTPUTS = Number(form.dataset.outputs);
-const INPUT_NAMES = ['60° vlevo', '30° vlevo', 'vpřed', '30° vpravo', '60° vpravo', 'rychlost'];
-const OUTPUT_NAMES = ['zatáčení', 'plyn'];
+const INPUT_NAMES = ['60° vlevo', '30° vlevo', 'vpřed', '30° vpravo', '60° vpravo', 'rychlost', 'přilnavost', 'sklon'];
+const OUTPUT_NAMES = ['zatáčení', 'tempo'];
 
 // The same four functions as NeuralNetwork::activate() in PHP, here only to draw their curves.
 const ACTIVATIONS = {

@@ -19,10 +19,10 @@
         <div class="container">
             <a href="{{ route('home') }}" class="logo">Neuroauta</a>
             <nav class="site-nav" aria-label="Hlavní">
+                <a href="{{ route('campaign.page') }}" @if (request()->routeIs('campaign.*')) aria-current="page" @endif>Kampaň</a>
                 <a href="{{ route('tracks.index') }}" @if (request()->routeIs('tracks.*')) aria-current="page" @endif>Tratě</a>
                 <a href="{{ route('study') }}" @if (request()->routeIs('study')) aria-current="page" @endif>Jak to funguje</a>
                 @auth
-                    <a href="{{ route('campaign.page') }}" @if (request()->routeIs('campaign.*')) aria-current="page" @endif>Kampaň</a>
                     <a href="{{ route('runs.index') }}" @if (request()->routeIs('runs.*')) aria-current="page" @endif>Moje tréninky</a>
                     @can('administer')
                         <a href="{{ route('admin.users') }}" @if (request()->routeIs('admin.*')) aria-current="page" @endif>Správa</a>

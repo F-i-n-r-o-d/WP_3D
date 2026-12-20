@@ -9,6 +9,7 @@ use App\Models\Generation;
 use App\Models\Track;
 use App\Models\TrainingRun;
 use App\Models\User;
+use App\Neuro\Simulation;
 use App\Services\CampaignService;
 use Illuminate\Contracts\Queue\Factory;
 use Illuminate\Contracts\Queue\Queue as QueueContract;
@@ -146,6 +147,51 @@ class CampaignTest extends TestCase
         Queue::assertPushed(TrainCampaignJob::class, fn (TrainCampaignJob $job) => $job->campaignId === $campaign->id);
     }
 
+    public function test_a_plan_with_style_speed_creates_training_run_with_scoring_speed(): void
+    {
+        $plan = Plan::fromArray(['start' => 'scratch', 'method' => 'genetic', 'curve' => 'decay', 'style' => 'speed', 'phases' => [
+            ['track_id' => $this->pool[0]->id, 'generations' => 1, 'cars' => 280],
+            ['track_id' => $this->pool[1]->id, 'generations' => 58, 'cars' => 10],
+            ['track_id' => $this->pool[2]->id, 'generations' => 1, 'cars' => 10],
+        ]]);
+
+        $campaign = $this->service()->start($this->player, $plan);
+
+        $run = $campaign->run;
+        $this->assertSame('speed', $run->scoring);
+        $this->assertSame('speed', $plan->style());
+    }
+
+    public function test_a_plan_without_style_defaults_to_distance_time(): void
+    {
+        $plan = Plan::fromArray(['start' => 'scratch', 'method' => 'genetic', 'curve' => 'decay', 'phases' => [
+            ['track_id' => $this->pool[0]->id, 'generations' => 1, 'cars' => 280],
+            ['track_id' => $this->pool[1]->id, 'generations' => 58, 'cars' => 10],
+            ['track_id' => $this->pool[2]->id, 'generations' => 1, 'cars' => 10],
+        ]]);
+
+        $this->assertSame('distance_time', $plan->style());
+
+        $campaign = $this->service()->start($this->player, $plan);
+
+        $run = $campaign->run;
+        $this->assertSame('distance_time', $run->scoring);
+    }
+
+    public function test_an_unknown_style_is_rejected(): void
+    {
+        try {
+            Plan::fromArray(['start' => 'scratch', 'method' => 'genetic', 'curve' => 'decay', 'style' => 'invalid', 'phases' => [
+                ['track_id' => $this->pool[0]->id, 'generations' => 1, 'cars' => 280],
+                ['track_id' => $this->pool[1]->id, 'generations' => 58, 'cars' => 10],
+                ['track_id' => $this->pool[2]->id, 'generations' => 1, 'cars' => 10],
+            ]]);
+            $this->fail('Expected InvalidArgumentException to be thrown.');
+        } catch (\InvalidArgumentException $e) {
+            // Expected
+        }
+    }
+
     public function test_a_campaign_from_scratch_has_no_starter(): void
     {
         $this->assertNull($this->service()->start($this->player, $this->plan())->run->starter);
@@ -258,12 +304,18 @@ class CampaignTest extends TestCase
         $exam = $campaign->exam;
         $trained = $campaign->toPlan()->trackIds();
 
-        // The three best cars of the last generation, best first.
+        // The best car first, then the cars of the best quarter farthest from those picked.
         $final = $campaign->run->generations()->where('number', Plan::GENERATIONS)->first();
         $fitness = $final->fitness;
         arsort($fitness);
-        $this->assertCount(CampaignService::TEST_CARS, $exam['cars']);
-        $this->assertSame(array_slice(array_values($fitness), 0, 3), array_column($exam['cars'], 'fitness'));
+        $pool = array_slice(array_keys($fitness), 0, max(CampaignService::TEST_CARS, (int) round(count($fitness) * CampaignService::EXAM_POOL)), true);
+        $indexes = array_column($exam['cars'], 'index');
+        $this->assertCount(CampaignService::TEST_CARS, array_unique($indexes));
+        $this->assertSame(max($final->fitness), $exam['cars'][0]['fitness']);
+        $this->assertSame([], array_diff($indexes, $pool));
+        $distance = fn (int $a, int $b) => array_sum(array_map(fn ($x, $y) => ($x - $y) ** 2, $final->genomes[$a], $final->genomes[$b]));
+        $farthest = max(array_map(fn (int $car) => $distance($car, $indexes[0]), $pool));
+        $this->assertSame($farthest, $distance($indexes[1], $indexes[0]));
         foreach ($exam['cars'] as $car) {
             $this->assertSame($final->fitness[$car['index']], $car['fitness']);
         }
@@ -304,29 +356,47 @@ class CampaignTest extends TestCase
         $this->assertSame($exam['test']['progress'], $campaign->test_progress);
         $this->assertSame(CampaignService::verdict($exam['train']['rate'], $exam['test']['rate']), $exam['verdict']);
 
-        // Cars that learned the long corridors also drive the shorter ones they never saw.
-        $this->assertSame(9, $exam['test']['clean']);
+        // Cars that learned the long corridors also drive most of the shorter ones they never saw.
+        $this->assertSame(7, $exam['test']['clean']);
         $this->assertSame('generalized', $exam['verdict']);
+    }
+
+    public function test_later_phases_keep_driving_the_tracks_of_the_earlier_ones(): void
+    {
+        $campaign = $this->trained();
+        $run = $campaign->run;
+        $drive = fn (Track $track, array $genome) => (new Simulation(
+            $track->grid(), $track->start_x, $track->start_y, $track->start_angle,
+            $run->hidden_size, $track->simConfig(), $run->activation, $run->scoring,
+        ))->run([$genome])[0]['fitness'];
+
+        // A car's fitness is its drive on the phase's track plus a drive on every earlier phase track.
+        foreach ([1 => [0], 2 => [1, 0], Plan::GENERATIONS => [2, 0, 1]] as $number => $tracks) {
+            $generation = $run->generations()->where('number', $number)->firstOrFail();
+            $this->assertSame($this->pool[$tracks[0]]->id, $generation->track_id);
+            $expected = array_sum(array_map(fn (int $i) => $drive($this->pool[$i], $generation->genomes[0]), $tracks));
+            $this->assertEquals($expected, $generation->fitness[0], "generation {$number}");
+        }
     }
 
     public function test_a_slow_car_passes_the_test_when_it_reaches_the_finish(): void
     {
-        // On the exam track a drive normally ends after 30 steps, too few for its 32 cells.
-        $this->exam->update(['max_steps' => 30]);
+        // On the exam track a drive normally ends after 20 steps, too few for its 32 cells.
+        $this->exam->update(['max_steps' => 20]);
 
         $campaign = $this->trained();
         $track = collect($campaign->exam['tracks'])->firstWhere('track_id', $this->exam->id);
 
-        $this->assertSame(120, $track['max_steps']);
+        $this->assertSame(80, $track['max_steps']);
         foreach ($track['drives'] as $drive) {
             $this->assertSame('finished', $drive['outcome']);
-            $this->assertGreaterThan(30, $drive['steps']);
+            $this->assertGreaterThan(20, $drive['steps']);
         }
     }
 
     public function test_a_car_that_does_not_reach_the_finish_fails_the_test(): void
     {
-        // Even four times this limit is too short for any car: the fastest needs about 40 steps for 32 cells.
+        // Even four times this limit is too short for any car: they need over 40 steps for 32 cells.
         $this->exam->update(['max_steps' => 5]);
 
         $campaign = $this->trained();
@@ -337,17 +407,18 @@ class CampaignTest extends TestCase
             $this->assertSame(20, $drive['steps']);
             $this->assertLessThan(1.0, $drive['progress']);
         }
-        $this->assertSame(6, $campaign->clean);
+        // The other two test tracks keep their clean drives.
+        $this->assertSame(4, $campaign->clean);
     }
 
     public function test_a_car_that_leaves_the_road_fails_the_test(): void
     {
-        // The exam track turns: straight on from the start is grass after 12 cells.
-        // Cars that only ever drove straight corridors do not get around the corner.
+        // Straight on from the start is grass after 12 cells. A car that only ever
+        // drove straight corridors keeps going and leaves the road.
         $this->exam->update([
             'width' => 24,
-            'height' => 2,
-            'cells' => str_repeat('#', 12).str_repeat('.', 12).str_repeat('.', 11).str_repeat('#', 12).'F',
+            'height' => 1,
+            'cells' => str_repeat('#', 12).str_repeat('.', 12),
         ]);
 
         $campaign = $this->trained();
@@ -357,8 +428,8 @@ class CampaignTest extends TestCase
             $this->assertSame('crashed', $drive['outcome']);
             $this->assertLessThan(1.0, $drive['progress']);
         }
-        $this->assertSame(6, $campaign->clean);
-        $this->assertSame(0.6667, $campaign->exam['test']['rate']);
+        $this->assertSame(4, $campaign->clean);
+        $this->assertSame(0.4444, $campaign->exam['test']['rate']);
     }
 
     public function test_the_test_drives_can_be_watched_again(): void
@@ -379,6 +450,24 @@ class CampaignTest extends TestCase
                 $this->assertGreaterThan(1, count($car['path']));
                 $this->assertCount(3, $car['path'][0]);
             }
+        }
+    }
+
+    public function test_the_replay_carries_the_brains_of_the_cars(): void
+    {
+        $campaign = $this->trained();
+        $service = $this->service();
+        $track = Track::query()->whereKey($campaign->exam['tracks'][0]['track_id'])->first();
+
+        $replay = $service->examReplay($campaign, $track);
+
+        // One brain per car, in the same order, with one output row per path point.
+        $this->assertCount(CampaignService::TEST_CARS, $replay['brains']);
+        $this->assertCount(count($replay['cars'][0]['path']), $replay['brains'][0]['trace']);
+        foreach ($replay['brains'] as $brain) {
+            $this->assertSame(Plan::HIDDEN, $brain['hidden']);
+            // Inputs, hidden values, outputs and the pedal.
+            $this->assertCount((int) config('neuro.inputs') + Plan::HIDDEN + (int) config('neuro.outputs') + 1, $brain['trace'][0]);
         }
     }
 
@@ -526,7 +615,9 @@ class CampaignTest extends TestCase
             'most of the test' => [0.8889, 0.7778, 'generalized'],
             'better on the test than at home' => [0.3333, 0.7778, 'generalized'],
             'only its own tracks' => [1.0, 0.3333, 'overfit'],
-            'a clear gap' => [0.8889, 0.5556, 'overfit'],
+            'a clear gap' => [1.0, 0.4444, 'overfit'],
+            'all at home, two thirds away' => [1.0, 0.6667, 'partial'],
+            'a gap but over half away' => [0.8889, 0.5556, 'partial'],
             'learned nothing' => [0.0, 0.0, 'underfit'],
             'half of its own tracks' => [0.5556, 0.4444, 'underfit'],
             'a small gap' => [0.8889, 0.6667, 'partial'],

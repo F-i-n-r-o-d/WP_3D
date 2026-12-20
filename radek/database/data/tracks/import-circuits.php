@@ -31,12 +31,17 @@ const STEPS_PER_CELL = 2.5;
 
 /** [key => [geojson file, Czech name]]. */
 const CIRCUITS = [
-    'monaco' => ['mc-1929.geojson', 'Monako'],
+    'monaco' => ['mc-1929.geojson', 'Monako', 'hard', 'pretrained-hard.json'],
     'silverstone' => ['gb-1948.geojson', 'Silverstone'],
     'spa' => ['be-1925.geojson', 'Spa-Francorchamps'],
-    'monza-gp' => ['it-1922.geojson', 'Monza GP'],
+    'monza-gp' => ['it-1922.geojson', 'Monza GP', 'medium', 'pretrained-monza.json'],
     'suzuka' => ['jp-1962.geojson', 'Suzuka'],
     'nordschleife' => ['de-nordschleife.geojson', 'Nordschleife'],
+    'baku' => ['az-2016.geojson', 'Baku'],
+    'red-bull-ring' => ['at-1969.geojson', 'Red Bull Ring', 'easy', 'pretrained.json'],
+    'zandvoort' => ['nl-1948.geojson', 'Zandvoort', 'medium', 'pretrained-medium.json'],
+    'imola' => ['it-1953.geojson', 'Imola'],
+    'bahrain' => ['bh-2002.geojson', 'Bahrajn'],
 ];
 
 /** Longitude/latitude to metres, x east and y south, so y grows downwards like the grid. */
@@ -85,7 +90,186 @@ function limitChord(array $from, array $to, float $length): array
     return [$from[0] + $dx * $scale, $from[1] + $dy * $scale];
 }
 
-function import(string $key, string $file, string $name): array
+/** Generate height grid per docs/physics-v2.md spec. */
+function generateHeights(string $key, string $file, int $width, int $height, array $road, int $nRoad, array $curveIndex): string
+{
+    $geojsonBase = pathinfo($file, PATHINFO_FILENAME); // e.g. az-2016
+    $elevFile = __DIR__.'/../circuits/elevation/'.$geojsonBase.'.json';
+    $heightsFilename = $key.'.heights.json';
+
+    if (!file_exists($elevFile)) {
+        // No elevation data; produce empty heights
+        $every = 4;
+        $w = (int) floor(($width - 1) / $every) + 2;
+        $h = (int) floor(($height - 1) / $every) + 2;
+        $dm = array_fill(0, $w * $h, 0);
+        file_put_contents(__DIR__.'/'.$heightsFilename, json_encode(['every'=>4,'w'=>$w,'h'=>$h,'dm'=>$dm], JSON_NUMERIC_CHECK));
+        return $heightsFilename;
+    }
+
+    $elev = json_decode(file_get_contents($elevFile), true, flags: JSON_THROW_ON_ERROR);
+    $heights = $elev['heights']; // one per coordinate, before importer pops duplicate closing point
+    $numHeights = count($heights);
+
+    // Read the full geojson to determine effective point count (after popping duplicate)
+    $fullGeojson = __DIR__.'/../circuits/'.$file;
+    $geojson = json_decode(file_get_contents($fullGeojson), true, flags: JSON_THROW_ON_ERROR);
+    $origCoordinates = $geojson['features'][0]['geometry']['coordinates'];
+    $firstLastSame = $origCoordinates[0][0] == $origCoordinates[count($origCoordinates)-1][0]
+        && $origCoordinates[0][1] == $origCoordinates[count($origCoordinates)-1][1];
+    $effPointCount = $firstLastSame ? count($origCoordinates) - 1 : count($origCoordinates);
+    // $numHeights in the elevation file equals count($origCoordinates) (before pop).
+    // After pop, valid indices are 0 .. $effPointCount-1.
+
+    // Point i sits at curve sample $curveIndex[i]; the samples between two points get heights
+    // interpolated linearly along the curve, wrapping from the last point back to the first.
+    if ($numHeights < $effPointCount) {
+        throw new RuntimeException("$key: $numHeights heights for $effPointCount points.");
+    }
+    $sampleHeights = array_fill(0, $nRoad, 0.0);
+    for ($i = 0; $i < $effPointCount; $i++) {
+        $next = ($i + 1) % $effPointCount;
+        $from = $curveIndex[$i];
+        $span = ($curveIndex[$next] - $from + $nRoad) % $nRoad;
+        if ($span === 0) {
+            continue; // the outline repeats a point
+        }
+        for ($k = 0; $k < $span; $k++) {
+            $sampleHeights[($from + $k) % $nRoad] = $heights[$i] + ($heights[$next] - $heights[$i]) * $k / $span;
+        }
+    }
+
+    // Smooth along the lap with a circular moving average over 96 samples (4 per cell, so 120 m)
+    // to remove satellite noise.
+    $smoothSize = 96;
+    $smoothed = array_fill(0, $nRoad, 0.0);
+    $half = floor($smoothSize / 2);
+    for ($i = 0; $i < $nRoad; $i++) {
+        $sum = 0.0;
+        $count = 0;
+        for ($k = 0; $k < $smoothSize; $k++) {
+            $idx = ($i - $half + $k) % $nRoad;
+            if ($idx < 0) $idx += $nRoad;
+            $sum += $sampleHeights[$idx];
+            $count++;
+        }
+        $smoothed[$i] = $count > 0 ? $sum / $count : 0.0;
+    }
+
+    // Build the height grid per docs/physics-v2.md:
+    // every = 4, w = floor((width-1)/4)+2, h = floor((height-1)/4)+2
+    // Sample (i,j) at cell corner (4i, 4j) gets the smoothed height of the nearest curve sample (any distance),
+    // in decimetres, rounded int. Store dm[j*w+i].
+    $every = 4;
+    $w = (int) floor(($width - 1) / $every) + 2;
+    $h = (int) floor(($height - 1) / $every) + 2;
+    $dm = array_fill(0, $w * $h, 0);
+
+    // For each grid cell corner (i,j) at position (4i, 4j), find the nearest curve sample and get its smoothed height.
+    for ($j = 0; $j < $h; $j++) {
+        for ($i = 0; $i < $w; $i++) {
+            // Cell corner at (4i, 4j) in grid coordinates.
+            // Find nearest road sample.
+            $bestS = 0;
+            $bestDist = PHP_INT_MAX;
+            for ($s = 0; $s < $nRoad; $s++) {
+                $rx = $road[$s][0];
+                $ry = $road[$s][1];
+                $dx = $rx - 4 * $i;
+                $dy = $ry - 4 * $j;
+                $d = hypot($dx, $dy);
+                if ($d < $bestDist) {
+                    $bestDist = $d;
+                    $bestS = $s;
+                }
+            }
+            // Height in decimetres, rounded int.
+            $dm[$j * $w + $i] = (int) round($smoothed[$bestS] * 10);
+        }
+    }
+
+    // Write database/data/tracks/<key>.heights.json as {"every":4,"w":..,"h":..,"dm":[...]}
+    file_put_contents(__DIR__.'/'.$heightsFilename, json_encode(['every'=>4,'w'=>$w,'h'=>$h,'dm'=>$dm], JSON_NUMERIC_CHECK));
+
+    return $heightsFilename;
+}
+
+/**
+ * Hidden slippery patches: a few ~50 m stretches of '#' turn into 's' (grip 0.5, drawn like asphalt).
+ * Seeded by the circuit key, so a re-import gives the same patches. Braking zones (the road turns
+ * by more than 35 degrees within the next 60 samples) come first; every patch keeps 200 samples
+ * (250 m) from the start line and from the other patches.
+ */
+function addSlickZones(string $key, array &$grid, int $width, int $height, array $road, int $nRoad): void
+{
+    $zones = $key === 'nordschleife' ? 6 : 3;
+    $length = 40;
+    $gap = 200;
+    $radius = 2.5;
+    mt_srand(crc32($key));
+
+    $heading = [];
+    for ($i = 0; $i < $nRoad; $i++) {
+        $next = $road[($i + 1) % $nRoad];
+        $heading[$i] = atan2($next[1] - $road[$i][1], $next[0] - $road[$i][0]);
+    }
+    $turn = static function (float $a, float $b): float {
+        $d = abs($a - $b);
+
+        return $d > M_PI ? 2 * M_PI - $d : $d;
+    };
+    $braking = [];
+    for ($i = 0; $i < $nRoad; $i++) {
+        for ($k = 1; $k < 60; $k++) {
+            if ($turn($heading[($i + $k) % $nRoad], $heading[$i]) > deg2rad(35)) {
+                $braking[] = $i;
+                break;
+            }
+        }
+    }
+
+    // Distance around the lap; a patch covers [i, i + length), so its end must also clear the start.
+    $around = static fn (int $a, int $b): int => min(abs($a - $b), $nRoad - abs($a - $b));
+    $chosen = [];
+    $fits = static function (int $i) use (&$chosen, $around, $gap, $length, $nRoad): bool {
+        if ($around($i, 0) < $gap || $around(($i + $length) % $nRoad, 0) < $gap) {
+            return false;
+        }
+        foreach ($chosen as $c) {
+            if ($around($i, $c) < $gap) {
+                return false;
+            }
+        }
+
+        return true;
+    };
+    for ($z = 0; $z < $zones; $z++) {
+        $pool = array_values(array_filter($braking, $fits));
+        if ($pool === []) {
+            $pool = array_values(array_filter(range(0, $nRoad - 1), $fits));
+        }
+        if ($pool === []) {
+            break;
+        }
+        $chosen[] = $pool[mt_rand(0, count($pool) - 1)];
+    }
+
+    $r = (int) ceil($radius);
+    foreach ($chosen as $start) {
+        for ($k = 0; $k < $length; $k++) {
+            [$cx, $cy] = $road[($start + $k) % $nRoad];
+            for ($y = max(0, (int) floor($cy) - $r); $y <= min($height - 1, (int) ceil($cy) + $r); $y++) {
+                for ($x = max(0, (int) floor($cx) - $r); $x <= min($width - 1, (int) ceil($cx) + $r); $x++) {
+                    if ($grid[$y][$x] === '#' && hypot($x - $cx, $y - $cy) <= $radius) {
+                        $grid[$y][$x] = 's';
+                    }
+                }
+            }
+        }
+    }
+}
+
+function import(string $key, string $file, string $name, ?string $difficulty = null, ?string $starter = null): array
 {
     $geojson = json_decode(file_get_contents(__DIR__.'/../circuits/'.$file), true, flags: JSON_THROW_ON_ERROR);
     $feature = $geojson['features'][0];
@@ -104,6 +288,7 @@ function import(string $key, string $file, string $name): array
     $height = (int) ceil(max(array_column($points, 1))) + MARGIN;
 
     $road = closedCurve($points, $key === 'suzuka');
+    $nRoad = count($road);
     // Where each input point landed on the curve, for the landmarks.
     $curveIndex = [];
     $k = 0;
@@ -115,6 +300,9 @@ function import(string $key, string $file, string $name): array
     }
 
     $grid = array_fill(0, $height, array_fill(0, $width, '.'));
+    // Owner grid: for each cell, the index of the closest curve sample that stamped it.
+    // Used for separation logic to prevent far-apart lap sections from touching.
+    $owner = array_fill(0, $height, array_fill(0, $width, -1));
     // The pinned Suzuka line passes under the bridge after Degner (segment 68)
     // and over it on the back straight (137). Mark both approaches before rasterizing.
     $bridge = null;
@@ -147,6 +335,10 @@ function import(string $key, string $file, string $name): array
             for ($x = (int) floor($cx - ROAD_RADIUS); $x <= $cx + ROAD_RADIUS; $x++) {
                 if (hypot($x + 0.5 - $cx, $y + 0.5 - $cy) <= ROAD_RADIUS) {
                     $old = $grid[$y][$x];
+                    // Track owner for separation logic (skip bridge cells U/D/X)
+                    if ($old !== 'U' && $old !== 'D' && $old !== 'X') {
+                        $owner[$y][$x] = $i;
+                    }
                     $grid[$y][$x] = match (true) {
                         $old === 'X', $old === 'U' && $surface === 'D', $old === 'D' && $surface === 'U' => 'X',
                         $surface === '#' && $old !== '.' => $old,
@@ -156,6 +348,39 @@ function import(string $key, string $file, string $name): array
             }
         }
     }
+
+    // Separation: resolve conflicting cells where two far-apart parts of the lap touch.
+    // If any 8-neighbor '#' has owner index differing by >80 in circular lap distance,
+    // turn off the cell with higher owner index. Skip U/D/X cells.
+    $dirs = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+    for ($y = 0; $y < $height; $y++) {
+        for ($x = 0; $x < $width; $x++) {
+            if ($grid[$y][$x] !== '#') continue;
+            // Skip bridge cells
+            if ($grid[$y][$x] === 'U' || $grid[$y][$x] === 'D' || $grid[$y][$x] === 'X') continue;
+            $ownerA = $owner[$y][$x];
+            if ($ownerA < 0) continue;
+            foreach ($dirs as list($dx, $dy)) {
+                $nx = $x + $dx;
+                $ny = $y + $dy;
+                if ($nx < 0 || $nx >= $width || $ny < 0 || $ny >= $height) continue;
+                if ($grid[$ny][$nx] !== '#') continue;
+                $ownerB = $owner[$ny][$nx];
+                if ($ownerB < 0) continue;
+                $dist = min(abs($ownerA - $ownerB), $nRoad - abs($ownerA - $ownerB));
+                if ($dist > 80) {
+                    // Turn off the cell with the higher owner index
+                    if ($ownerA >= $ownerB) {
+                        $grid[$y][$x] = '.';
+                    } else {
+                        $grid[$ny][$nx] = '.';
+                    }
+                }
+            }
+        }
+    }
+
+    addSlickZones($key, $grid, $width, $height, $road, $nRoad);
 
     // The start line, its direction t and the normal n.
     [$sx, $sy] = $road[0];
@@ -207,6 +432,9 @@ function import(string $key, string $file, string $name): array
         $landmarks[] = ['name' => $landmark, 'x' => (int) floor($lx), 'y' => (int) floor($ly)];
     }
 
+    // Generate height grid for this circuit
+    $heightsFilename = generateHeights($key, $file, $width, $height, $road, $nRoad, $curveIndex);
+
     printf("%s: %d x %d, lap %.0f m, %d cells to finish, start (%d, %d) %.3f\n",
         $key, $width, $height, $lengthCells * METERS_PER_CELL, $distance, $startX, $startY, $angle);
 
@@ -221,11 +449,15 @@ function import(string $key, string $file, string $name): array
         'source' => $feature['properties']['source'] ?? 'bacinger/f1-circuits (MIT)',
         'landmarks' => $landmarks,
         ...($bridge ? ['bridge' => $bridge] : []),
+        'heights' => $heightsFilename,
+        ...($difficulty !== null ? ['difficulty' => $difficulty] : []),
+        ...($starter !== null ? ['starter' => $starter] : []),
     ];
 }
 
 $circuits = [];
-foreach (CIRCUITS as $key => [$file, $name]) {
-    $circuits[$key] = import($key, $file, $name);
+foreach (CIRCUITS as $key => $circuit) {
+    [$file, $name] = $circuit;
+    $circuits[$key] = import($key, $file, $name, $circuit[2] ?? null, $circuit[3] ?? null);
 }
 file_put_contents(__DIR__.'/circuits.json', json_encode($circuits, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n");

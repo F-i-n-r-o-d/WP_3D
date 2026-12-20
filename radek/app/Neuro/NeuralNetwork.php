@@ -38,7 +38,7 @@ final class NeuralNetwork
 
     /**
      * @param  list<float>  $inputs
-     * @return list<float> steering and throttle, each between -1 and 1
+     * @return list<float> steering and wanted speed, each between -1 and 1
      */
     public function forward(array $inputs): array
     {
@@ -65,7 +65,7 @@ final class NeuralNetwork
 
         return [
             'hidden' => $hiddenValues,
-            // The outputs always use tanh: steering and throttle must stay between -1 and 1.
+            // The outputs always use tanh: steering and wanted speed must stay between -1 and 1.
             'outputs' => $this->layer($hiddenValues, $this->outputs, $outputWeightStart, $outputBiasStart, 'tanh'),
         ];
     }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 // Shared start of the tools in this folder: boots Laravel on a temporary SQLite file with the
 // four preset tracks, so a tool never touches the real database. The file is removed at exit.
 
-use Database\Seeders\PresetTrackSeeder;
+use Database\Seeders\CircuitSeeder;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -37,4 +37,4 @@ config([
 if (Artisan::call('migrate', ['--database' => 'tool', '--force' => true]) !== 0) {
     throw new RuntimeException(Artisan::output());
 }
-(new PresetTrackSeeder)->run();
+(new CircuitSeeder)->run();

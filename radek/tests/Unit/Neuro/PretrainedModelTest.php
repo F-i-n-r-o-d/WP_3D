@@ -4,6 +4,7 @@ namespace Tests\Unit\Neuro;
 
 use App\Neuro\Simulation;
 use App\Neuro\TrackGrid;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -12,25 +13,54 @@ use PHPUnit\Framework\TestCase;
  */
 class PretrainedModelTest extends TestCase
 {
-    #[\PHPUnit\Framework\Attributes\DataProvider('presets')]
-    public function test_pretrained_car_finishes_its_track(string $key): void
-    {
-        $root = __DIR__.'/../../..';
-        $config = require $root.'/config/neuro.php';
-        $preset = (require $root.'/database/data/tracks/presets.php')[$key];
-        $model = json_decode(file_get_contents($root.'/database/data/'.$preset['starter']), true);
-        $this->assertSame($key, $model['track']);
-        $grid = TrackGrid::fromText(file_get_contents($root.'/database/data/tracks/'.$preset['file']));
+    private const ROOT = __DIR__.'/../../..';
 
-        $simulation = new Simulation($grid, $preset['start_x'], $preset['start_y'], $preset['start_angle'], $model['hidden'], $config);
+    /** @return array<int, array{string, array<string, mixed>}> */
+    public static function starters(): array
+    {
+        $circuits = json_decode(
+            file_get_contents(self::ROOT.'/database/data/tracks/circuits.json'),
+            true,
+            flags: JSON_THROW_ON_ERROR,
+        );
+
+        $cases = [];
+        foreach ($circuits as $key => $circuit) {
+            if (isset($circuit['starter'])) {
+                $cases[] = [$key, $circuit];
+            }
+        }
+
+        return $cases;
+    }
+
+    #[DataProvider('starters')]
+    public function test_pretrained_car_finishes_its_track(string $key, array $circuit): void
+    {
+        $model = json_decode(file_get_contents(self::ROOT.'/database/data/'.$circuit['starter']), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame($key, $model['track']);
+        $grid = self::grid($circuit);
+
+        $config = require self::ROOT.'/config/neuro.php';
+        $config['max_steps'] = $circuit['max_steps'];
+
+        $simulation = new Simulation($grid, $circuit['start_x'], $circuit['start_y'], $circuit['start_angle'], $model['hidden'], $config);
         [$result] = $simulation->run([$model['genome']]);
 
         $this->assertTrue($result['finished']);
         $this->assertSame($model['steps'], $result['steps']);
     }
 
-    public static function presets(): array
+    /** A circuit grid: the .txt cells plus the terrain heights when the circuit has them. */
+    private static function grid(array $circuit): TrackGrid
     {
-        return [['easy'], ['medium'], ['hard'], ['monza']];
+        $grid = TrackGrid::fromText(file_get_contents(self::ROOT.'/database/data/tracks/'.$circuit['file']));
+
+        if (isset($circuit['heights'])) {
+            $heights = json_decode(file_get_contents(self::ROOT.'/database/data/tracks/'.$circuit['heights']), true, flags: JSON_THROW_ON_ERROR);
+            $grid = new TrackGrid($grid->width(), $grid->height(), $grid->cells(), $heights);
+        }
+
+        return $grid;
     }
 }

@@ -1,0 +1,28 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The network's second output became the speed the car wants instead of the pedal
+ * (Simulation::pedal), so every stored brain now drives a different line than its saved
+ * results say. Deletes every training run, its generations, campaigns, saved brains and
+ * queued training jobs. Accounts, tracks and the race laps players drove stay: a player's
+ * lap never went through a network.
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        foreach (['campaigns', 'saved_brains', 'generations', 'jobs'] as $table) {
+            DB::table($table)->delete();
+        }
+        DB::table('training_runs')->update(['parent_run_id' => null]);
+        DB::table('training_runs')->delete();
+    }
+
+    public function down(): void
+    {
+        // The deleted brains drove by the old meaning of the output, so there is nothing to bring back.
+    }
+};

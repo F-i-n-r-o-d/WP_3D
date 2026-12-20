@@ -11,7 +11,7 @@ use Random\Randomizer;
 
 /**
  * The home page demo: random cars from generation 1 next to the pretrained car (F17)
- * on the track it was trained on. Built from the files in database/data, so it works
+ * on the easy starter circuit it was trained on. Built from the files in database/data, so it works
  * without a database.
  */
 class DemoService
@@ -23,11 +23,14 @@ class DemoService
     /** @return array{track: array, cars: list<array>, best: int, generation: int, sensors: array} */
     public function build(): array
     {
-        $preset = (require database_path('data/tracks/presets.php'))['easy'];
+        $circuits = json_decode(file_get_contents(database_path('data/tracks/circuits.json')), true, flags: JSON_THROW_ON_ERROR);
+        $preset = collect($circuits)->firstOrFail(fn ($circuit) => ($circuit['difficulty'] ?? null) === 'easy');
         $model = json_decode(file_get_contents(database_path('data/'.$preset['starter'])), true, flags: JSON_THROW_ON_ERROR);
-        $grid = TrackGrid::fromText(file_get_contents(database_path('data/tracks/'.$preset['file'])));
+        $cells = TrackGrid::fromText(file_get_contents(database_path('data/tracks/'.$preset['file'])));
+        $heights = json_decode(file_get_contents(database_path('data/tracks/'.$preset['heights'])), true, flags: JSON_THROW_ON_ERROR);
+        $grid = new TrackGrid($cells->width(), $cells->height(), $cells->cells(), $heights);
 
-        $config = config('neuro');
+        $config = ['max_steps' => $preset['max_steps']] + config('neuro');
         $evolution = new Evolution(new Randomizer(new Mt19937(self::SEED)), 0.0, 0.0, 0, 1);
         $length = NeuralNetwork::genomeLength($config['inputs'], $model['hidden'], $config['outputs']);
 

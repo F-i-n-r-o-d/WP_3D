@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SIZES } from './scenery-plan.js';
 
 const orange = 0xff570c, white = 0xfff9ec, charcoal = 0x242730, red = 0xe10600, steel = 0xa8b1b8;
 const grey = 0x9a9ea6; // concrete for the crowd riser
@@ -7,6 +8,7 @@ const skinTones = [0xe8c39e, 0xc68642, 0x8d5524];
 // Lively crowd shirts and team truck colours, picked per prop from a deterministic hash.
 const shirts = [0xe10600, 0xff570c, 0xe8b923, 0x0e7c86, 0x2f9e44, 0x3b5bdb, 0x9c36b5, 0xffffff];
 const truckColours = [0xe10600, 0x0e7c86, 0xe8b923, 0x3b5bdb, 0xffffff, 0x2f9e44];
+const tentColours = [0xe10600, 0xff570c, 0xe8b923, 0x0e7c86, 0x3b5bdb, 0x2f9e44]; // camp tent fabrics
 
 /**
  * A tiny deterministic hash of two integers, so the same person always gets the same
@@ -61,14 +63,20 @@ function addPerson(put, crowdParts, heads, x, y, z, seed) {
 
 // Local +Z faces the racing line. Batch all copies of a shape across the circuit.
 export function addTrackside(scene, plan, ground) {
-    const boxes = [], poles = [], tyres = [], roofs = [];
+    const boxes = [], poles = [], tyres = [], roofs = [], wheels = [];
     const bands = [[], [], [], []];
     const crowdParts = [], heads = [];
     const boardFaces = SPONSORS.map(() => []); // one list per sponsor
     const part = new THREE.Object3D();
-    function at({ x, y, nx, ny }) {
+    // `size` is the prop's footprint in cells: it stands on the lowest ground under it, so on
+    // a slope its uphill edge sinks in instead of the downhill edge floating.
+    function at({ x, y, nx, ny }, size = [0, 0]) {
         const base = new THREE.Object3D();
+        const r = Math.max(...size) / 2;
         base.position.copy(ground(x, y));
+        for (const [dx, dy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) {
+            base.position.y = Math.min(base.position.y, ground(x + dx, y + dy).y);
+        }
         base.rotation.y = Math.atan2(-nx, -ny);
         base.updateMatrix();
         return (batch, color, x, y, z, w = 1, h = 1, d = 1) => {
@@ -79,13 +87,20 @@ export function addTrackside(scene, plan, ground) {
         };
     }
 
+    function axle(put, x, radius, halfWidth) {
+        for (const side of [-1, 1]) {
+            put(wheels, 0x141820, x, radius, side * halfWidth, radius, radius, 0.32);
+            put(wheels, steel, x, radius, side * (halfWidth + 0.16), radius * .57, radius * .57, .05);
+        }
+    }
+
     for (const spot of plan.cones) {
         const put = at(spot);
         put(boxes, charcoal, 0, 0.045, 0, 0.62, 0.09, 0.62);
         bands.forEach((batch, i) => put(batch, i === 1 || i === 3 ? white : orange, 0, 0.19 + i * 0.2, 0));
     }
     for (const spot of plan.posts) {
-        const put = at(spot);
+        const put = at(spot, SIZES.post);
         for (const x of [-1.85, 1.85]) {
             for (const z of [-1.85, 1.85]) put(boxes, steel, x, 1.12, z, 0.09, 2.56, 0.09);
         }
@@ -106,7 +121,7 @@ export function addTrackside(scene, plan, ground) {
     }
     // Sponsor boards: a charcoal body on two legs, a painted face a hair in front.
     for (const [k, spot] of (plan.boards ?? []).entries()) {
-        const put = at(spot);
+        const put = at(spot, SIZES.board);
         put(boxes, charcoal, 0, 0.75, 0, 6, 1.0, 0.12);
         for (const x of [-2.6, 2.6]) put(boxes, charcoal, x, 0.125, 0, 0.14, 0.25, 0.14);
         // Board k shares a sponsor with its neighbour, so the pairs read like a real circuit.
@@ -114,7 +129,7 @@ export function addTrackside(scene, plan, ground) {
     }
     // A crowd spot: a concrete riser at the back and two rows of four standing people.
     for (const [spotIndex, spot] of (plan.crowd ?? []).entries()) {
-        const put = at(spot);
+        const put = at(spot, SIZES.crowd);
         put(boxes, grey, 0, 0.25, -1.0, 5, 0.5, 2);
         for (let row = 0; row < 2; row++) {
             const y = row * 0.5, z = row === 0 ? 1.0 : -0.5; // front row on the ground, back on the riser
@@ -127,20 +142,78 @@ export function addTrackside(scene, plan, ground) {
     }
     // Hospitality tent: four steel posts, a pyramid roof, a counter and two guests.
     for (const [t, spot] of (plan.tents ?? []).entries()) {
-        const put = at(spot);
+        const put = at(spot, SIZES.tent);
         for (const x of [-3, 3]) for (const z of [-3, 3]) put(boxes, steel, x, 1.2, z, 0.12, 2.4, 0.12);
-        // The cone batch is 6.24 m across; scaling by 0.964 makes the roof cover 6 m.
-        put(roofs, [red, white, orange, charcoal][t % 4], 0, 2.92, 0, 0.964, 0.9, 0.964);
+        // The cone batch is a square 3.12 * sqrt(2) = 4.41 m a side; 1.42 widens it to 6.26 m,
+        // over the posts at +-3 m.
+        put(roofs, [red, white, orange, charcoal][t % 4], 0, 2.92, 0, 1.42, 0.9, 1.42);
+        put(boxes, white, 0, 2.39, 0, 6.24, .20, 6.24);
+        put(boxes, charcoal, 0, 1.14, -2.96, 6, 2.3, .08);
         put(boxes, white, 0, 0.5, 2.2, 2.4, 1.0, 0.5);
+        put(boxes, charcoal, 0, 1.01, 2.2, 2.58, .08, .68);
         for (let i = 0; i < 2; i++) addPerson(put, crowdParts, heads, -0.7 + i * 1.5, 0, 2.9, [t * 2 + 10, i]);
     }
     // Team transporter, 8 m long like its footprint: a coloured trailer with a stripe, a cab and three wheels a side.
     for (const [t, spot] of (plan.trucks ?? []).entries()) {
+        const put = at(spot, SIZES.truck);
+        const team = truckColours[t % truckColours.length];
+        put(boxes, team, .9, 2.38, 0, 6.2, 2.85, 2.5);
+        put(boxes, white, .9, 3.81, 0, 6.2, .08, 2.53);
+        put(boxes, charcoal, .9, 1.27, 0, 6.2, .63, 2.54);
+        put(boxes, white, .9, 1.64, 0, 6.2, .09, 2.55);
+        put(boxes, charcoal, 0, .74, 0, 7.8, .39, 1.94);
+        put(boxes, team, -3.08, 1.35, 0, 1.72, 1.16, 2.38);
+        put(boxes, 0x173349, -3.08, 2.35, 0, 1.68, .87, 2.34);
+        put(boxes, team, -3.02, 2.99, 0, 1.78, .43, 2.44);
+        put(boxes, charcoal, -3.96, 1.32, 0, .06, .48, 1.45);
+        for (const side of [-1, 1]) {
+            put(boxes, white, -3.96, 1.03, side * .94, .08, .16, .37);
+            put(boxes, red, 3.98, 1.16, side * .97, .09, .28, .23);
+            put(boxes, steel, -2.46, 2.38, side * 1.18, .16, .9, .06);
+        }
+        for (const x of [-3.02, 2.18, 3.24]) axle(put, x, .49, 1.08);
+    }
+
+    // TV camera towers: four steel legs, cross braces, a platform, the camera head and an operator.
+    for (const [k, spot] of (plan.camTowers ?? []).entries()) {
+        const put = at(spot, SIZES.camTower);
+        for (const x of [-1.2, 1.2]) for (const z of [-1.2, 1.2]) put(boxes, steel, x, 3, z, 0.16, 6, 0.16);
+        for (const z of [-1.2, 1.2]) put(boxes, steel, 0, 3, z, 2.4, 0.1, 0.1);
+        for (const x of [-1.6, 1.6]) {
+            for (const z of [-1.5, 1.5]) put(boxes, steel, x, 6.75, z, .07, 1.1, .07);
+            put(boxes, steel, x, 7.3, 0, .08, .08, 3.1);
+        }
+        put(boxes, steel, 0, 7.3, -1.5, 3.2, .08, .08);
+        put(boxes, red, 0, 7.38, .68, .22, .13, .22);
+        // Platform, camera head and lens, facing the road (+Z).
+        put(boxes, charcoal, 0, 6.15, 0, 3.4, 0.3, 3.4);
+        put(boxes, charcoal, 0, 6.8, 0.5, 1.2, 1.0, 1.4);
+        put(boxes, steel, 0, 6.85, 1.4, 0.5, 0.5, 0.5);
+        addPerson(put, crowdParts, heads, 0.95, 6.3, -0.9, [k + 60, 11]);
+    }
+    // Fan campsites: small tent pyramids in two staggered rows, a camper van in front.
+    for (const [c, camp] of (plan.camps ?? []).entries()) {
+        for (const [t, tent] of camp.tents.entries()) {
+            const put = at(tent, SIZES.campTent);
+            put(roofs, tentColours[(c * 4 + t) % tentColours.length], 0, 0.9, 0, 0.6, 1.8, 0.6);
+            put(boxes, charcoal, 0, 0.3, 1.3, 0.7, 0.5, 0.1);
+        }
+        const put = at(camp.van, SIZES.camper);
+        put(boxes, white, 0, 1.5, 0, 4.6, 1.9, 2.0);
+        put(boxes, charcoal, 0, 1.9, 0, 4.0, 0.7, 2.06);
+        for (const x of [-1.5, 1.5]) axle(put, x, .4, .94);
+        put(boxes, tentColours[c % tentColours.length], 0, 1.32, 0, 4.6, .18, 2.04);
+        for (const x of [-1, .5, 1.4]) put(boxes, white, x, 1.9, 0, .1, .72, 2.08);
+        put(boxes, steel, .28, 2.54, 0, 1.05, .2, 1.12);
+    }
+    // Floodlight masts: a 12 m pole with a light bar on top.
+    for (const spot of (plan.masts ?? [])) {
         const put = at(spot);
-        put(boxes, truckColours[t % truckColours.length], 0.9, 1.9, 0, 6.2, 3.8, 2.5);
-        put(boxes, charcoal, 0.9, 1.0, 0, 6.2, 0.3, 2.56);
-        put(boxes, charcoal, -3.0, 1.3, 0, 1.6, 2.6, 2.5);
-        for (const side of [1, -1]) for (const x of [-3.0, 0.2, 3.0]) put(boxes, charcoal, x, 0.45, side * 1.25, 0.9, 0.9, 0.35);
+        put(poles, steel, 0, 6, 0, 0.22, 12, 0.22);
+        put(boxes, charcoal, 0, 0.4, 0, 1.1, 0.8, 1.1);
+        put(boxes, steel, 0, 12.3, 0, 0.3, 0.6, 0.3);
+        put(boxes, charcoal, 0, 12.6, 0.35, 4.2, 0.7, 0.3);
+        for (let i = 0; i < 4; i++) put(boxes, white, -1.5 + i, 12.6, 0.55, 0.6, 0.5, 0.15);
     }
 
     // Flags: a steel pole on a charcoal base, and a flat cloth the shader waves and leans.
@@ -179,6 +252,7 @@ export function addTrackside(scene, plan, ground) {
         scene.add(mesh);
     }
     batch(boxes, new THREE.BoxGeometry());
+    batch(wheels, new THREE.CylinderGeometry(1, 1, 1, 14).rotateX(Math.PI / 2));
     batch(poles, new THREE.CylinderGeometry(1, 1, 1, 10));
     batch(roofs, new THREE.ConeGeometry(3.12, 1, 4).rotateY(Math.PI / 4));
     batch(tyres, new THREE.TorusGeometry(0.3, 0.13, 6, 14).rotateX(Math.PI / 2));

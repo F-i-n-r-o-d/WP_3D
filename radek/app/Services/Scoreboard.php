@@ -16,7 +16,7 @@ class Scoreboard
     public static function tracks(): Collection
     {
         // An exam track is never scored on: it is the frozen final test.
-        return Track::whereNotNull('difficulty')->whereNull('user_id')->trainable()->orderBy('id')->get();
+        return Track::whereNotNull('difficulty')->whereNull('user_id')->trainable()->easiestFirst()->get();
     }
 
     /**

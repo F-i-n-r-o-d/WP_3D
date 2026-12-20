@@ -84,6 +84,21 @@ class RaceLapTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_a_lap_on_someone_elses_private_track_is_forbidden_before_validation(): void
+    {
+        $hidden = new Track([
+            'name' => 'Tajná', 'is_public' => false, 'width' => 10, 'height' => 1, 'cells' => str_repeat('#', 9).'F',
+            'start_x' => 0, 'start_y' => 0, 'start_angle' => 0.0,
+        ]);
+        $hidden->user()->associate(User::factory()->create());
+        $hidden->save();
+
+        // Inputs longer than any step limit: a 422 here would name the private track's limit.
+        $this->actingAs($this->me)
+            ->postJson(route('runs.laps.store', [$this->run, 'track' => $hidden->id]), ['inputs' => str_repeat('5', 100000)])
+            ->assertForbidden();
+    }
+
     public function test_editing_the_track_drops_laps_that_no_longer_finish(): void
     {
         $this->actingAs($this->me)->postJson(route('runs.laps.store', $this->run), ['inputs' => str_repeat('5', 18)]);

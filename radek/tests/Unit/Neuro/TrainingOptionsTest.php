@@ -117,7 +117,9 @@ final class TrainingOptionsTest extends TestCase
         // A car that never moves has made no progress.
         $grid = new TrackGrid(31, 1, str_repeat('#', 30).'F');
         $length = NeuralNetwork::genomeLength($this->config['inputs'], 1, $this->config['outputs']);
-        $parked = (new Simulation($grid, 0, 0, 0.0, 1, $this->config))->run([array_fill(0, $length, 0.0)])[0];
+        $genome = array_fill(0, $length, 0.0);
+        $genome[$length - 1] = -5.0; // speed wish bias: stand still
+        $parked = (new Simulation($grid, 0, 0, 0.0, 1, $this->config))->run([$genome])[0];
 
         $this->assertSame(0.0, $parked['progress']);
     }

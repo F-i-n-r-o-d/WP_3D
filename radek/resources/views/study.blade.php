@@ -40,8 +40,8 @@
             <figure class="study-figure">
                 <div class="study-flow">
                     <div class="study-node">
-                        <b>6 vstupů</b>
-                        <span>5 paprsků měří vzdálenost ke kraji trati, šestý je rychlost.</span>
+                        <b>{{ config('neuro.inputs') }} vstupů</b>
+                        <span>5 paprsků měří vzdálenost ke kraji trati, šestý je rychlost, sedmý přilnavost povrchu pod autem a osmý sklon cesty.</span>
                     </div>
                     <span class="study-arrow" aria-hidden="true">→</span>
                     <div class="study-node">
@@ -51,7 +51,7 @@
                     <span class="study-arrow" aria-hidden="true">→</span>
                     <div class="study-node">
                         <b>2 výstupy</b>
-                        <span>Volant a plyn.</span>
+                        <span>Volant a chtěná rychlost.</span>
                     </div>
                     <span class="study-arrow" aria-hidden="true">→</span>
                     <div class="study-node">

@@ -37,6 +37,8 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('number')
         ->name('campaign.replay');
     Route::get('/kampan/{campaign}/test/{track}', [CampaignController::class, 'exam'])->whereNumber('track')->name('campaign.exam');
+    Route::post('/kampan/{campaign}/mozek', [CampaignController::class, 'saveBrain'])->middleware('throttle:10,1')->name('campaign.brain.save');
+    Route::delete('/mozky/{brain}', [CampaignController::class, 'deleteBrain'])->name('campaign.brain.delete');
     Route::get('/tracks/create', [TrackController::class, 'create'])->name('tracks.create');
     Route::post('/tracks', [TrackController::class, 'store'])->name('tracks.store');
     Route::get('/tracks/{track}/edit', [TrackController::class, 'edit'])->name('tracks.edit');

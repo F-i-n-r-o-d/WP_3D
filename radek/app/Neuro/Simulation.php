@@ -75,21 +75,23 @@ final class Simulation
         $path = [];
         $traceRows = [];
         $lastPass = null;
+        $pedal = 0.0;
 
         while ($car->alive && ! $car->finished && $car->steps < $this->config['max_steps']) {
             $sensors = $car->sensors($this->grid);
             $activations = $network->activations($sensors);
+            [$steer, $wish] = $activations['outputs'];
+            $pedal = $this->pedal($wish, $car->speed, $pedal);
             if ($trace) {
-                $lastPass = [$sensors, $activations];
+                $lastPass = [$sensors, $activations, $pedal];
             }
-            [$steer, $throttle] = $activations['outputs'];
-            $car->step($steer, $throttle, $this->grid);
+            $car->step($steer, $pedal, $this->grid);
 
             if ($recordPaths && $car->steps % $this->config['path_every'] === 0) {
                 $path[] = [round($car->x, 2), round($car->y, 2), round($car->angle, 3)];
 
                 if ($trace) {
-                    $traceRows[] = $this->flatTrace($sensors, $activations);
+                    $traceRows[] = $this->flatTrace($sensors, $activations, $pedal);
                 }
             }
 
@@ -114,7 +116,7 @@ final class Simulation
                 // The final point belongs to the last pass; with no steps at all, look once at the current sensors.
                 if ($lastPass === null) {
                     $lastSensors = $car->sensors($this->grid);
-                    $lastPass = [$lastSensors, $network->activations($lastSensors)];
+                    $lastPass = [$lastSensors, $network->activations($lastSensors), $pedal];
                 }
 
                 $traceRows[] = $this->flatTrace(...$lastPass);
@@ -153,17 +155,35 @@ final class Simulation
     }
 
     /**
-     * Inputs, hidden values and outputs of one pass as a flat row, rounded for storage.
+     * The network's second output is the speed it wants: -1 stop, 1 top speed. The pedal closes
+     * the gap to it, so a network never has to learn to ease off the throttle by itself, which
+     * random weights almost never do (docs/progress.md, 2026-12-19). Full pedal needs a gap of
+     * pedal_band, and the foot moves at most pedal_rate per step from where it was. Closing the
+     * whole gap at once made brains flip between full gas and full brake every step
+     * (docs/progress.md, 2026-12-19, smooth pedal).
+     */
+    private function pedal(float $wish, float $speed, float $last): float
+    {
+        $target = ($wish + 1) / 2 * $this->config['max_speed'];
+        $wanted = max(-1.0, min(1.0, ($target - $speed) / $this->config['pedal_band']));
+        $rate = $this->config['pedal_rate'];
+
+        return $last + max(-$rate, min($rate, $wanted - $last));
+    }
+
+    /**
+     * Inputs, hidden values, outputs and the pedal the car really pressed, as a flat row rounded
+     * for storage.
      *
      * @param  list<float>  $sensors
      * @param  array{hidden: list<float>, outputs: list<float>}  $activations
      * @return list<float>
      */
-    private function flatTrace(array $sensors, array $activations): array
+    private function flatTrace(array $sensors, array $activations, float $pedal): array
     {
         $row = [];
 
-        foreach ([...$sensors, ...$activations['hidden'], ...$activations['outputs']] as $value) {
+        foreach ([...$sensors, ...$activations['hidden'], ...$activations['outputs'], $pedal] as $value) {
             $row[] = round($value, 3);
         }
 

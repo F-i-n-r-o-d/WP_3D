@@ -32,8 +32,8 @@ final class EvolutionTest extends TestCase
 
         $this->assertCount(10, $genome);
         foreach ($genome as $weight) {
-            $this->assertGreaterThanOrEqual(-1.0, $weight);
-            $this->assertLessThanOrEqual(1.0, $weight);
+            $this->assertGreaterThanOrEqual(-Evolution::INIT_RANGE, $weight);
+            $this->assertLessThanOrEqual(Evolution::INIT_RANGE, $weight);
         }
     }
 

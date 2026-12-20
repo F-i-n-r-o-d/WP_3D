@@ -17,6 +17,7 @@ class CampaignPlanTest extends TestCase
             'start' => 'scratch',
             'method' => 'genetic',
             'curve' => 'constant',
+            'style' => 'distance_time',
             'phases' => [
                 ['track_id' => 1, 'generations' => 20, 'cars' => 100],
                 ['track_id' => 4, 'generations' => 30, 'cars' => 150],
@@ -34,7 +35,22 @@ class CampaignPlanTest extends TestCase
         $this->assertSame('brain_2', $plan->start());
         $this->assertSame('policy_gradient', $plan->method());
         $this->assertSame('decay', $plan->curve());
+        $this->assertSame('distance_time', $plan->style());
         $this->assertSame([1, 4, 7], $plan->trackIds());
+    }
+
+    public function test_an_unknown_style_is_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        Plan::fromArray(self::data(['style' => 'reckless']));
+    }
+
+    public function test_a_plan_stored_before_styles_existed_drives_balanced(): void
+    {
+        $old = self::data();
+        unset($old['style']);
+
+        $this->assertSame('distance_time', Plan::fromArray($old)->style());
     }
 
     public function test_the_whole_budget_may_go_to_one_track(): void

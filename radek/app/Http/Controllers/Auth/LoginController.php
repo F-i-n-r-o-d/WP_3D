@@ -30,7 +30,7 @@ class LoginController extends Controller
         // A new session id after login, so an old one cannot be reused (session fixation).
         $request->session()->regenerate();
 
-        return redirect()->intended(route('home'));
+        return redirect()->intended(route('campaign.page'));
     }
 
     public function destroy(Request $request): RedirectResponse

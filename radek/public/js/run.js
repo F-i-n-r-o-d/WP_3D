@@ -7,7 +7,7 @@ import { CELL, drawTrack, pixelRatio, trackBox } from './track.js';
 import { carAt, drawCar, drawCars, swarmAt } from './replay.js';
 import { drawScores } from './score-chart.js';
 import { createChase, signed } from './chase.js';
-import { drawBrain, steerText, throttleText } from './brain-view.js';
+import { drawBrain, inputCount, steerText, throttleText } from './brain-view.js';
 import { roadChart, roadMargins } from './road-chart.js';
 import { breedingHtml, familyTree } from './breeding.js';
 import { boardTable, scoreLine } from './board.js';
@@ -182,8 +182,10 @@ function updateBrain() {
     // One trace row per path point; after the car stops the last row stays.
     const row = brain.trace[Math.max(0, Math.min(brain.trace.length - 1, Math.floor(frame)))];
     drawBrain(brainCanvas, row, brain);
-    const steer = row[6 + brain.hidden];
-    const throttle = row[7 + brain.hidden];
+    const outputsAt = inputCount(brain.genome.length, brain.hidden) + brain.hidden;
+    const steer = row[outputsAt];
+    // The pedal the car really pressed comes after the outputs (Simulation::flatTrace).
+    const throttle = row[outputsAt + 2] ?? 0;
     $('[data-steer]').textContent = steerText(steer);
     $('[data-steer-gauge]').style.setProperty('--v', steer);
     $('[data-throttle]').textContent = throttleText(throttle);

@@ -7,7 +7,8 @@
 
 const isRoad = (c) => c !== undefined && c !== '.' && c !== 'w';
 
-// Model footprints in cells, [along the road, across], from the GLB bounding boxes (docs/racing-assets.md).
+// Model footprints in cells, [along the road, across], from the GLB bounding boxes (docs/racing-assets.md);
+// the box-built props (camTower, campTent, camper, mast) are sized to their model.
 export const SIZES = {
     stand: [10, 6.4],
     pitWall: [3, 2],
@@ -22,6 +23,10 @@ export const SIZES = {
     crowd: [2.5, 2],
     tent: [3, 3],
     truck: [4, 1.6],
+    camTower: [2.5, 2.5],
+    campTent: [1.5, 1.5],
+    camper: [3, 1.6],
+    mast: [0.8, 0.8],
 };
 
 const PROBE = 10; // radius of the circle that measures how much a bend curves
@@ -170,9 +175,13 @@ export function planScenery(track) {
     const sx = track.start_x + 0.5, sy = track.start_y + 0.5, a = track.start_angle;
     const fx = Math.cos(a), fy = Math.sin(a); // along the road
     const ax = -fy, ay = fx;                   // across the road
+    const roadAt = (x, y) => {
+        const cx = Math.floor(x), cy = Math.floor(y);
+        return cx >= 0 && cy >= 0 && cx < width && cy < height && isRoad(cells[cy * width + cx]);
+    };
     let left = 0, right = 0;
-    while (left < 15 && isRoad(cells[Math.floor(sy - ay * (left + 1)) * width + Math.floor(sx - ax * (left + 1))])) left++;
-    while (right < 15 && isRoad(cells[Math.floor(sy + ay * (right + 1)) * width + Math.floor(sx + ax * (right + 1))])) right++;
+    while (left < 15 && roadAt(sx - ax * (left + 1), sy - ay * (left + 1))) left++;
+    while (right < 15 && roadAt(sx + ax * (right + 1), sy + ay * (right + 1))) right++;
     const gantry = { x: sx + ax * (right - left) / 2, y: sy + ay * (right - left) / 2, angle: a, span: left + right + 1 };
     // Keep the gantry posts clear of other props.
     for (const side of [-(left + 2), right + 2]) {
@@ -280,6 +289,8 @@ export function planScenery(track) {
             if (r.length < minRun) continue;
             for (const { spot, cellsTaken } of r) {
                 if (cellsTaken.some((i) => used[i] === 1)) continue;
+                // A run that comes back past an earlier one (a hairpin) must not stack props.
+                if (placed.some((p) => Math.hypot(p.x - spot.x, p.y - spot.y) < spacing * 0.95)) continue;
                 cellsTaken.forEach((i) => { used[i] = 2; });
                 placed.push({ x: spot.x, y: spot.y, nx: spot.nx, ny: spot.ny });
             }
@@ -407,5 +418,58 @@ export function planScenery(track) {
         place(tents, SIZES.tent, spot, 0, 0);
     }
 
-    return { gantry, stands, pitWall, tyres, foam, fences, kerbs, posts, cones, flags, boards, crowd, tents, trucks };
+    // ---------- TV camera towers on the tight bends, the opposite side of the crowds ----------
+    // Bend ratio >= 1.15 means the road wraps around the spot, so this is where the crowds
+    // (which take the gentle outsides) do not stand.
+    const camTowers = [];
+    for (const spot of ring(7, 9).filter((p) => p.bend >= 1.15)) {
+        if (camTowers.length >= 40) break;
+        if (camTowers.some((t) => Math.hypot(t.x - spot.x, t.y - spot.y) < 30)) continue;
+        if (claim(spot.x, spot.y, spot.nx, spot.ny, SIZES.camTower)) camTowers.push({ x: spot.x, y: spot.y, nx: spot.nx, ny: spot.ny });
+    }
+
+    // ---------- fan campsites out in the open grass ----------
+    // A cluster is 3 to 6 small tents in two staggered rows plus one camper van parked
+    // in front; clusters are 25 cells apart, at most 30.
+    const camps = [];
+    for (const spot of ring(14, 22)) {
+        if (camps.length >= 30) break;
+        if (camps.some((c) => Math.hypot(c.x - spot.x, c.y - spot.y) < 25)) continue;
+        const cluster = { x: spot.x, y: spot.y, nx: spot.nx, ny: spot.ny, tents: [], van: null };
+        // The count varies with the spot, so every load is identical but never alike.
+        const count = 3 + (Math.floor(Math.abs(spot.x * 4 + spot.y * 9)) % 4);
+        // The cluster only stands when all of it fits; otherwise its claims are undone.
+        const restore = used.slice();
+        let ok = true;
+        for (let i = 0; i < count; i++) {
+            const before = cluster.tents.length;
+            place(cluster.tents, SIZES.campTent, spot, (i % 3 - 1) * 4 + (i > 2 ? 2 : 0), Math.floor(i / 3) * 3);
+            if (cluster.tents.length === before) ok = false;
+        }
+        const vans = [];
+        place(vans, SIZES.camper, spot, 0, -4);
+        if (ok && vans.length === 1) {
+            cluster.van = vans[0];
+            camps.push(cluster);
+        } else {
+            used.set(restore);
+        }
+    }
+
+    // ---------- floodlight masts behind the fences, every ~12 cells along the pit straight ----------
+    const masts = [];
+    for (const side of [1, -1]) {
+        const base = (side > 0 ? right : left);
+        for (let d = 12; masts.length < 16 && d <= 156; d += 12) {
+            const i = Math.floor(sy + fy * d) * width + Math.floor(sx + fx * d);
+            if (!isRoad(cells[i])) break;
+            for (const out of [base + 8, base + 11, base + 14, base + 17]) {
+                const before = masts.length;
+                place(masts, SIZES.mast, { x: sx, y: sy, nx: ax * side, ny: ay * side }, -side * d, out);
+                if (masts.length > before) break;
+            }
+        }
+    }
+
+    return { gantry, stands, pitWall, tyres, foam, fences, kerbs, posts, cones, flags, boards, crowd, tents, trucks, camTowers, camps, masts };
 }

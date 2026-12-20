@@ -122,6 +122,41 @@ class CampaignControllerTest extends TestCase
         $this->assertSame(Campaign::first()->id, $response->json('id'));
     }
 
+    public function test_a_plan_with_style_speed_creates_campaign_with_scoring_speed(): void
+    {
+        $plan = Plan::fromArray(['start' => 'scratch', 'method' => 'genetic', 'curve' => 'decay', 'style' => 'speed', 'phases' => [
+            ['track_id' => $this->pool[0]->id, 'generations' => 1, 'cars' => 280],
+            ['track_id' => $this->pool[1]->id, 'generations' => 58, 'cars' => 10],
+            ['track_id' => $this->pool[2]->id, 'generations' => 1, 'cars' => 10],
+        ]]);
+
+        $campaign = $this->service()->start($this->player, $plan);
+
+        $this->assertSame('speed', $campaign->run->scoring);
+    }
+
+    public function test_a_plan_without_style_defaults_to_distance_time(): void
+    {
+        $plan = Plan::fromArray(['start' => 'scratch', 'method' => 'genetic', 'curve' => 'decay', 'phases' => [
+            ['track_id' => $this->pool[0]->id, 'generations' => 1, 'cars' => 280],
+            ['track_id' => $this->pool[1]->id, 'generations' => 58, 'cars' => 10],
+            ['track_id' => $this->pool[2]->id, 'generations' => 1, 'cars' => 10],
+        ]]);
+
+        $campaign = $this->service()->start($this->player, $plan);
+
+        $this->assertSame('distance_time', $campaign->run->scoring);
+    }
+
+    public function test_the_page_gives_each_built_in_track_its_record(): void
+    {
+        config(['neuro.records' => ['Koridor 36' => 120]]);
+
+        $this->actingAs($this->player)->get(route('campaign.page'))->assertOk()
+            ->assertViewHas('data', fn (array $data) => $data['tracks'][$this->pool[0]->id]['record'] === 120
+                && $data['tracks'][$this->pool[1]->id]['record'] === null);
+    }
+
     public function test_a_bad_plan_is_rejected_with_an_error_on_plan(): void
     {
         $plan = [

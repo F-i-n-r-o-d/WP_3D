@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Track;
 use App\Models\TrainingRun;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 
 class StoreLapRequest extends FormRequest
 {
@@ -26,7 +27,10 @@ class StoreLapRequest extends FormRequest
     private function track(): Track
     {
         if ($this->filled('track')) {
-            return Track::findTrainable($this->integer('track'));
+            $track = Track::findTrainable($this->integer('track'));
+            Gate::authorize('view', $track); // before its step limit shows up in a validation error
+
+            return $track;
         }
 
         $run = $this->route('run');

@@ -6,7 +6,7 @@ use App\Models\Track;
 use App\Models\TrainingRun;
 use App\Models\User;
 use App\Services\TrainingService;
-use Database\Seeders\PresetTrackSeeder;
+use Database\Seeders\CircuitSeeder;
 use Database\Seeders\PretrainedRunSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -21,18 +21,18 @@ class TransferTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed([PresetTrackSeeder::class, PretrainedRunSeeder::class]);
+        $this->seed([CircuitSeeder::class, PretrainedRunSeeder::class]);
         $this->me = User::factory()->create();
     }
 
-    private function pretrained(string $difficulty = 'easy'): TrainingRun
+    private function pretrained(string $circuit = 'red-bull-ring'): TrainingRun
     {
-        return TrainingRun::whereNull('user_id')->whereBelongsTo($this->preset($difficulty))->sole();
+        return TrainingRun::whereNull('user_id')->whereBelongsTo($this->track($circuit))->sole();
     }
 
-    private function preset(string $difficulty): Track
+    private function track(string $circuit): Track
     {
-        return Track::where('difficulty', $difficulty)->firstOrFail();
+        return Track::where('circuit', $circuit)->firstOrFail();
     }
 
     private function runData(Track $track, array $overrides = []): array
@@ -47,8 +47,8 @@ class TransferTest extends TestCase
     {
         $this->seed(PretrainedRunSeeder::class);
 
-        foreach (['easy', 'medium', 'hard', 'monza'] as $difficulty) {
-            $starter = $this->pretrained($difficulty);
+        foreach (['red-bull-ring', 'zandvoort', 'monaco', 'monza-gp'] as $circuit) {
+            $starter = $this->pretrained($circuit);
             $generation = $starter->generations()->sole();
             $this->assertCount(1, $generation->genomes);
             $this->assertSame(1, $generation->finished_count);
@@ -59,7 +59,7 @@ class TransferTest extends TestCase
     {
         $model = json_decode(file_get_contents(database_path('data/pretrained.json')), true);
 
-        $this->actingAs($this->me)->post('/runs', $this->runData($this->preset('medium'), ['parent_run_id' => $this->pretrained()->id]));
+        $this->actingAs($this->me)->post('/runs', $this->runData($this->track('zandvoort'), ['parent_run_id' => $this->pretrained()->id]));
 
         $run = $this->me->trainingRuns()->firstOrFail();
         $this->assertSame($model['hidden'], $run->hidden_size, 'hidden_size 4 from the form must be replaced by the source.');
@@ -70,7 +70,7 @@ class TransferTest extends TestCase
 
     public function test_pretrained_start_beats_random_start_on_the_easy_track(): void
     {
-        $track = $this->preset('easy');
+        $track = $this->track('red-bull-ring');
 
         $this->actingAs($this->me)->post('/runs', $this->runData($track, ['hidden_size' => 6]));
         $this->actingAs($this->me)->post('/runs', $this->runData($track, ['parent_run_id' => $this->pretrained()->id]));
@@ -82,10 +82,10 @@ class TransferTest extends TestCase
     }
 
     #[DataProvider('starterTracks')]
-    public function test_matching_starter_is_listed_first_and_finishes_generation_one(string $difficulty): void
+    public function test_matching_starter_is_listed_first_and_finishes_generation_one(string $circuit): void
     {
-        $track = $this->preset($difficulty);
-        $starter = $this->pretrained($difficulty);
+        $track = $this->track($circuit);
+        $starter = $this->pretrained($circuit);
         $this->actingAs($this->me)->get('/runs/create?track='.$track->id)
             ->assertOk()->assertViewHas('sources', fn ($sources) => $sources->first()->is($starter));
         $this->actingAs($this->me)->post('/runs', $this->runData($track, ['parent_run_id' => $starter->id]))
@@ -98,41 +98,41 @@ class TransferTest extends TestCase
 
     public static function starterTracks(): array
     {
-        return [['easy'], ['medium'], ['hard'], ['monza']];
+        return [['red-bull-ring'], ['zandvoort'], ['monaco'], ['monza-gp']];
     }
 
     public function test_someone_elses_run_cannot_be_a_source(): void
     {
         $other = User::factory()->create();
-        $theirs = new TrainingRun($this->runData($this->preset('easy')));
+        $theirs = new TrainingRun($this->runData($this->track('red-bull-ring')));
         $theirs->user()->associate($other);
         $theirs->save();
         app(TrainingService::class)->train($theirs, 1);
 
-        $this->actingAs($this->me)->post('/runs', $this->runData($this->preset('easy'), ['parent_run_id' => $theirs->id]))
+        $this->actingAs($this->me)->post('/runs', $this->runData($this->track('red-bull-ring'), ['parent_run_id' => $theirs->id]))
             ->assertSessionHasErrors('parent_run_id');
         $this->assertSame(0, $this->me->trainingRuns()->count());
     }
 
     public function test_a_source_without_generations_is_refused(): void
     {
-        $empty = new TrainingRun($this->runData($this->preset('easy')));
+        $empty = new TrainingRun($this->runData($this->track('red-bull-ring')));
         $empty->user()->associate($this->me);
         $empty->save();
 
-        $this->actingAs($this->me)->post('/runs', $this->runData($this->preset('easy'), ['parent_run_id' => $empty->id]))
+        $this->actingAs($this->me)->post('/runs', $this->runData($this->track('red-bull-ring'), ['parent_run_id' => $empty->id]))
             ->assertSessionHasErrors('parent_run_id');
     }
 
     public function test_form_lists_the_pretrained_model_and_my_runs_and_the_run_page_names_the_source(): void
     {
-        $this->actingAs($this->me)->get('/runs/create?track='.$this->preset('hard')->id)
-            ->assertOk()->assertSee('Předtrénovaný model (Lehká)');
+        $this->actingAs($this->me)->get('/runs/create?track='.$this->track('monaco')->id)
+            ->assertOk()->assertSee('Předtrénovaný model (Red Bull Ring)');
 
-        $this->actingAs($this->me)->post('/runs', $this->runData($this->preset('hard'), ['parent_run_id' => $this->pretrained()->id]));
+        $this->actingAs($this->me)->post('/runs', $this->runData($this->track('monaco'), ['parent_run_id' => $this->pretrained()->id]));
         $run = $this->me->trainingRuns()->firstOrFail();
 
-        $this->actingAs($this->me)->get("/runs/{$run->id}")->assertSeeInOrder(['Začíná z', 'Předtrénovaný model (Lehká)']);
+        $this->actingAs($this->me)->get("/runs/{$run->id}")->assertSeeInOrder(['Začíná z', 'Předtrénovaný model (Red Bull Ring)']);
     }
 
     public function test_nobody_can_open_or_train_the_pretrained_run_directly(): void
@@ -143,13 +143,13 @@ class TransferTest extends TestCase
 
     public function test_track_page_tries_every_starter_and_links_the_best_one(): void
     {
-        $track = $this->preset('medium');
+        $track = $this->track('zandvoort');
 
         $page = $this->actingAs($this->me)->get(route('tracks.show', ['track' => $track, 'trial' => 1]));
 
         $page->assertOk()->assertViewHas('trial', function (array $trial) {
-            // One row per starter, finishers first; the Průsmyk starter finishes Kaňon too.
-            return count($trial) === 4 && $trial[0]['finished'] && in_array('Průsmyk', array_column($trial, 'name'), true);
+            // One row per starter; on this medium track only its own starter finishes.
+            return count($trial) === 4 && $trial[0]['finished'] && in_array('Zandvoort', array_column($trial, 'name'), true);
         });
         $best = $page->viewData('trial')[0];
         $page->assertSee(route('runs.create', ['track' => $track->id, 'starter' => $best['id']]));
@@ -158,14 +158,14 @@ class TransferTest extends TestCase
 
     public function test_track_page_does_not_run_the_trial_unless_asked(): void
     {
-        $this->get(route('tracks.show', $this->preset('easy')))
+        $this->get(route('tracks.show', $this->track('red-bull-ring')))
             ->assertOk()->assertViewHas('trial', null)->assertSee('Vyzkoušet modely na této trati');
     }
 
     public function test_starter_link_preselects_that_model_in_the_run_form(): void
     {
-        $track = $this->preset('medium');
-        $starter = $this->pretrained('hard');
+        $track = $this->track('zandvoort');
+        $starter = $this->pretrained('monaco');
 
         $this->actingAs($this->me)->get('/runs/create?track='.$track->id.'&starter='.$starter->id)
             ->assertOk()->assertViewHas('starterId', $starter->id);

@@ -6,6 +6,7 @@ use App\Campaign\Plan;
 use App\Jobs\TrainCampaignJob;
 use App\Models\Campaign;
 use App\Models\Generation;
+use App\Models\SavedBrain;
 use App\Models\Track;
 use App\Models\TrainingRun;
 use App\Models\User;
@@ -27,6 +28,9 @@ class CampaignService
 {
     /** How many of the best cars of the last generation go to the final test. */
     public const TEST_CARS = 3;
+
+    /** The exam picks its different cars from this best share of the last generation. */
+    public const EXAM_POOL = 0.25;
 
     /** Test tracks drawn from the pool tracks the cars never trained on; the exam tracks come on top. */
     public const TEST_DRAWS = 2;
@@ -61,6 +65,11 @@ class CampaignService
         $pool = $this->pool()->pluck('id')->all();
         if (array_diff($plan->trackIds(), $pool) !== []) {
             throw ValidationException::withMessages(['phases' => 'Na některé z vybraných tratí se v kampani netrénuje.']);
+        }
+
+        $saved = SavedBrain::idFromStart($plan->start());
+        if ($saved !== null && ! $user->savedBrains()->whereKey($saved)->where('hidden_size', Plan::HIDDEN)->exists()) {
+            throw ValidationException::withMessages(['start' => 'Tenhle uložený mozek nemáš.']);
         }
 
         $busy = ['campaign' => 'Jedna kampaň ti právě trénuje. Počkej, až skončí.'];
@@ -106,7 +115,11 @@ class CampaignService
             $run->save();
         }
 
-        $this->training->train($run, 1);
+        // The tracks of the earlier phases drive along, so a new track does not wipe out the old ones.
+        $earlier = array_filter($campaign->toPlan()->phases(), fn (array $p) => $p['number'] < $phase['number'] && $p['track_id'] !== $phase['track_id']);
+        $rehearse = array_map(fn (int $id) => Track::findTrainable($id), array_values(array_unique(array_column($earlier, 'track_id'))));
+
+        $this->training->train($run, 1, $rehearse);
 
         return true;
     }
@@ -192,13 +205,15 @@ class CampaignService
         }
 
         // updated_at is in the key, so an edited track never shows paths from before the edit.
-        $key = "campaign-exam:{$campaign->id}:{$track->id}:{$track->updated_at?->timestamp}";
+        $key = "campaign-exam2:{$campaign->id}:{$track->id}:{$track->updated_at?->timestamp}";
 
         return Cache::remember($key, now()->addDay(), function () use ($campaign, $track) {
             $run = $campaign->run;
             $final = $run->generations()->where('number', Plan::GENERATIONS)->firstOrFail();
             $genomes = array_map(fn (array $car) => $final->genomes[$car['index']], $campaign->exam['cars']);
             $limit = $this->stepLimit($track);
+            // Traces use the same simulation as the paths, so row k of a trace is path point k.
+            $simulation = $this->simulation($run, $track);
 
             return [
                 'track_id' => $track->id,
@@ -208,6 +223,11 @@ class CampaignService
                     'progress' => round($drive['progress'], 4),
                     'path' => $drive['path'],
                 ], $this->drive($run, $track, $genomes, true)),
+                'brains' => array_map(fn (array $genome) => [
+                    'hidden' => $run->hidden_size,
+                    'genome' => array_map(fn (float $w) => round($w, 4), $genome),
+                    'trace' => $simulation->trace($genome)['trace'],
+                ], $genomes),
             ];
         });
     }
@@ -237,7 +257,7 @@ class CampaignService
      * What the gap between the training tracks and the test tracks says, from the shares of
      * clean finishes (0 to 1) on both:
      * - generalized: the cars also drive tracks they never saw;
-     * - overfit: they drive their training tracks and fail elsewhere, they learned them by heart;
+     * - overfit: they drive their training tracks and fail on most new ones, they learned them by heart;
      * - underfit: they did not even learn the tracks they trained on;
      * - partial: something in between.
      */
@@ -246,9 +266,53 @@ class CampaignService
         return match (true) {
             $test >= 0.75 => 'generalized',
             $train < 0.6 => 'underfit',
-            $train - $test >= 0.3 => 'overfit',
+            // A team that finishes 6 of 9 unseen drives learned to steer, even when it aced all 9 at home.
+            $test < 0.5 && $train - $test >= 0.3 => 'overfit',
             default => 'partial',
         };
+    }
+
+    /**
+     * Keeps the best car of a finished campaign in the player's account, to start later campaigns from.
+     *
+     * @throws ValidationException when the campaign is not finished or the player has no free slot
+     */
+    public function saveBrain(Campaign $campaign): SavedBrain
+    {
+        if (! $campaign->isFinished() || empty($campaign->exam['cars'])) {
+            throw ValidationException::withMessages(['campaign' => 'Mozek jde uložit až po závěrečném testu.']);
+        }
+
+        try {
+            return DB::transaction(fn () => $this->keepBest($campaign));
+        } catch (UniqueConstraintViolationException) {
+            return SavedBrain::query()->where('user_id', $campaign->user_id)->where('campaign_id', $campaign->id)->firstOrFail();
+        }
+    }
+
+    private function keepBest(Campaign $campaign): SavedBrain
+    {
+        $user = User::query()->lockForUpdate()->findOrFail($campaign->user_id);
+        $existing = $user->savedBrains()->where('campaign_id', $campaign->id)->first();
+        if ($existing !== null) {
+            return $existing;
+        }
+        if ($user->savedBrains()->count() >= SavedBrain::LIMIT) {
+            throw ValidationException::withMessages(['brain' => 'Uložit jde jen '.SavedBrain::LIMIT.' mozky. Nejdřív nějaký smaž.']);
+        }
+
+        $run = $campaign->run;
+        $final = $run->generations()->where('number', Plan::GENERATIONS)->firstOrFail();
+        $brain = new SavedBrain([
+            'name' => "Z kampaně {$campaign->id}",
+            'hidden_size' => $run->hidden_size,
+            'genome' => $final->genomes[$campaign->exam['cars'][0]['index']],
+        ]);
+        $brain->user()->associate($user);
+        $brain->campaign()->associate($campaign);
+        $brain->save();
+
+        return $brain;
     }
 
     /** The campaign and its run, with everything the plan fixes written on the run. */
@@ -265,6 +329,7 @@ class CampaignService
             'mutation_strength' => Plan::STRENGTH,
             'seed' => random_int(0, 2_147_483_647),
             'optimizer' => $plan->method(),
+            'scoring' => $plan->style(),
             'epochs' => Plan::GENERATIONS,
             'mutation_schedule' => $plan->schedule(),
             'starter' => $plan->start() === 'scratch' ? null : $plan->start(),
@@ -282,6 +347,47 @@ class CampaignService
     }
 
     /**
+     * The cars that take the exam: the best one, then each time the car of the best quarter whose
+     * genome lies farthest from those already picked. The top cars of a converged population are
+     * near copies that all finish or all crash together; three different good cars show how far
+     * the learning really carries (docs/progress.md, 2026-12-19).
+     *
+     * @return list<int> indexes into the generation
+     */
+    private function examCars(Generation $final): array
+    {
+        // By fitness; equal fitness keeps the lower index first.
+        $fitness = $final->fitness;
+        $order = array_keys($fitness);
+        usort($order, fn (int $a, int $b) => $fitness[$b] <=> $fitness[$a] ?: $a <=> $b);
+        $pool = array_slice($order, 0, max(self::TEST_CARS, (int) round(count($order) * self::EXAM_POOL)));
+
+        $distance = function (int $a, int $b) use ($final): float {
+            $sum = 0.0;
+            foreach ($final->genomes[$a] as $i => $weight) {
+                $sum += ($weight - $final->genomes[$b][$i]) ** 2;
+            }
+
+            return $sum;
+        };
+
+        $cars = [$pool[0]];
+        while (count($cars) < min(self::TEST_CARS, count($pool))) {
+            $next = null;
+            $farthest = -1.0;
+            foreach (array_diff($pool, $cars) as $candidate) {
+                $nearest = min(array_map(fn (int $car) => $distance($candidate, $car), $cars));
+                if ($nearest > $farthest) {
+                    [$next, $farthest] = [$candidate, $nearest];
+                }
+            }
+            $cars[] = $next;
+        }
+
+        return $cars;
+    }
+
+    /**
      * The final test: the best cars of the last generation drive every test track once, and the
      * tracks they trained on as well, so the gap between the two is visible.
      *
@@ -292,11 +398,7 @@ class CampaignService
         $run = $campaign->run;
         $plan = $campaign->toPlan();
 
-        // The best cars by fitness on the last training track; equal fitness keeps the lower index first.
-        $fitness = $final->fitness;
-        $order = array_keys($fitness);
-        usort($order, fn (int $a, int $b) => $fitness[$b] <=> $fitness[$a] ?: $a <=> $b);
-        $cars = array_slice($order, 0, self::TEST_CARS);
+        $cars = $this->examCars($final);
         $genomes = array_map(fn (int $index) => $final->genomes[$index], $cars);
 
         $tracks = [];
@@ -311,7 +413,7 @@ class CampaignService
         $test = $this->tally($tracks, 'test');
 
         return [
-            'cars' => array_map(fn (int $index) => ['index' => $index, 'fitness' => $fitness[$index]], $cars),
+            'cars' => array_map(fn (int $index) => ['index' => $index, 'fitness' => $final->fitness[$index]], $cars),
             'tracks' => $tracks,
             'train' => $train,
             'test' => $test,
@@ -373,8 +475,15 @@ class CampaignService
      */
     private function drive(TrainingRun $run, Track $track, array $genomes, bool $paths = false): array
     {
+        return $this->simulation($run, $track)->run($genomes, $paths);
+    }
+
+    /** One test simulation: long step limit and every 4th path point, shared by paths and traces. */
+    private function simulation(TrainingRun $run, Track $track): Simulation
+    {
         $config = ['max_steps' => $this->stepLimit($track), 'path_every' => self::REPLAY_PATH_EVERY] + $track->simConfig();
-        $simulation = new Simulation(
+
+        return new Simulation(
             $track->grid(),
             $track->start_x,
             $track->start_y,
@@ -384,8 +493,6 @@ class CampaignService
             $run->activation,
             $run->scoring,
         );
-
-        return $simulation->run($genomes, $paths);
     }
 
     private function stepLimit(Track $track): int
