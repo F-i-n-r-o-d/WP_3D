@@ -464,3 +464,5 @@ The campaign now learns with grip, slope and a target speed. The three selected 
 ## 2026-12-20 — GT broadcast close-ups
 
 Rebuilt the three GT bodies for the low TV camera. Curved wheel arches, split spokes, fixed calipers and twin exhausts fit in seven meshes per car. Cup uses 5,756 triangles, Endurance 4,620 and Prototype 4,956. Checked ten liveries and the 3D broadcast at 1,200 and 390 CSS pixels in Chromium. Physical phone performance remains unmeasured.
+
+The skippable 12-second test opening now shows each car arriving under light braking with a short exhaust plume. The first rear view exposed an ordering issue where the transparent road hid the plume. Drawing the plume after the road restored it. Fans raise their arms and canvas roofs move with the flags. All 33 approaches passed the road check, all 161 JavaScript tests passed, and the Suzuka WebGL smoke test exercised the handoff to replay. Race paths and training are unchanged by this visual update.

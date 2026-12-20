@@ -58,6 +58,12 @@ function addPerson(put, crowdParts, heads, x, y, z, seed) {
     const skin = skinTones[hash(seed[0] * 41 + 3, seed[1]) % skinTones.length];
     put(crowdParts, legs, x, y + 0.425, z, 0.36, 0.85, 0.24);
     put(crowdParts, shirt, x, y + 1.15, z, 0.46, 0.6, 0.28);
+    const cheer = hash(seed[0] * 19, seed[1]) % 4;
+    for (const side of [-1, 1]) {
+        const raised = cheer === 0 || (cheer === 1 && side === 1);
+        put(crowdParts, shirt, x + side*.286, y + (raised ? 1.49 : 1.18), z, .13, .36, .16);
+        put(crowdParts, skin, x + side*.286, y + (raised ? 1.8 : .87), z, .115, .31, .135);
+    }
     put(heads, skin, x, y + 1.61, z, 0.26, 0.26, 0.26);
 }
 
@@ -254,7 +260,16 @@ export function addTrackside(scene, plan, ground) {
     batch(boxes, new THREE.BoxGeometry());
     batch(wheels, new THREE.CylinderGeometry(1, 1, 1, 14).rotateX(Math.PI / 2));
     batch(poles, new THREE.CylinderGeometry(1, 1, 1, 10));
-    batch(roofs, new THREE.ConeGeometry(3.12, 1, 4).rotateY(Math.PI / 4));
+    const canvas = new THREE.MeshStandardMaterial({ roughness: .92 });
+    canvas.onBeforeCompile = shader => {
+        shader.uniforms.uTime = uTime;
+        shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', '#include <common>\nuniform float uTime;')
+            .replace('#include <begin_vertex>', `#include <begin_vertex>
+                float gust = sin(2.1 * uTime + .13 * instanceMatrix[3].x + .09 * instanceMatrix[3].z);
+                transformed.x += .07 * gust * (transformed.y + .5);`);
+    };
+    batch(roofs, new THREE.ConeGeometry(3.12, 1, 4).rotateY(Math.PI / 4), canvas);
     batch(tyres, new THREE.TorusGeometry(0.3, 0.13, 6, 14).rotateX(Math.PI / 2));
     bands.forEach((items, i) => batch(items, new THREE.CylinderGeometry(0.21 - i * 0.05, 0.26 - i * 0.05, 0.2, 12)));
     batch(crowdParts, new THREE.BoxGeometry(), crowdMaterial);

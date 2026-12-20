@@ -1,3 +1,4 @@
+import { gridArrival } from '../../public/js/grid-arrival.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,7 +12,8 @@ for (const [key, track] of Object.entries(JSON.parse(read('circuits.json')))) {
         assert.equal(spots.length, 3);
         for (const [i, [x, y, angle]] of spots.entries()) {
             for (const [a, b] of spots.slice(0, i)) assert.ok(Math.hypot(x - a, y - b) > 20);
-            for (const d of [-1.4, 0, 1.4]) {
+            const start = gridArrival(0).offset / 2;
+            for (let d = start - 1.4; d <= 1.401; d += .1) {
                 const row = grid[Math.floor(y + Math.sin(angle) * d)];
                 assert.match(row[Math.floor(x + Math.cos(angle) * d)], /^[#mibs]$/);
             }

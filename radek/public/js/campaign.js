@@ -5,6 +5,7 @@
 import { CELL, drawTrack, pixelRatio, trackBox } from './track.js';
 import { celebrationFrames, endNote, playbackFrame, playbackSeconds, podium, poseAt } from './campaign-playback.js';
 import { gridLiveries } from './gt-liveries.js';
+import { gridArrival } from './grid-arrival.js';
 import { drawPortrait, introShot, photoSpots } from './race-intro.js';
 import { carAt, drawCar } from './replay.js';
 import { drawBrain, inputCount, steerText } from './brain-view.js';
@@ -265,7 +266,20 @@ function createStage(host) {
         ctx.drawImage(intro.image, width/2 - (x - box.x)*scale, height/2 - (y - box.y)*scale, size*scale, size*scale);
         if (car >= 0) {
             ctx.setTransform(scale / CELL, 0, 0, scale / CELL, width/2, height/2);
-            drawPortrait(ctx, angle, shown.grid[car]);
+            const { offset, smoke } = gridArrival(t, reduce);
+            ctx.save();
+            ctx.rotate(angle);
+            ctx.translate(offset * CELL * .32, 0);
+            if (smoke > 0) {
+                const radius = 2 + t * 3;
+                const plume = ctx.createRadialGradient(-9, 0, 0, -9, 0, radius);
+                plume.addColorStop(0, `rgba(225,232,240,${smoke})`);
+                plume.addColorStop(1, 'rgba(225,232,240,0)');
+                ctx.fillStyle = plume;
+                ctx.fillRect(-9-radius, -radius, radius*2, radius*2);
+            }
+            drawPortrait(ctx, 0, shown.grid[car]);
+            ctx.restore();
         }
         return car;
     }

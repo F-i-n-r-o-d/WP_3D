@@ -21,7 +21,8 @@ import { addRealBuildings, footprintCells } from './real-buildings.js';
 import { addTrackside } from './trackside3d.js';
 import { createLandscape } from './landscape3d.js';
 import { addWeather, skyTint } from './weather3d.js';
-import { crashPose, createCrashFx } from './crash-fx.js';
+import { gridArrival } from './grid-arrival.js';
+import { crashPose, createCrashFx, makeCircleTexture } from './crash-fx.js';
 import { createSkids } from './skids3d.js';
 import { createAmbient } from './ambient3d.js';
 import { DESIGNS, buildCar } from './car-designs.js';
@@ -313,10 +314,11 @@ async function buildReplay(renderer, container, track, pathEvery, onCamera, onFo
     const ambientRoot = new THREE.Group();
     ambientRoot.position.y = center.y;
     scene.add(ambientRoot);
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const ambient = createAmbient(THREE, ambientRoot, {
         centre: { x: center.x, z: center.z },
         radius: halfSpan,
-        still: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        still: motion.matches,
     });
     const ambientFocus = { x: 0, y: 0, z: 0 };
 
@@ -749,6 +751,7 @@ async function buildReplay(renderer, container, track, pathEvery, onCamera, onFo
     }
 
     function render(frame) {
+        exhaust.visible = false;
         portraitRoad(null);
         // The broadcast: cut to another racing car when the TV picture cuts.
         if (autoFocus && cars.length) {
@@ -831,9 +834,49 @@ async function buildReplay(renderer, container, track, pathEvery, onCamera, onFo
         drawScene(focusPosition);
     }
 
+    // A single reusable plume for the featured car. Normal replay never emits it.
+    const exhaust = new THREE.Group();
+    exhaust.renderOrder = 2; // The transparent portrait road draws at order 1.
+    exhaust.visible = false;
+    scene.add(exhaust);
+    const vapour = makeCircleTexture(THREE);
+    for (let i = 0; i < 10; i++) {
+        exhaust.add(new THREE.Sprite(new THREE.SpriteMaterial({
+            map: vapour, color: 0xd9e1e6, transparent: true, depthWrite: false,
+        })));
+    }
+    function arrive(car, spot, t) {
+        const { offset, smoke } = gridArrival(t, motion.matches);
+        const angle = spot[2];
+        const x = spot[0] + Math.cos(angle) * offset / CELL_M;
+        const y = spot[1] + Math.sin(angle) * offset / CELL_M;
+        const point = [x, y, angle];
+        car.position.copy(road(x, y, angle));
+        pose(car, [point], 0, x, y, angle);
+        const pipe = car.userData.exhaust;
+        if (!pipe) return;
+        for (const wheel of car.children) {
+            if (wheel.name === 'wheel') wheel.rotation.x = offset / (car.scale.x * wheel.position.y);
+        }
+        exhaust.visible = smoke > .001;
+        if (!exhaust.visible) return;
+        exhaust.position.copy(car.position);
+        exhaust.quaternion.copy(car.quaternion);
+        exhaust.scale.copy(car.scale);
+        exhaust.children.forEach((puff, i) => {
+            const age = (t * 1.65 + Math.floor(i / 2) / 5) % 1;
+            const side = i % 2 ? 1 : -1;
+            puff.position.set(side * (pipe.x + age * .16) + age * age * .45,
+                pipe.y + .07 + age * age * .68, pipe.z - .09 - age * 1.85);
+            puff.scale.setScalar(.24 + age * 1.16);
+            puff.material.opacity = smoke * (1 - age) * Math.min(1, age * 8);
+        });
+    }
+
     const raceLight = sky.clone();
     // Stage portraits on the circuit without moving a single recorded path point.
     function renderIntro(spot, index, t) {
+        exhaust.visible = false;
         portraitRoad(index > 0 ? spot : null);
         const subject = index > 0 ? leaders[(index - 1) % leaders.length] : -1;
         meshes.forEach((mesh, i) => {
@@ -857,12 +900,11 @@ async function buildReplay(renderer, container, track, pathEvery, onCamera, onFo
             camera.fov = 46;
             camera.position.copy(overviewPosition(camera.fov)).sub(center).multiplyScalar(1.22 - .12 * t).add(center);
         } else {
-            const [x, y, angle] = spot;
+            const angle = spot[2];
             const car = meshes[subject];
             car.userData.paint(PAINT.car);
             car.userData.opacity(1);
-            car.position.copy(road(x, y, angle));
-            pose(car, [spot], 0, x, y, angle);
+            arrive(car, spot, t);
             target = car.position.clone();
             target.y += .8;
             // Low front dolly, high rear sweep, then a descending three-quarter view.
@@ -886,6 +928,11 @@ async function buildReplay(renderer, container, track, pathEvery, onCamera, onFo
         sky.intensity = index ? 2.4 : 1.5;
         if (!index) highlightCircuit(true);
         drawScene(target, !index);
+        if (subject >= 0) {
+            for (const wheel of meshes[subject].children) {
+                if (wheel.name === 'wheel') wheel.rotation.x = 0;
+            }
+        }
         if (!index) highlightCircuit(false);
         sky.color.copy(raceLight.color);
         sky.groundColor.copy(raceLight.groundColor);
@@ -902,7 +949,7 @@ async function buildReplay(renderer, container, track, pathEvery, onCamera, onFo
         const nowSeconds = performance.now() / 1000;
         trackside.update(nowSeconds);
         weatherFx.update(nowSeconds, camera.position, aerial);
-        ambient.update(nowSeconds, Object.assign(ambientFocus, { x: focusPosition.x, y: focusPosition.y - center.y, z: focusPosition.z }));
+        if (!motion.matches) ambient.update(nowSeconds, Object.assign(ambientFocus, { x: focusPosition.x, y: focusPosition.y - center.y, z: focusPosition.z }));
         if (!warming) renderer.render(scene, camera);
     }
 
