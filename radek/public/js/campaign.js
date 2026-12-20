@@ -17,7 +17,7 @@ const $ = (selector, scope = root) => scope.querySelector(selector);
 const R = data.rules;
 const T = data.tracks;
 const csrf = document.querySelector('meta[name="csrf-token"]').content;
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const OUTCOME = { finished: 'Dojelo', crashed: 'Havárie', stalled: 'Zastavilo', timeout: 'Čas vypršel' };
 const MOMENT = ['start', 'půlka', 'konec'];
@@ -104,7 +104,7 @@ function createStage(host) {
     let view3d = null;
     let view3dTrack = null;
     let is3d = false;
-    let prefer3d = mode === 'test' && !reduce;
+    let prefer3d = mode === 'test' && !motion.matches;
     try {
         const saved = localStorage.getItem('neuroauta.view');
         if (saved) prefer3d = saved === '3d';
@@ -266,7 +266,7 @@ function createStage(host) {
         ctx.drawImage(intro.image, width/2 - (x - box.x)*scale, height/2 - (y - box.y)*scale, size*scale, size*scale);
         if (car >= 0) {
             ctx.setTransform(scale / CELL, 0, 0, scale / CELL, width/2, height/2);
-            const { offset, smoke } = gridArrival(t, reduce);
+            const { offset, smoke } = gridArrival(t, motion.matches);
             ctx.save();
             ctx.rotate(angle);
             ctx.translate(offset * CELL * .32, 0);
@@ -371,7 +371,10 @@ function createStage(host) {
     }
 
     function play() {
-        closeIntro();
+        if (intro) {
+            closeIntro();
+            drawFrame();
+        }
         cancelAnimationFrame(animation);
         showEnd(false);
         if (!shown) return;
@@ -401,13 +404,20 @@ function createStage(host) {
         setPlaying(false);
     }
 
+    motion.addEventListener('change', () => {
+        if (!motion.matches || !shown || (!intro && !playing)) return;
+        closeIntro();
+        pause();
+        run();
+    });
+
     function run(onEnd) {
         clockLabel.textContent = mode === 'training' ? 'Záznam ×2' : 'Záznam';
         elapsed = 0;
         ended = onEnd ?? null;
         if (seek) seek.max = String(shown.last);
         showEnd(false);
-        if (reduce) {
+        if (motion.matches) {
             frame = shown.last;
             drawFrame();
             setPlaying(false);
@@ -426,13 +436,13 @@ function createStage(host) {
     endCard?.querySelector('[data-replay]').addEventListener('click', () => { if (shown) run(); });
     playButton?.addEventListener('click', () => {
         if (playing) pause();
-        else if (!reduce && shown && frame >= shown.last) run();
+        else if (!motion.matches && shown && frame >= shown.last) run();
         else play();
     });
     seek?.addEventListener('input', () => {
         if (!shown) return;
-        if (intro) play();
         frame = Math.min(shown.last, Number(seek.value));
+        if (intro) play();
         showEnd(frame >= shown.last && !playing);
         elapsed = playbackSeconds(frame, data.stepsPerSecond, shown.every, mode);
         drawFrame();
@@ -485,7 +495,7 @@ function createStage(host) {
                 view3d.setCars(replay.cars, replay.best, replay.grid);
                 // Without a picked car the exam is a broadcast that cuts between the cars still racing.
                 view3d.setAutoFocus(mode === 'test' && replay.picked === null);
-                if (mode === 'test' && !reduce) view3d.prepareIntro(photoSpots[replay.track.circuit]);
+                if (mode === 'test' && !motion.matches) view3d.prepareIntro(photoSpots[replay.track.circuit]);
                 if (mode === 'test') await view3d.ready;
                 if (shown !== replay) return;
                 status.textContent = '';
@@ -989,7 +999,12 @@ function tour() {
     });
     go(0);
 }
-if (reduce) $('[data-tour]').hidden = true;
+function syncTourMotion() {
+    if (motion.matches) touring = false;
+    $('[data-tour]').hidden = motion.matches;
+}
+syncTourMotion();
+motion.addEventListener('change', syncTourMotion);
 $('[data-tour]').addEventListener('click', tour);
 
 // ---------- 3 · test ----------
@@ -1066,7 +1081,7 @@ function renderTest(state) {
             pick.addEventListener('click', (event) => {
                 event.stopPropagation();
                 playTest(track, k);
-                $('[data-stage="test"]').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+                $('[data-stage="test"]').scrollIntoView({ behavior: motion.matches ? 'auto' : 'smooth', block: 'start' });
             });
             cell.append(pick);
             row.append(cell);
@@ -1176,7 +1191,7 @@ $('[data-new]').addEventListener('click', () => {
     $('[data-plan-title]').textContent = 'Kam pošleš svůj rozpočet?';
     root.querySelectorAll('[data-choice] [data-value]').forEach((b) => { b.disabled = false; });
     openPlan();
-    root.querySelector('[data-step="plan"]').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+    root.querySelector('[data-step="plan"]').scrollIntoView({ behavior: motion.matches ? 'auto' : 'smooth' });
 });
 
 renderSaved();
