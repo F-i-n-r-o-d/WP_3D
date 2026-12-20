@@ -180,16 +180,13 @@ class CampaignTest extends TestCase
 
     public function test_an_unknown_style_is_rejected(): void
     {
-        try {
-            Plan::fromArray(['start' => 'scratch', 'method' => 'genetic', 'curve' => 'decay', 'style' => 'invalid', 'phases' => [
-                ['track_id' => $this->pool[0]->id, 'generations' => 1, 'cars' => 280],
-                ['track_id' => $this->pool[1]->id, 'generations' => 58, 'cars' => 10],
-                ['track_id' => $this->pool[2]->id, 'generations' => 1, 'cars' => 10],
-            ]]);
-            $this->fail('Expected InvalidArgumentException to be thrown.');
-        } catch (\InvalidArgumentException $e) {
-            // Expected
-        }
+        $this->expectException(\InvalidArgumentException::class);
+
+        Plan::fromArray(['start' => 'scratch', 'method' => 'genetic', 'curve' => 'decay', 'style' => 'invalid', 'phases' => [
+            ['track_id' => $this->pool[0]->id, 'generations' => 1, 'cars' => 280],
+            ['track_id' => $this->pool[1]->id, 'generations' => 58, 'cars' => 10],
+            ['track_id' => $this->pool[2]->id, 'generations' => 1, 'cars' => 10],
+        ]]);
     }
 
     public function test_a_campaign_from_scratch_has_no_starter(): void
