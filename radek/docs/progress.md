@@ -460,3 +460,7 @@ Tomáš called the project done. The campaign, the real circuits with Suzuka, th
 ## 2026-12-20 — School campaign build
 
 The campaign now learns with grip, slope and a target speed. The three selected cars get a skippable 12-second broadcast opening on each test circuit. Verified a fresh SQLite migration and seed, 486 PHP tests with a 768 MB limit and 159 JavaScript tests. The default PHP memory limit was insufficient for the full suite. Use a fresh database or back up before upgrading. The physics reset removes previous training data, race laps, queued jobs and retired presets.
+
+## 2026-12-20 — GT broadcast close-ups
+
+Rebuilt the three GT bodies for the low TV camera. Curved wheel arches, split spokes, fixed calipers and twin exhausts fit in seven meshes per car. Cup uses 5,756 triangles, Endurance 4,620 and Prototype 4,956. Checked ten liveries and the 3D broadcast at 1,200 and 390 CSS pixels in Chromium. Physical phone performance remains unmeasured.
