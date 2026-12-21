@@ -15,6 +15,14 @@ with sync_playwright() as pw:
     ))
     page.goto(sys.argv[1], wait_until="domcontentloaded")
     page.evaluate("""async () => {
+        // Sample at draw time. The portrait wheel pose is restored after rendering.
+        const { Mesh } = await import('three');
+        const before = Mesh.prototype.onBeforeRender;
+        let wheelAngles = [];
+        Mesh.prototype.onBeforeRender = function (...args) {
+            if (this.parent?.name === 'wheel') wheelAngles.push(this.parent.rotation.x);
+            return before.apply(this, args);
+        };
         const { createReplay3D } = await import('/js/replay3d.js');
         const { photoSpots } = await import('/js/race-intro.js');
         const track = JSON.parse(document.querySelector('#track-data').textContent);
@@ -36,14 +44,19 @@ with sync_playwright() as pw:
                     replay.renderIntro(photoSpots[track.circuit][0], -1, .5);
                     replay.renderIntro(undefined, 0, 0);
                     photoSpots[track.circuit].forEach((spot, i) => {
+                        wheelAngles = [];
                         const car = replay.renderIntro(spot, i + 1, .5);
+                        if (!wheelAngles.some(angle => Math.abs(angle) > .01)) throw Error('Static arrival wheels');
                         if (car !== i % count) throw Error('Wrong portrait car');
                     });
                 }
+                wheelAngles = [];
                 replay.render(0.5);
+                if (wheelAngles.some(angle => angle !== 0)) throw Error('Portrait pose leaked into race');
             }
             if (!stage.querySelector('canvas')?.width) throw Error('Missing 3D canvas');
         } finally {
+            Mesh.prototype.onBeforeRender = before;
             replay.dispose();
         }
     }""")

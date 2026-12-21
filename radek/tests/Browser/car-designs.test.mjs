@@ -89,6 +89,7 @@ for (const design of DESIGNS) {
         car.traverse((node) => {
             if (!node.isMesh) return;
             meshes++;
+            assert.ok(node.geometry.attributes.normal.array.every(Number.isFinite), 'finite normals');
             assert.ok(node.geometry.attributes.position.array.every(Number.isFinite), 'finite vertices');
         });
         assert.ok(meshes <= 7, 'keep trim and wheels batched');
@@ -146,6 +147,17 @@ test('ten liveries rotate across campaigns without expanding the three-car field
     for (const livery of seen) {
         const car = buildCar(THREE, livery.design, livery);
         assert.equal(paintMaterials(car)[0].color.getHex(), livery.paint);
+        const wheelColors = new Set();
+        car.getObjectByName('wheel').traverse(node => {
+            if (!node.isMesh) return;
+            const attribute = node.geometry.attributes.color;
+            const color = new THREE.Color();
+            for (let i = 0; i < attribute.count; i++) {
+                wheelColors.add(color.fromBufferAttribute(attribute, i).getHex());
+            }
+        });
+        assert.ok(wheelColors.has(livery.rim), 'spokes match the livery');
+        assert.ok(wheelColors.has(livery.accent), 'centre locks match the livery');
         assert.equal(triCount(car), triCount(buildCar(THREE, livery.design)));
     }
 });

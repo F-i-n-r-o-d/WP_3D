@@ -76,7 +76,7 @@ export function crashPose(age) {
     return _fillPose(age, { roll: 0, pitch: 0, lift: 0, slide: 0, flash: 0, smoke: 0, sparks: 0 });
 }
 
-function makeCircleTexture(THREE) {
+export function makeCircleTexture(THREE) {
     if (typeof document === 'undefined') {
         // Node/test fallback: no canvas, PointsMaterial will render as squares (never called in tests).
         return null;
