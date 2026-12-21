@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Campaign\MysteryBrains;
 use App\Models\Generation;
+use App\Models\SavedBrain;
 use App\Models\Track;
 use App\Models\TrainingRun;
 use App\Neuro\Evolution;
@@ -82,17 +83,24 @@ class TrainingService
     }
 
     /**
-     * Trains $count more generations and returns them.
+     * Trains $count more generations and returns them. Every car also drives the $rehearse
+     * tracks, and its fitness there adds to its fitness on the run's own track: a campaign keeps
+     * the cars good at the tracks of its earlier phases instead of forgetting them.
      *
+     * @param  iterable<Track>  $rehearse
      * @return list<Generation>
      */
-    public function train(TrainingRun $run, int $count): array
+    public function train(TrainingRun $run, int $count, iterable $rehearse = []): array
     {
         $simulation = $this->simulation($run, $run->track);
+        $rehearsals = [];
+        foreach ($rehearse as $track) {
+            $rehearsals[] = $this->simulation($run, $track);
+        }
         $created = [];
 
         // All generations of one request are saved together or not at all.
-        DB::transaction(function () use ($run, $count, $simulation, &$created) {
+        DB::transaction(function () use ($run, $count, $simulation, $rehearsals, &$created) {
             TrainingRun::whereKey($run->id)->lockForUpdate()->firstOrFail();
             $previous = $run->latestGeneration()->first();
             for ($i = 0; $i < $count; $i++) {
@@ -102,7 +110,7 @@ class TrainingService
                     // The run's population may have changed since the last generation (a campaign phase).
                     : $this->evolution($run, $number)->nextGeneration($previous->genomes, $this->fitness($run, $previous), $run->population_size);
 
-                $previous = $this->evaluate($run, $simulation, $number, $genomes);
+                $previous = $this->evaluate($run, $simulation, $number, $genomes, $rehearsals);
                 $created[] = $previous;
             }
         });
@@ -215,7 +223,7 @@ class TrainingService
 
         return Cache::remember("record:{$generation->id}:{$layout}", now()->addDay(), function () use ($run, $generation, $track) {
             $simulation = $this->simulation($run, $track);
-            $genome = $generation->bestGenome($this->fitness($run, $generation));
+            $genome = $generation->bestGenome($this->fitnessHere($run, $generation));
             [$car] = $simulation->run([$genome], recordPaths: true);
 
             // The track may have been edited since that lap was driven.
@@ -385,7 +393,7 @@ class TrainingService
         }
 
         $simulation = $this->simulation($run, $track);
-        $genome = $generation->bestGenome($this->fitness($run, $generation));
+        $genome = $generation->bestGenome($this->fitnessHere($run, $generation));
         [$car] = $simulation->run([$genome], recordPaths: true);
 
         return [
@@ -398,9 +406,24 @@ class TrainingService
 
     /**
      * The fitness of every car of a generation on $track (the track it trained on when none is
-     * named). That one is saved with the generation; any other track is driven now.
+     * named). That one is saved with the generation, in a campaign together with the tracks it
+     * rehearsed (train()); any other track is driven now.
      * Generations saved before per-car fitness was stored are driven again as well.
      */
+    /**
+     * The fitness of every car on the generation's own track alone. A campaign saves fitness summed
+     * with the rehearsed tracks, so its best car there may crash on this one; a lap replayed as a
+     * record or a race opponent must be the car that is best here.
+     */
+    private function fitnessHere(TrainingRun $run, Generation $generation): array
+    {
+        if ($run->campaign()->exists()) {
+            return array_column($this->simulation($run, $generation->trainedOn())->run($generation->genomes), 'fitness');
+        }
+
+        return $this->fitness($run, $generation);
+    }
+
     private function fitness(TrainingRun $run, Generation $generation, ?Track $track = null): array
     {
         if ($generation->fitness !== null && ($track === null || $track->id === $generation->track_id)) {
@@ -410,10 +433,16 @@ class TrainingService
         return array_column($this->simulation($run, $track ?? $generation->trainedOn())->run($generation->genomes), 'fitness');
     }
 
-    private function evaluate(TrainingRun $run, Simulation $simulation, int $number, array $genomes): Generation
+    /** @param  list<Simulation>  $rehearsals */
+    private function evaluate(TrainingRun $run, Simulation $simulation, int $number, array $genomes, array $rehearsals = []): Generation
     {
         $results = $simulation->run($genomes);
         $fitness = array_column($results, 'fitness');
+        foreach ($rehearsals as $rehearsal) {
+            foreach ($rehearsal->run($genomes) as $i => $result) {
+                $fitness[$i] += $result['fitness'];
+            }
+        }
         $finishedSteps = [];
 
         foreach ($results as $result) {
@@ -538,11 +567,19 @@ class TrainingService
             throw new \InvalidArgumentException('A brain can only be transferred to a run with the same hidden layer size.');
         }
 
-        if ($run->starter !== null && MysteryBrains::hidden() !== $run->hidden_size) {
+        $saved = SavedBrain::idFromStart($run->starter);
+        if ($saved !== null) {
+            // Scoped to the run's owner: a run never starts from somebody else's brain.
+            $brain = SavedBrain::query()->where('user_id', $run->user_id)->findOrFail($saved);
+            if ($brain->hidden_size !== $run->hidden_size) {
+                throw new \InvalidArgumentException('A saved brain fits only a run with its own hidden layer size.');
+            }
+        } elseif ($run->starter !== null && MysteryBrains::hidden() !== $run->hidden_size) {
             throw new \InvalidArgumentException('A mystery brain fits only a run with its own hidden layer size.');
         }
 
         $starter = match (true) {
+            $saved !== null => $brain->genome,
             $run->starter !== null => MysteryBrains::genome($run->starter),
             $parentGeneration !== null => $parentGeneration->bestGenome($this->fitness($parent, $parentGeneration)),
             default => null,

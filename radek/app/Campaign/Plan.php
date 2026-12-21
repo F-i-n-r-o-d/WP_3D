@@ -2,6 +2,7 @@
 
 namespace App\Campaign;
 
+use App\Models\SavedBrain;
 use InvalidArgumentException;
 use OutOfRangeException;
 
@@ -28,7 +29,7 @@ final class Plan
     /** Below this a generation is too small to breed from. */
     public const MIN_CARS = 10;
 
-    /** Where the first generation comes from: random weights, or one of the three mystery brains. */
+    /** Where the first generation comes from: random weights, or one of the three mystery brains. A brain the player saved is "saved:<id>" (App\\Models\\SavedBrain). */
     public const STARTS = ['scratch', 'brain_1', 'brain_2', 'brain_3'];
 
     /** How a generation is made from the one before (the optimizers of App\Neuro\Evolution). */
@@ -36,6 +37,9 @@ final class Plan
 
     /** The learning curve: how the mutation strength changes over the 60 generations. */
     public const CURVES = ['constant', 'decay', 'restarts'];
+
+    /** How training scores cars: distance_time, distance, or speed. */
+    public const STYLES = ['distance_time', 'distance', 'speed'];
 
     /** Hidden neurons of every campaign brain: the size the mystery brains were trained with. */
     public const HIDDEN = 8;
@@ -58,6 +62,7 @@ final class Plan
         private readonly string $start,
         private readonly string $method,
         private readonly string $curve,
+        private readonly string $style,
         private readonly array $phases,
     ) {}
 
@@ -69,9 +74,15 @@ final class Plan
     public static function fromArray(array $data): self
     {
         foreach (['start' => self::STARTS, 'method' => self::METHODS, 'curve' => self::CURVES] as $key => $allowed) {
-            if (! in_array($data[$key] ?? null, $allowed, true)) {
+            $savedBrain = $key === 'start' && is_string($data[$key] ?? null) && SavedBrain::idFromStart($data[$key]) !== null;
+            if (! $savedBrain && ! in_array($data[$key] ?? null, $allowed, true)) {
                 throw new InvalidArgumentException("The plan's {$key} must be one of: ".implode(', ', $allowed).'.');
             }
+        }
+
+        $style = $data['style'] ?? 'distance_time';
+        if (! in_array($style, self::STYLES, true)) {
+            throw new InvalidArgumentException("The plan's style must be one of: ".implode(', ', self::STYLES).'.');
         }
 
         $phases = $data['phases'] ?? null;
@@ -111,13 +122,13 @@ final class Plan
             throw new InvalidArgumentException('The cars of the plan must add up to exactly '.self::CARS.'.');
         }
 
-        return new self($data['start'], $data['method'], $data['curve'], $clean);
+        return new self($data['start'], $data['method'], $data['curve'], $style, $clean);
     }
 
-    /** @return array{start: string, method: string, curve: string, phases: list<array{track_id: int, generations: int, cars: int}>} */
+    /** @return array{start: string, method: string, curve: string, style: string, phases: list<array{track_id: int, generations: int, cars: int}>} */
     public function toArray(): array
     {
-        return ['start' => $this->start, 'method' => $this->method, 'curve' => $this->curve, 'phases' => $this->phases];
+        return ['start' => $this->start, 'method' => $this->method, 'curve' => $this->curve, 'style' => $this->style, 'phases' => $this->phases];
     }
 
     public function start(): string
@@ -133,6 +144,11 @@ final class Plan
     public function curve(): string
     {
         return $this->curve;
+    }
+
+    public function style(): string
+    {
+        return $this->style;
     }
 
     /**

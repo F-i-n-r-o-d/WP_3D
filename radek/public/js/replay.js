@@ -1,6 +1,7 @@
 // Draws cars driving along their recorded paths. Used by the run page and the home page.
 
 import { CELL } from './track.js';
+import { approachLevel } from './overpass.js';
 import { sensorRays } from './sensors.js';
 
 // How many frames the crash and finish rings stay around a stopped car.
@@ -27,7 +28,7 @@ export function drawCars(ctx, cars, best, frame, { track = null, sensors = null 
     const bestCar = cars[best];
     if (bestCar && track && sensors && frame < bestCar.path.length - 1) {
         const [x, y, angle] = carAt(bestCar.path, frame);
-        drawSensors(ctx, x, y, sensorRays(track, sensors, x, y, angle), sensors.range);
+        drawSensors(ctx, x, y, sensorRays(track, sensors, x, y, angle, approachLevel(track, bestCar.path, frame)), sensors.range);
     }
 
     // Trails first, then marks, then car bodies, so nothing hides a mark.

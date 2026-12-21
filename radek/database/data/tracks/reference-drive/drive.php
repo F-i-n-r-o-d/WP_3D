@@ -30,7 +30,9 @@ foreach ($circuits as $key => $circuit) {
     $cfg = $baseCfg;
     $cfg['max_steps'] = (int) $circuit['max_steps'];
 
-    $grid = TrackGrid::fromText(file_get_contents($repo.'/database/data/tracks/'.$circuit['file']));
+    $cells = TrackGrid::fromText(file_get_contents($repo.'/database/data/tracks/'.$circuit['file']));
+    $heights = json_decode(file_get_contents($repo.'/database/data/tracks/'.$circuit['heights']), true, flags: JSON_THROW_ON_ERROR);
+    $grid = new TrackGrid($cells->width(), $cells->height(), $cells->cells(), $heights);
     $t0 = microtime(true);
     $r = driveCircuit($circuit, $grid, $cfg);
     $elapsed = microtime(true) - $t0;

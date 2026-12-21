@@ -52,7 +52,7 @@ class GoogleLoginTest extends TestCase
     {
         $this->googleSends(['email' => 'Tomas@Example.com']);
 
-        $this->get('/auth/google/callback')->assertRedirect(route('home'));
+        $this->get('/auth/google/callback')->assertRedirect(route('campaign.page'));
 
         $user = User::sole();
         $this->assertAuthenticatedAs($user);
@@ -95,7 +95,7 @@ class GoogleLoginTest extends TestCase
         $user = User::factory()->create(['email' => 'tomas@example.com', 'password' => 'strangers-password']);
         $this->googleSends();
 
-        $this->get('/auth/google/callback')->assertRedirect(route('home'))->assertSessionHas('status');
+        $this->get('/auth/google/callback')->assertRedirect(route('campaign.page'))->assertSessionHas('status');
         $this->post('/logout');
 
         $this->post('/login', ['email' => 'tomas@example.com', 'password' => 'strangers-password'])
@@ -112,7 +112,7 @@ class GoogleLoginTest extends TestCase
         $hash = $user->password;
         $this->googleSends();
 
-        $this->get('/auth/google/callback')->assertRedirect(route('home'));
+        $this->get('/auth/google/callback')->assertRedirect(route('campaign.page'));
 
         $this->assertSame($hash, $user->fresh()->password);
     }

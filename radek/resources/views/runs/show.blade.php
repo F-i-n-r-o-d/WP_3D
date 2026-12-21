@@ -73,7 +73,7 @@
             <div class="cam-bar" data-cams role="group" aria-label="Kamera" hidden></div>
 
             <aside class="brain" data-brain hidden aria-label="Neuronová síť sledovaného auta">
-                <h2>Mozek <span data-brain-name></span> <small>6 vstupů → {{ $run->hidden_size }} neuronů → řízení</small></h2>
+                <h2>Mozek <span data-brain-name></span> <small>{{ config('neuro.inputs') }} vstupů → {{ $run->hidden_size }} neuronů → řízení</small></h2>
                 <canvas data-brain-canvas aria-hidden="true"></canvas>
                 <dl class="brain-out">
                     <div><dt>Zatáčení</dt><dd data-steer>–</dd><span class="gauge"><i data-steer-gauge></i></span></div>

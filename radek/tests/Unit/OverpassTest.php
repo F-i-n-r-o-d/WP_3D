@@ -33,7 +33,7 @@ final class OverpassTest extends TestCase
         $car->step(0, 0, $grid);
         self::assertTrue($car->alive);
         self::assertSame('U', $car->level);
-        self::assertSame([3 / 20, 1 / 20, 1.0], $car->sensors($grid));
+        self::assertSame([3 / 20, 1 / 20, 1.0, 1.0, 0.0], $car->sensors($grid)); // two rays, speed, grip, slope
         $car->step(1, 0, $grid);
         self::assertFalse($car->alive);
     }

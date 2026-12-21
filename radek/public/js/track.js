@@ -29,7 +29,7 @@ const COLORS = {
 
 /** One flat colour per cell type, for quick drawing while the editor brush moves. */
 export const FLAT_COLORS = {
-    '.': COLORS.grass, '#': COLORS.asphalt, m: COLORS.mud, i: COLORS.ice,
+    '.': COLORS.grass, '#': COLORS.asphalt, s: COLORS.asphalt, m: COLORS.mud, i: COLORS.ice,
     w: COLORS.water, b: COLORS.bridge, F: '#ECEDEE',
 };
 
@@ -60,7 +60,7 @@ export const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
  * With `grass: false` the grass stays transparent and the page's CSS draws it (previews).
  * With `trackside: false` the painted tyre stacks and barriers are left out (3D places models there).
  */
-export function drawTrack(track, box, scale, { grass = true, trackside = true } = {}) {
+export function drawTrack(track, box, scale, { grass = true, trackside = true, crisp = false } = {}) {
     const px = CELL * scale; // device pixels per cell
     const width = Math.round(box.width * px);
     const height = Math.round(box.height * px);
@@ -76,8 +76,8 @@ export function drawTrack(track, box, scale, { grass = true, trackside = true } 
         const mask = blank();
         const g = mask.getContext('2d');
         g.fillStyle = '#fff';
-        for (let y = box.y; y < box.y + box.height; y++) {
-            for (let x = box.x; x < box.x + box.width; x++) {
+        for (let y = Math.max(0, box.y); y < Math.min(track.height, box.y + box.height); y++) {
+            for (let x = Math.max(0, box.x); x < Math.min(track.width, box.x + box.width); x++) {
                 if (test(track.cells[y * track.width + x])) {
                     // +1 px overlap so neighbouring squares leave no hairline gap
                     g.fillRect((x - box.x) * px, (y - box.y) * px, px + 1, px + 1);
@@ -100,7 +100,7 @@ export function drawTrack(track, box, scale, { grass = true, trackside = true } 
         const level = cut * 255;
         for (let i = 3; i < a.length; i += 4) {
             // a short ramp instead of a hard cut, so the edge is anti-aliased
-            a[i] = Math.max(0, Math.min(255, (a[i] - level) * 8 + 128));
+            a[i] = Math.max(0, Math.min(255, (a[i] - level) * (crisp ? 64 : 8) + 128));
         }
         g.putImageData(image, 0, 0);
         return out;

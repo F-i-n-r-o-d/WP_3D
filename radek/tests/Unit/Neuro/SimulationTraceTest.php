@@ -36,7 +36,8 @@ final class SimulationTraceTest extends TestCase
 
             $this->assertCount(count($traced['path']), $traced['trace'], $name);
 
-            $rowLength = $this->config['inputs'] + self::HIDDEN + $this->config['outputs'];
+            // Inputs, hidden values, outputs and the pedal the car pressed.
+            $rowLength = $this->config['inputs'] + self::HIDDEN + $this->config['outputs'] + 1;
 
             foreach ($traced['trace'] as $index => $row) {
                 $this->assertCount($rowLength, $row, $name . ' row ' . $index);
@@ -62,7 +63,7 @@ final class SimulationTraceTest extends TestCase
             foreach ($this->simulation()->trace($genome)['trace'] as $index => $row) {
                 $inputs = array_slice($row, 0, $this->config['inputs']);
                 $hidden = array_slice($row, $this->config['inputs'], self::HIDDEN);
-                $outputs = array_slice($row, $this->config['inputs'] + self::HIDDEN);
+                $outputs = array_slice($row, $this->config['inputs'] + self::HIDDEN, $this->config['outputs']);
                 $pass = $network->activations($inputs);
 
                 foreach ($outputs as $i => $value) {
@@ -74,6 +75,36 @@ final class SimulationTraceTest extends TestCase
                 }
             }
         }
+    }
+
+    public function test_the_pedal_moves_at_most_pedal_rate_per_step(): void
+    {
+        $config = ['path_every' => 1] + $this->config;
+        $simulation = new Simulation(new TrackGrid(301, 1, str_repeat('#', 300) . 'F'), 0, 0, 0.0, self::HIDDEN, $config);
+        $length = NeuralNetwork::genomeLength($config['inputs'], self::HIDDEN, $config['outputs']);
+        $pedalAt = $config['inputs'] + self::HIDDEN + $config['outputs'];
+        mt_srand(77);
+        $moved = 0.0;
+
+        for ($car = 0; $car < 30; $car++) {
+            $genome = [];
+
+            for ($i = 0; $i < $length; $i++) {
+                $genome[] = mt_rand() / mt_getrandmax() * 4 - 2;
+            }
+
+            $pedals = array_column($simulation->trace($genome)['trace'], $pedalAt);
+
+            for ($i = 1; $i < count($pedals); $i++) {
+                $this->assertLessThanOrEqual($config['pedal_rate'] + 0.002, abs($pedals[$i] - $pedals[$i - 1]), "car {$car} step {$i}");
+                $this->assertLessThanOrEqual(1.0, abs($pedals[$i]));
+            }
+
+            $moved = max($moved, max(array_map('abs', $pedals)));
+        }
+
+        // The foot does move: some car presses the pedal all the way.
+        $this->assertSame(1.0, $moved);
     }
 
     public function test_forward_returns_the_same_outputs_as_activations(): void

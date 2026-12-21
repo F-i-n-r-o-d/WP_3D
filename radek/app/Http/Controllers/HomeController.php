@@ -16,7 +16,7 @@ class HomeController extends Controller
             'lastRun' => $request->user()?->trainingRuns()->outsideCampaigns()->with(['track', 'latestGeneration'])->latest('updated_at')->first(),
             'demo' => $demo->build(),
             'records' => Track::records(),
-            'presets' => Track::whereNotNull('difficulty')->where('is_public', true)->trainable()->orderBy('id')->get(),
+            'presets' => Track::whereNotNull('difficulty')->where('is_public', true)->trainable()->easiestFirst()->get(),
         ]);
     }
 }

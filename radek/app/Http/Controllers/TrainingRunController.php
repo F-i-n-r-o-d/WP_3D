@@ -159,7 +159,7 @@ class TrainingRunController extends Controller
         // An exam track is not a choice, so it is left out here as well.
         $trainTracks = Track::where(fn ($query) => $query->whereNotNull('difficulty')->whereNull('user_id'))
             ->orWhere('user_id', $request->user()->id)
-            ->orderByRaw('difficulty is null')->orderBy('id')
+            ->easiestFirst()
             ->get()->push($run->track, $track)->filter(fn (Track $choice) => ! $choice->is_exam)->unique('id');
 
         // ?compare=<id>: a single positive integer naming one of the runs above, otherwise 404.

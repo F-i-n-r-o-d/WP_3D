@@ -13,7 +13,7 @@ final class EvolutionLineageTest extends TestCase
 
     private const GENOME_LENGTH = 12;
 
-    private const EXPECTED_MD5 = 'ded0247d49ec4aa6610a482192c9a8f7';
+    private const EXPECTED_MD5 = '68215e55eba3c0b620ccc8ccce2656a2';
 
     /**
      * @return list<list<float>>

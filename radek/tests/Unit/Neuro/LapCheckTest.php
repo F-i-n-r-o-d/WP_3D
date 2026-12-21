@@ -38,17 +38,23 @@ class LapCheckTest extends TestCase
         $this->assertNull($this->steps(str_repeat('2', 18)));
     }
 
-    public function test_a_lap_driven_with_the_browser_physics_passes_on_the_hard_preset(): void
+    public function test_a_lap_driven_with_the_browser_physics_passes_on_the_monaco_circuit(): void
     {
-        // Keys driven with public/js/race-physics.js by a scripted driver (a beam search that keeps
-        // the 300 cars closest to the finish each step) on Průsmyk: 585 steps to the finish.
-        $preset = (require database_path('data/tracks/presets.php'))['hard'];
-        $grid = TrackGrid::fromText(file_get_contents(database_path('data/tracks/'.$preset['file'])));
-        $inputs = trim(file_get_contents(base_path('tests/Fixtures/hard-lap.txt')));
+        // Keys driven with public/js/race-physics.js on Monaco, one key code per step: 946 steps to the finish.
+        $circuits = json_decode(file_get_contents(database_path('data/tracks/circuits.json')), true, flags: JSON_THROW_ON_ERROR);
+        $circuit = $circuits['monaco'];
+        $grid = TrackGrid::fromText(file_get_contents(database_path('data/tracks/'.$circuit['file'])));
+        if (isset($circuit['heights'])) {
+            $heights = json_decode(file_get_contents(database_path('data/tracks/'.$circuit['heights'])), true, flags: JSON_THROW_ON_ERROR);
+            $grid = new TrackGrid($grid->width(), $grid->height(), $grid->cells(), $heights);
+        }
 
-        $steps = LapCheck::steps($grid, $preset['start_x'], $preset['start_y'], $preset['start_angle'], $inputs, config('neuro'));
+        $config = config('neuro');
+        $config['max_steps'] = $circuit['max_steps'];
 
-        $this->assertSame(585, $steps);
+        $steps = LapCheck::steps($grid, $circuit['start_x'], $circuit['start_y'], $circuit['start_angle'], trim(file_get_contents(base_path('tests/Fixtures/monaco-lap.txt'))), $config);
+
+        $this->assertSame(946, $steps);
     }
 
     #[DataProvider('brokenInputs')]

@@ -11,38 +11,41 @@ use Random\Engine\Mt19937;
 use Random\Randomizer;
 
 /**
- * Trains the starter model on a preset track and saves the best genome (F17).
+ * Trains the starter model on a circuit and saves the best genome (F17).
  * The seeder later puts it into the database, so users can start from it instead of random weights.
  */
 class PretrainCommand extends Command
 {
     protected $signature = 'neuro:pretrain
-        {--track=easy : Key of the preset track}
+        {--track=red-bull-ring : Key of the circuit}
         {--generations=150}
         {--population=30}
         {--hidden=6}
         {--mutation-rate=0.1}
         {--mutation-strength=0.3}
-        {--seed=1}';
+        {--seed=1}
+        {--output= : Where to write the saved model (default: the circuit starter file)}';
 
-    protected $description = 'Train the starter model on a preset track and save it under database/data';
+    protected $description = 'Train the starter model on a circuit and save it under database/data';
 
     public function handle(): int
     {
         $config = config('neuro');
-        $presets = require database_path('data/tracks/presets.php');
-        $track = $this->option('track');
-        if (! isset($presets[$track])) {
-            $this->error('Unknown preset: '.$track);
+        $circuits = json_decode(file_get_contents(database_path('data/tracks/circuits.json')), true, flags: JSON_THROW_ON_ERROR);
+        $track = (string) $this->option('track');
+        if (! isset($circuits[$track])) {
+            $this->error('Unknown circuit: '.$track);
 
             return self::FAILURE;
         }
-        $preset = $presets[$track];
-        $grid = TrackGrid::fromText(file_get_contents(database_path('data/tracks/'.$preset['file'])));
+        $circuit = $circuits[$track];
+        $grid = $this->circuitGrid($circuit);
 
         $hidden = (int) $this->option('hidden');
         $seed = (int) $this->option('seed');
-        $simulation = new Simulation($grid, $preset['start_x'], $preset['start_y'], $preset['start_angle'], $hidden, $config);
+        // A real circuit has its own step limit; the fixed config value no longer applies.
+        $config = array_merge($config, isset($circuit['max_steps']) ? ['max_steps' => $circuit['max_steps']] : []);
+        $simulation = new Simulation($grid, $circuit['start_x'], $circuit['start_y'], $circuit['start_angle'], $hidden, $config);
         $genomeLength = NeuralNetwork::genomeLength($config['inputs'], $hidden, $config['outputs']);
 
         $population = $this->firstPopulation($seed, (int) $this->option('population'), $genomeLength);
@@ -78,12 +81,27 @@ class PretrainCommand extends Command
             // Full precision: a rounded genome drives a slightly different path (see PretrainedModelTest).
             'genome' => $best['genome'],
         ];
-        $filename = $preset['starter'];
-        file_put_contents(database_path('data/'.$filename), json_encode($output, JSON_PRETTY_PRINT)."\n");
+        $filename = (string) $this->option('output');
+        if ($filename === '') {
+            $filename = database_path('data/'.($circuit['starter'] ?? $track.'.json'));
+        }
+        file_put_contents($filename, json_encode($output, JSON_PRETTY_PRINT)."\n");
 
         $this->info(sprintf('Saved best car from generation %d (fitness %.1f, finished: %s).', $best['generation'], $best['fitness'], $best['finished'] ? 'yes' : 'no'));
 
         return self::SUCCESS;
+    }
+
+    /** A circuit grid: the .txt cells plus the terrain heights when the circuit has them. */
+    private function circuitGrid(array $circuit): TrackGrid
+    {
+        $grid = TrackGrid::fromText(file_get_contents(database_path('data/tracks/'.$circuit['file'])));
+        if (isset($circuit['heights'])) {
+            $heights = json_decode(file_get_contents(database_path('data/tracks/'.$circuit['heights'])), true, flags: JSON_THROW_ON_ERROR);
+            $grid = new TrackGrid($grid->width(), $grid->height(), $grid->cells(), $heights);
+        }
+
+        return $grid;
     }
 
     /** A new Randomizer for each generation, seeded with seed + generation number (see docs/architektura.md). */

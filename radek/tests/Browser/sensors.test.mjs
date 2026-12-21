@@ -85,7 +85,7 @@ const { expected, sensors } = JSON.parse(output);
 
 test('sensor rays match PHP on road, grass, water, and beyond the grid', () => {
     assert.equal(sensors.angles.length, 5);
-    assert.equal(sensors.drivable, '#mibF');
+    assert.equal(sensors.drivable, '#smibF');
 
     tracks.forEach((track, trackIndex) => {
         track.poses.forEach(([x, y, angle], poseIndex) => {

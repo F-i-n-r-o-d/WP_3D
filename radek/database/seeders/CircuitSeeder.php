@@ -42,6 +42,14 @@ class CircuitSeeder extends Seeder
             $track->circuit = $key;
             $track->is_exam = $key === self::EXAM;
             $track->max_steps = $circuit['max_steps'];
+            $track->difficulty = $circuit['difficulty'] ?? null;
+            if (isset($circuit['heights'])) {
+                $track->heights = json_decode(
+                    file_get_contents(database_path('data/tracks/'.$circuit['heights'])),
+                    true,
+                    flags: JSON_THROW_ON_ERROR,
+                );
+            }
             $track->save();
         }
     }

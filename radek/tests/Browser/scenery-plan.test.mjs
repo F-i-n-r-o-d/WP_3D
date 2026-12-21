@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { bendRatio, planScenery, SIZES } from '../../public/js/scenery-plan.js';
@@ -19,6 +18,8 @@ const SIZE_OF = {
     crowd: SIZES.crowd,
     tents: SIZES.tent,
     trucks: SIZES.truck,
+    camTowers: SIZES.camTower,
+    masts: SIZES.mast,
 };
 
 /** A track from a function that says which cells are road; the finish is a column at x = 140. */
@@ -42,19 +43,6 @@ const uTurn = makeTrack((x, y) => {
 uTurn.cells = uTurn.cells.replaceAll('F', '#');
 uTurn.cells = uTurn.cells.split('').map((c, i) => (c === '#' && i % WIDTH <= 22 && Math.floor(i / WIDTH) >= 60 ? 'F' : c)).join('');
 
-function presets() {
-    // The preset list is PHP (database/data/tracks/presets.php); PHP is installed wherever the app runs.
-    const file = new URL('../../database/data/tracks/presets.php', import.meta.url).pathname;
-    const list = Object.values(JSON.parse(execFileSync('php', ['-r', `echo json_encode(require '${file}');`], { encoding: 'utf8' })));
-    return list.map((p) => ({
-        name: p.file,
-        track: {
-            width: WIDTH, height: HEIGHT, start_x: p.start_x, start_y: p.start_y, start_angle: p.start_angle,
-            cells: readFileSync(new URL(`../../database/data/tracks/${p.file}`, import.meta.url), 'utf8').replace(/\s/g, ''),
-        },
-    }));
-}
-
 function circuits() {
     const list = JSON.parse(readFileSync(new URL('../../database/data/tracks/circuits.json', import.meta.url), 'utf8'));
     return Object.values(list).map((c) => {
@@ -76,6 +64,13 @@ function coveredCells(item, [along, across]) {
         }
     }
     return out;
+}
+
+/** Pairwise spacing of prop positions, in cells. */
+function assertSpaced(list, min, what) {
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+        assert.ok(Math.hypot(list[i].x - list[j].x, list[i].y - list[j].y) >= min, `${what}: spots ${i} and ${j} closer than ${min}`);
+    }
 }
 
 test('a straight road measures about 1, the outside of a bend less and the apex more', () => {
@@ -106,20 +101,25 @@ test('a hairpin gets barriers on the outside and kerbs on the inside', () => {
     assert.ok(kerbs.every((p) => radius(p) < 10));
 });
 
-test('on every preset and circuit no prop stands on the road, on water or on another prop', () => {
-    for (const { name, track } of [...presets(), ...circuits()]) {
+test('on every circuit no prop stands on the road, on water or on another prop', () => {
+    for (const { name, track } of circuits()) {
         const plan = planScenery(track);
         const owner = new Map();
-        for (const [kind, size] of Object.entries(SIZE_OF)) {
-            plan[kind].forEach((item, k) => {
-                for (const [x, y] of coveredCells(item, size)) {
-                    assert.equal(track.cells[y * track.width + x], '.', `${name}: ${kind} on ${track.cells[y * track.width + x]} at ${x},${y}`);
-                    const key = y * track.width + x;
-                    const other = owner.get(key);
-                    assert.ok(!other || other.startsWith(`${kind}:`), `${name}: ${kind} overlaps ${other} at ${x},${y}`);
-                    owner.set(key, `${kind}:${k}`);
-                }
-            });
+        // Every prop: the flat lists from SIZE_OF plus the tent and van of each camp cluster.
+        const entries = [];
+        for (const [kind, size] of Object.entries(SIZE_OF)) for (const item of plan[kind]) entries.push([kind, size, item]);
+        for (const camp of plan.camps) {
+            for (const tent of camp.tents) entries.push(['campTent', SIZES.campTent, tent]);
+            entries.push(['camper', SIZES.camper, camp.van]);
+        }
+        for (const [kind, size, item] of entries) {
+            for (const [x, y] of coveredCells(item, size)) {
+                assert.equal(track.cells[y * track.width + x], '.', `${name}: ${kind} on ${track.cells[y * track.width + x]} at ${x},${y}`);
+                const key = y * track.width + x;
+                const other = owner.get(key);
+                assert.ok(!other || other.startsWith(`${kind}:`), `${name}: ${kind} overlaps ${other} at ${x},${y}`);
+                owner.set(key, `${kind}:`);
+            }
         }
         assert.ok(plan.stands.length >= 1, `${name}: no grandstand`);
         assert.ok(plan.pitWall.length >= 3, `${name}: no pit wall`);
@@ -131,7 +131,7 @@ test('Suzuka keeps the same cones, marshal posts and flags on every visit', () =
     const plan = planScenery(track);
     const again = planScenery(track);
 
-    for (const kind of ['cones', 'posts', 'flags', 'boards', 'crowd', 'tents', 'trucks']) {
+    for (const kind of ['cones', 'posts', 'flags', 'boards', 'crowd', 'tents', 'trucks', 'camTowers', 'camps', 'masts']) {
         assert.ok(plan[kind].length > 0, `suzuka: no ${kind}`);
         assert.deepEqual(plan[kind], again[kind]);
     }
@@ -148,5 +148,42 @@ test('every circuit gets at least one board and one crowd spot', () => {
         const plan = planScenery(track);
         assert.ok(plan.boards.length >= 1, `${name}: no boards (crowd ${plan.crowd.length})`);
         assert.ok(plan.crowd.length >= 1, `${name}: no crowd (boards ${plan.boards.length})`);
+    }
+});
+
+test('camera towers, camps and masts obey their caps and spacing', () => {
+    for (const { name, track } of circuits()) {
+        const plan = planScenery(track);
+        assert.ok(plan.camTowers.length <= 40, `${name}: ${plan.camTowers.length} camTowers`);
+        assert.ok(plan.camps.length <= 30, `${name}: ${plan.camps.length} camps`);
+        assert.ok(plan.masts.length <= 16, `${name}: ${plan.masts.length} masts`);
+        assertSpaced(plan.camTowers, 30, `${name}: camTower`);
+        assertSpaced(plan.masts, 10, `${name}: mast`);
+        for (let i = 0; i < plan.camps.length; i++) for (let j = i + 1; j < plan.camps.length; j++) {
+            assert.ok(Math.hypot(plan.camps[i].x - plan.camps[j].x, plan.camps[i].y - plan.camps[j].y) >= 25,
+                `${name}: camps ${i} and ${j} closer than 25`);
+        }
+        for (const camp of plan.camps) {
+            assert.ok(camp.tents.length >= 3 && camp.tents.length <= 6, `${name}: camp with ${camp.tents.length} tents`);
+            assert.ok(camp.van, `${name}: camp without a van`);
+        }
+    }
+});
+
+test('a straight has no camera towers, a hairpin has some, and masts follow the cap', () => {
+    const plan = planScenery(straight);
+    assert.equal(plan.camTowers.length, 0);
+    assert.ok(plan.masts.length > 0 && plan.masts.length <= 16, `masts ${plan.masts.length}`);
+    const hairpin = planScenery(uTurn);
+    assert.ok(hairpin.camTowers.length > 0, `hairpin towers ${hairpin.camTowers.length}`);
+    assert.ok(hairpin.camps.length > 0, `hairpin camps ${hairpin.camps.length}`);
+});
+
+// A circuit with hairpins: baku. row() must not stack props of the same row list.
+test('no two props of the same row list stack on baku', () => {
+    const { track } = circuits().find(({ name }) => name === 'baku.txt');
+    const plan = planScenery(track);
+    for (const [kind, size] of [['tyres', SIZES.tyres], ['foam', SIZES.foam], ['fences', SIZES.fence], ['boards', SIZES.board], ['crowd', SIZES.crowd]]) {
+        assertSpaced(plan[kind], 0.95 * size[0], `baku: ${kind}`);
     }
 });

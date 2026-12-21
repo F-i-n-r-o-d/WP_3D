@@ -41,4 +41,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(TrainingRun::class);
     }
+
+    public function savedBrains(): HasMany
+    {
+        return $this->hasMany(SavedBrain::class);
+    }
 }

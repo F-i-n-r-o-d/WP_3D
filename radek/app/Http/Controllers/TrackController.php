@@ -28,7 +28,7 @@ class TrackController extends Controller
                 ->when(! $user?->is_admin, fn ($query) => $query->where('is_public', true))
                 ->trainable() // an exam track is never a choice
                 ->withCount($myRuns)
-                ->orderBy('id')
+                ->easiestFirst()
                 ->get(),
             // The real circuits, which the campaign trains on; the exam circuit stays out like every exam track.
             'circuits' => Track::whereNotNull('circuit')

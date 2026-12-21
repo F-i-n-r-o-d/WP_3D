@@ -29,9 +29,9 @@ const MUTATION_STRENGTH = 0.5;
 
 // Each brain: a seed and the tracks it trains on in order, as [how to find the track, generations].
 const RECIPES = [
-    'brain_1' => ['seed' => 1101, 'stages' => [[['difficulty' => 'medium'], 40], [['difficulty' => 'hard'], 80]]],
-    'brain_2' => ['seed' => 3303, 'stages' => [[['difficulty' => 'easy'], 120]]],
-    'brain_3' => ['seed' => 2202, 'stages' => [[['difficulty' => 'medium'], 40], [['circuit' => 'monza-gp'], 40], [['circuit' => 'spa'], 40]]],
+    'brain_1' => ['seed' => 1101, 'stages' => [[['circuit' => 'zandvoort'], 40], [['circuit' => 'monaco'], 80]]],
+    'brain_2' => ['seed' => 3303, 'stages' => [[['circuit' => 'red-bull-ring'], 120]]],
+    'brain_3' => ['seed' => 2202, 'stages' => [[['circuit' => 'zandvoort'], 40], [['circuit' => 'monza-gp'], 40], [['circuit' => 'spa'], 40]]],
 ];
 
 $simulation = static fn (Track $track): Simulation => new Simulation(
@@ -72,7 +72,8 @@ foreach (RECIPES as $name => $recipe) {
 
     $fitness = array_column($results, 'fitness');
     $best = $genomes[array_search(max($fitness), $fitness, true)];
-    $brains[$name] = array_map(static fn (float $weight): float => round($weight, 6), $best);
+    // Full precision: a rounded genome drives a different line and can miss a track it learned.
+    $brains[$name] = $best;
 }
 
 file_put_contents(__DIR__.'/brains.json', json_encode(

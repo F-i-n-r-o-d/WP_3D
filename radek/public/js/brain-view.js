@@ -2,7 +2,16 @@
 // signal flows through it right now. The weights come from the genome, the live values from
 // the server's trace (one row per path point: inputs, hidden neurons, outputs).
 
-const INPUT_LABELS = ['60° vlevo', '30° vlevo', 'vpřed', '30° vpravo', '60° vpravo', 'rychlost'];
+const INPUT_LABELS = ['60° vlevo', '30° vlevo', 'vpřed', '30° vpravo', '60° vpravo', 'rychlost', 'přilnavost', 'sklon'];
+const OUTPUTS = 2;
+
+/**
+ * How many inputs a brain has, read from its genome (NeuralNetwork.php layout): inputs×hidden
+ * weights, hidden biases, hidden×outputs weights, output biases.
+ */
+export function inputCount(genomeLength, hidden) {
+    return (genomeLength - OUTPUTS - hidden * (OUTPUTS + 1)) / hidden;
+}
 const COLORS = { positive: '#F4F5F6', negative: '#E10600', node: '#1A1D21', ring: 'rgba(255,255,255,.35)', text: '#9AA1A8' };
 
 function mix(from, to, t) {
@@ -14,7 +23,7 @@ function mix(from, to, t) {
 
 /**
  * @param canvas  sized by CSS; the drawing follows its size
- * @param row     one trace row: 6 inputs, `hidden` hidden values, 2 outputs
+ * @param row     one trace row: the inputs, `hidden` hidden values, 2 outputs
  * @param brain   {hidden, genome} from the replay
  */
 export function drawBrain(canvas, row, brain) {
@@ -22,7 +31,7 @@ export function drawBrain(canvas, row, brain) {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width) return;
-    if (canvas.width !== Math.round(width * dpr)) {
+    if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
     }
@@ -30,7 +39,7 @@ export function drawBrain(canvas, row, brain) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
-    const I = 6, N = brain.hidden, O = 2, genome = brain.genome;
+    const N = brain.hidden, O = OUTPUTS, genome = brain.genome, I = inputCount(genome.length, N);
     const inputs = row.slice(0, I), hidden = row.slice(I, I + N), outputs = row.slice(I + N, I + N + O);
     const left = 78, right = 64, pad = 12;
     const xs = [left, left + (width - left - right) / 2, width - right];
@@ -75,7 +84,7 @@ export function drawBrain(canvas, row, brain) {
     yIn.forEach((y, i) => ctx.fillText(INPUT_LABELS[i], xs[0] - 10, y));
     ctx.textAlign = 'left';
     ctx.fillText('zatáčení', xs[2] + 12, yOut[0]);
-    ctx.fillText('plyn', xs[2] + 12, yOut[1]);
+    ctx.fillText('tempo', xs[2] + 12, yOut[1]);
 }
 
 const number = (value, digits = 0) => Number(value).toLocaleString('cs-CZ', { minimumFractionDigits: digits, maximumFractionDigits: digits });

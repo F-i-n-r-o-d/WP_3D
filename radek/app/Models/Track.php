@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-#[Fillable(['name', 'is_public', 'width', 'height', 'cells', 'start_x', 'start_y', 'start_angle', 'circuit', 'is_exam', 'max_steps'])]
+#[Fillable(['name', 'is_public', 'width', 'height', 'cells', 'start_x', 'start_y', 'start_angle', 'circuit', 'is_exam', 'max_steps', 'heights'])]
 class Track extends Model
 {
     protected function casts(): array
@@ -21,6 +21,7 @@ class Track extends Model
             'is_public' => 'boolean',
             'start_angle' => 'float',
             'is_exam' => 'boolean',
+            'heights' => 'array',
         ];
     }
 
@@ -28,6 +29,12 @@ class Track extends Model
     public function scopeTrainable($query): Builder
     {
         return $query->where('is_exam', false);
+    }
+
+    /** Easiest first: the starter circuits, then any other track by id. */
+    public function scopeEasiestFirst($query): Builder
+    {
+        return $query->orderByRaw("case difficulty when 'easy' then 0 when 'medium' then 1 when 'hard' then 2 else 3 end")->orderBy('id');
     }
 
     /**
@@ -111,6 +118,12 @@ class Track extends Model
         return array_values(array_filter($names, fn (string $cell) => str_contains($this->cells, $cell), ARRAY_FILTER_USE_KEY));
     }
 
+    /** The record lap of a built-in track in steps; a player's own track has none. */
+    public function recordSteps(): ?int
+    {
+        return $this->user_id === null ? (config('neuro.records')[$this->name] ?? null) : null;
+    }
+
     /** One of the real circuits of the campaign (CircuitSeeder). */
     public function isCircuit(): bool
     {
@@ -153,16 +166,20 @@ class Track extends Model
     /** Czech name of the difficulty for presets, null for user tracks. */
     public function difficultyLabel(): ?string
     {
-        return ['easy' => 'Lehká', 'medium' => 'Střední', 'monza' => 'Střední', 'hard' => 'Těžká'][$this->difficulty ?? ''] ?? null;
+        return ['easy' => 'Lehká', 'medium' => 'Střední', 'hard' => 'Těžká'][$this->difficulty ?? ''] ?? null;
     }
 
     /**
-     * The landscape around the track in the 3D view: each preset has its own,
-     * user tracks get the green hillside.
+     * The landscape around the track in the 3D view, chosen by circuit.
+     * User tracks keep the green hillside.
      */
     public function theme(): string
     {
-        return ['medium' => 'canyon', 'hard' => 'snow', 'monza' => 'tuscany'][$this->difficulty ?? ''] ?? 'alpine';
+        return match ($this->circuit) {
+            'bahrain' => 'canyon',
+            'monza-gp', 'imola' => 'tuscany',
+            default => 'alpine',
+        };
     }
 
     /** What the canvas scripts in public/js/track.js need to draw the track. */
@@ -188,12 +205,14 @@ class Track extends Model
             'start_y' => $this->start_y,
             'start_angle' => $this->start_angle,
             'theme' => $this->theme(),
+            'circuit' => $this->circuit,
+            'heights' => $this->heights,
         ];
     }
 
     /** The track as the plain-PHP object the simulation works with. */
     public function grid(): TrackGrid
     {
-        return new TrackGrid($this->width, $this->height, $this->cells);
+        return new TrackGrid($this->width, $this->height, $this->cells, $this->heights);
     }
 }

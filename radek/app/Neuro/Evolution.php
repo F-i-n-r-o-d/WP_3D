@@ -9,6 +9,8 @@ use Random\Randomizer;
 
 final class Evolution
 {
+    public const INIT_RANGE = 2.0;
+
     /**
      * How the next generation is made: bred from two parents, mutated from one, drawn anew,
      * or sampled around a policy that a gradient step moved.
@@ -29,13 +31,16 @@ final class Evolution
     ) {}
 
     /**
+     * Random weights in -INIT_RANGE..INIT_RANGE. Steering needs gains of about 4 between the side
+     * rays: with -1..1 a first generation rarely gets there, with -2..2 it does (docs/progress.md, 2026-12-19).
+     *
      * @return list<float>
      */
     public function randomGenome(int $length): array
     {
         $genome = [];
         for ($i = 0; $i < $length; $i++) {
-            $genome[] = $this->random->getFloat(-1.0, 1.0);
+            $genome[] = $this->random->getFloat(-self::INIT_RANGE, self::INIT_RANGE);
         }
 
         return $genome;

@@ -66,13 +66,13 @@ class CarLineageEndpointTest extends TestCase
         $this->assertIsInt($best);
         $this->assertSame(4, $data['brain']['hidden']);
         $this->assertCount(
-            NeuralNetwork::genomeLength(6, 4, 2),
+            NeuralNetwork::genomeLength((int) config('neuro.inputs'), 4, (int) config('neuro.outputs')),
             $data['brain']['genome'],
         );
         $this->assertCount(count($data['cars'][$best]['path']), $data['brain']['trace']);
 
         foreach ($data['brain']['trace'] as $row) {
-            $this->assertCount(6 + 4 + 2, $row);
+            $this->assertCount((int) config('neuro.inputs') + 4 + (int) config('neuro.outputs') + 1, $row);
             foreach ($row as $value) {
                 $this->assertIsNumeric($value);
             }

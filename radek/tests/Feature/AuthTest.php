@@ -29,7 +29,7 @@ class AuthTest extends TestCase
 
     public function test_user_registers_and_is_logged_in_with_hashed_password(): void
     {
-        $this->post('/register', $this->registration())->assertRedirect('/');
+        $this->post('/register', $this->registration())->assertRedirect('/kampan');
 
         $user = User::where('email', 'tomas@example.com')->firstOrFail();
         $this->assertAuthenticatedAs($user);
@@ -60,7 +60,7 @@ class AuthTest extends TestCase
     {
         $user = User::factory()->create(['password' => 'tajneheslo']);
 
-        $this->post('/login', ['email' => $user->email, 'password' => 'tajneheslo'])->assertRedirect('/');
+        $this->post('/login', ['email' => $user->email, 'password' => 'tajneheslo'])->assertRedirect('/kampan');
         $this->assertAuthenticatedAs($user);
 
         $this->post('/logout')->assertRedirect('/');
@@ -108,7 +108,7 @@ class AuthTest extends TestCase
         }
         $classmate = User::factory()->create(['password' => 'tajneheslo']);
 
-        $this->post('/login', ['email' => $classmate->email, 'password' => 'tajneheslo'])->assertRedirect('/');
+        $this->post('/login', ['email' => $classmate->email, 'password' => 'tajneheslo'])->assertRedirect('/kampan');
     }
 
     public function test_email_is_case_insensitive(): void
@@ -117,7 +117,7 @@ class AuthTest extends TestCase
         $this->post('/logout');
 
         $this->post('/register', $this->registration(['email' => 'tomas@example.com']))->assertSessionHasErrors('email');
-        $this->post('/login', ['email' => 'TOMAS@example.com', 'password' => 'tajneheslo'])->assertRedirect('/');
+        $this->post('/login', ['email' => 'TOMAS@example.com', 'password' => 'tajneheslo'])->assertRedirect('/kampan');
         $this->assertAuthenticated();
     }
 

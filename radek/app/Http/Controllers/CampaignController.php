@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Campaign\Plan;
 use App\Models\Campaign;
 use App\Models\Generation;
+use App\Models\SavedBrain;
 use App\Models\Track;
 use App\Services\CampaignService;
 use App\Services\TrainingService;
@@ -39,11 +40,20 @@ class CampaignController extends Controller
 
         return view('campaign.show', ['data' => [
             'campaign' => $campaign ? ['id' => $campaign->id, 'status' => $campaign->status] : null,
+            'saved' => $request->user()->savedBrains()->oldest('id')->get(['id', 'name', 'campaign_id'])
+                ->map(fn (SavedBrain $brain) => [
+                    'id' => $brain->id,
+                    'name' => $brain->name,
+                    'start' => SavedBrain::startKey($brain->id),
+                    'campaign' => $brain->campaign_id,
+                ])->all(),
+            'savedLimit' => SavedBrain::LIMIT,
             'pool' => $pool->modelKeys(),
             'tracks' => $tracks->mapWithKeys(fn (Track $track) => [$track->id => [
                 'id' => $track->id,
                 'name' => $track->name,
                 'length_m' => $track->circuitInfo()['length_m'] ?? null,
+                'record' => $track->recordSteps(),
             ] + $track->forCanvas()]),
             'rules' => [
                 'maxTracks' => Plan::MAX_TRACKS,
@@ -53,6 +63,7 @@ class CampaignController extends Controller
                 'starts' => Plan::STARTS,
                 'methods' => Plan::METHODS,
                 'curves' => Plan::CURVES,
+                'styles' => Plan::STYLES,
             ],
             'stepsPerSecond' => config('neuro.steps_per_second'),
             'pathEvery' => ['training' => config('neuro.path_every'), 'test' => CampaignService::REPLAY_PATH_EVERY],
@@ -62,7 +73,7 @@ class CampaignController extends Controller
     public function store(Request $request): JsonResponse
     {
         try {
-            $plan = Plan::fromArray($request->only(['start', 'method', 'curve', 'phases']));
+            $plan = Plan::fromArray($request->only(['start', 'method', 'curve', 'style', 'phases']));
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['plan' => $e->getMessage()]);
         }
@@ -120,6 +131,30 @@ class CampaignController extends Controller
         abort_unless($campaign->isFinished(), 404);
 
         return response()->json($this->campaigns->examReplay($campaign, Track::query()->findOrFail($track)));
+    }
+
+    /** Keeps the best car of a finished campaign in the player's account. */
+    public function saveBrain(Request $request, Campaign $campaign): JsonResponse
+    {
+        $this->authorizeOwner($request, $campaign);
+        $brain = $this->campaigns->saveBrain($campaign);
+
+        return response()->json(['id' => $brain->id, 'name' => $brain->name, 'start' => SavedBrain::startKey($brain->id)], 201);
+    }
+
+    /** Throws a saved brain away; a campaign that is still training from it keeps it until it ends. */
+    public function deleteBrain(Request $request, SavedBrain $brain): JsonResponse
+    {
+        abort_unless($brain->user_id === $request->user()->id, 403);
+        $inUse = Campaign::query()->where('status', Campaign::TRAINING)
+            ->whereHas('run', fn ($run) => $run->where('starter', SavedBrain::startKey($brain->id)))
+            ->exists();
+        if ($inUse) {
+            throw ValidationException::withMessages(['brain' => 'Z tohohle mozku právě trénuje kampaň. Smazat ho jde, až skončí.']);
+        }
+        $brain->delete();
+
+        return response()->json(null, 204);
     }
 
     private function authorizeOwner(Request $request, Campaign $campaign): void

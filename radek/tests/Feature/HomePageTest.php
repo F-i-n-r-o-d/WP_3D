@@ -15,19 +15,23 @@ class HomePageTest extends TestCase
 
     public function test_home_page_loads_for_a_guest_with_the_demo(): void
     {
-        $this->get('/')->assertOk()->assertSee('rekord trati?')->assertSee('id="demo-data"', false);
+        $this->get('/')->assertOk()->assertSee('kterou nikdy neviděla')->assertSee('id="demo-data"', false);
     }
 
-    public function test_home_page_says_what_to_do_in_three_steps(): void
+    public function test_home_page_walks_through_the_campaign_in_three_steps(): void
     {
-        $this->get('/')->assertOk()->assertSeeInOrder(['Jak na to', 'Vyber trať', 'Sestav auta', 'Trénuj a sbírej skóre']);
+        $this->get('/')->assertOk()->assertSeeInOrder(['Jak na to', 'Naplánuj', 'Nech je trénovat', 'Test na neznámých tratích']);
     }
 
-    public function test_a_new_user_is_sent_to_pick_or_draw_a_track(): void
+    public function test_a_guest_is_sent_to_sign_up_for_the_campaign(): void
+    {
+        $this->get('/')->assertOk()->assertSeeInOrder(['Hrát kampaň', route('login')]);
+    }
+
+    public function test_a_new_user_is_sent_straight_to_the_campaign(): void
     {
         $this->actingAs(User::factory()->create())->get('/')->assertOk()
-            ->assertSee(route('tracks.index'))
-            ->assertSee(route('tracks.create'))
+            ->assertSeeInOrder([route('campaign.page'), 'Hrát kampaň', route('tracks.index')])
             ->assertDontSee('Pokračovat v tréninku');
     }
 
@@ -42,10 +46,7 @@ class HomePageTest extends TestCase
         $run->save();
 
         $this->actingAs($user)->get('/')->assertOk()
-            ->assertSee('Pokračovat v tréninku')
-            ->assertSee(route('runs.show', $run))
-            ->assertSee('0 / 40')
-            ->assertSee('Koridor');
+            ->assertSeeInOrder(['Hrát kampaň', route('runs.show', $run), 'Pokračovat v tréninku na trati Koridor']);
     }
 
     public function test_unknown_address_shows_the_apps_own_error_page(): void
