@@ -41,14 +41,14 @@ radek/
         TrackController.php
         TrainingRunController.php
         TrainingController.php      (POST trénuj, GET přehrávka)
-        LeaderboardController.php
-        Admin/UserController.php
+        RaceController.php          (GET závod proti přehrávce)
+        AdminController.php
       Requests/
-        StoreTrackRequest.php
-        StoreTrainingRunRequest.php
+        TrackRequest.php
+        StoreRunRequest.php
         TrainRequest.php
-      Middleware/
-        EnsureUserIsAdmin.php
+    Services/
+      TrainingService.php, DemoService.php
     Models/
       User.php, Track.php, TrainingRun.php, Generation.php
     Policies/
@@ -65,10 +65,11 @@ radek/
     seeders/
       DatabaseSeeder.php
       PresetTrackSeeder.php
-      data/                          (3 tratě a předtrénovaný genom jako soubory)
+      PretrainedRunSeeder.php
+    data/                            (4 tratě a 2 předtrénované genomy)
   public/
     css/app.css
-    js/editor.js, replay.js, chart.js, race.js
+    js/editor.js, replay.js, score-chart.js, race.js, race-physics.js
   resources/views/
     layouts/app.blade.php
     home.blade.php
@@ -169,11 +170,12 @@ Trasa se ukládá každý 2. krok. Přehrávka se nikam neukládá, server ji v�
 
 ## Průběh tlačítka „Trénuj N generací“
 
-1. `POST /runs/{run}/train` s `n` (1–10). `TrainRequest` zkontroluje rozsah, `TrainingRunPolicy` zkontroluje, že trénink patří přihlášenému.
-2. `TrainingController` načte poslední generaci. Když žádná není, vytvoří první: náhodné genomy, nebo kopie rodičovského genomu při přenosu.
-3. Pro každou z N generací: `Simulation::run()` dá skóre, `Evolution::nextGeneration()` dá nové genomy, uloží se řádek do `generations`.
-4. Všech N generací se ukládá v jedné DB transakci. Když něco spadne, neuloží se půlka.
-5. Odpověď: JSON se statistikami nových generací. JS pak sám zavolá přehrávku poslední generace.
+1. `POST /runs/{run}/train` s `count` (1–100). `TrainRequest` zkontroluje rozsah, `TrainingRunPolicy` zkontroluje, že trénink patří přihlášenému. `TrainingService::request()` zvýší `target_generation` a do fronty jde `TrainRunJob`; požadavek hned skončí s 202.
+2. `TrainRunJob` v queue workeru volá `TrainingService::train($run, 1)`, dokud poslední generace nedosáhne cíle. Každá generace je vlastní transakce, takže stránka přes `GET /runs/{run}/progress` vidí průběh a `POST /runs/{run}/stop` zabere po aktuální generaci.
+3. `TrainingService` načte poslední generaci. Když žádná není, vytvoří první: náhodné genomy, nebo kopie rodičovského genomu při přenosu.
+4. Pro každou generaci: `Simulation::run()` dá skóre, `Evolution::nextGeneration()` dá nové genomy, uloží se řádek do `generations`.
+5. Poslední generace se načte po získání zámku. Worker běží jeden, takže úlohy jdou po sobě a dvě nikdy netrénují stejný trénink naráz. SQLite běží v režimu WAL, aby stránka mohla číst průběh, zatímco worker zapisuje. Když úloha spadne, `failed()` sníží cíl na poslední generaci a stránka přestane čekat.
+6. Když úloha doběhne, JS zavolá přehrávku poslední generace.
 
 ## Práva
 
@@ -183,10 +185,14 @@ Trasa se ukládá každý 2. krok. Přehrávka se nikam neukládá, server ji v�
 | Zobrazit soukromou trať | majitel, admin |
 | Upravit / smazat trať | majitel, admin. Předpřipravenou jen admin. |
 | Založit trénink | přihlášený, na vlastní nebo veřejné trati |
-| Trénovat, smazat trénink | majitel, admin |
-| `/admin/*` | admin (middleware `EnsureUserIsAdmin`) |
+| Zobrazit, trénovat a závodit proti tréninku | majitel, admin |
+| Smazat trénink, `/admin/*` | admin (middleware `can:administer`) |
 
-Admin se řeší v `before()` u policies, takže to není rozeseté po controllerech.
+Práva k jednotlivým záznamům řeší policies. Správa používá gate `administer`. Při změně role nebo smazání účtu se v transakci znovu ověří oprávnění správce. Správce nemůže změnit vlastní roli ani smazat vlastní účet.
+
+## Závod proti AI
+
+`GET /runs/{run}/race` nejdřív ověří přístup k tréninku. Server vybere generaci s nejvyšším skóre a spočítá přehrávku jediného soupeře. Prohlížeč dostane jen trať, přehrávku a fyzikální konstanty. Klávesnicový vůz používá stejná pravidla povrchů a zrychlení. Oba vozy se posouvají po simulačních krocích. Výsledek závodu se neposílá na server.
 
 ## Testy
 
@@ -204,4 +210,4 @@ Admin se řeší v `before()` u policies, takže to není rozeseté po controlle
 
 - Rychlost: simulace je nejpomalejší část. Měřím ji testem na trati 160 × 100 už v PR 4, ne až na konci.
 - Velikost těla požadavku: trať má 16 000 znaků, to se do POST vejde bez problémů.
-- Fyzika v `race.js` je kopie `Car::step()`. Když změním jedno, musím i druhé. Konstanty pošle server do stránky z `config/neuro.php`, aby aspoň čísla byla jen na jednom místě.
+- Fyzika hráče v `race-physics.js` používá konstanty z `config/neuro.php`. Test `node --test tests/Browser/race-physics.test.mjs` porovnává pohyb auta v PHP a v JS pro stejné vstupy.

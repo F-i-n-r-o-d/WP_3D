@@ -65,7 +65,7 @@ final class CarTest extends TestCase
         $this->assertEqualsWithDelta($expectedAngle, $car->angle, 1e-9);
     }
 
-    public function test_sensors_return_six_values_and_forward_detects_wall(): void
+    public function test_sensors_return_eight_values_and_forward_detects_wall(): void
     {
         // Corridor: 4 road cells '#' (x = 0..3) followed by grass '.' (x = 4).
         // Car at (0.5, 0.5) facing +x (angle 0):
@@ -79,8 +79,12 @@ final class CarTest extends TestCase
 
         $sensors = $car->sensors($grid);
 
-        $this->assertCount(6, $sensors);
+        $this->assertCount(8, $sensors);
         $this->assertEqualsWithDelta(4 / $this->config['sensor_range'], $sensors[2], 1e-9);
         $this->assertEqualsWithDelta(0.0, $sensors[5], 1e-9);
+        // Grip (7th value) is 1.0 on plain asphalt '#', slope (8th) is 0.0 without heights.
+        $this->assertEqualsWithDelta($this->config['surfaces']['#']['grip'], $sensors[6], 1e-9);
+        $this->assertEqualsWithDelta(1.0, $sensors[6], 1e-9);
+        $this->assertEqualsWithDelta(0.0, $sensors[7], 1e-9);
     }
 }

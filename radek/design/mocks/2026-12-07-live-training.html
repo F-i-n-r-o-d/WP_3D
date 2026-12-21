@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Živý trénink: tři směry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500&family=Barlow+Condensed:wght@500;700&family=Saira+Condensed:wght@500;700;800&family=Saira:wght@400;500&family=Archivo+Narrow:wght@500;700&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { background: #1b1c1e; color: #ddd; font: 15px/1.4 Barlow, system-ui, sans-serif; }
+.intro { max-width: 1280px; margin: 0 auto; padding: 32px 16px 8px; }
+.intro h1 { font: 700 28px "Barlow Condensed", sans-serif; text-transform: uppercase; }
+.intro p { color: #9ea4aa; max-width: 70ch; margin-top: 6px; }
+.option { max-width: 1280px; margin: 32px auto 0; padding: 0 16px; }
+.premise { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin-bottom: 12px; }
+.premise b { font: 700 40px/1 "Barlow Condensed", sans-serif; color: #fff; grid-row: span 2; }
+.premise h2 { font: 700 22px "Barlow Condensed", sans-serif; text-transform: uppercase; color: #fff; }
+.premise p { color: #9ea4aa; font-size: 14px; max-width: 90ch; }
+.frame { border-radius: 6px; overflow: hidden; }
+canvas { display: block; width: 100%; height: 100%; }
+.stage canvas, .main canvas, .feed canvas, .cv canvas { position: absolute; inset: 0; }
+.c .map .cv { position: relative; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ============ A: Přímý přenos (pit wall, refined) ============ */
+.a { --asphalt:#2A2C2F; --panel:#34373B; --edge:#474B50; --text:#ECEDEE; --muted:#9EA4AA; --kerb:#E10600; --best:#FFD400; --ok:#3DDC84;
+     background: var(--asphalt); color: var(--text); padding: 24px; font-family: Barlow, sans-serif; }
+.a .head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.a .head h3 { font: 700 32px "Barlow Condensed"; text-transform: uppercase; }
+.a .head span { color: var(--muted); font: 500 17px "Barlow Condensed"; }
+.a .grid { display: grid; grid-template-columns: 240px 1fr; gap: 16px; }
+.a .tower { background: var(--panel); border-radius: 4px; font: 500 17px "Barlow Condensed"; overflow: hidden; }
+.a .tower h4 { display: flex; justify-content: space-between; padding: 8px 12px; color: var(--muted); font: 700 15px "Barlow Condensed"; text-transform: uppercase; border-bottom: 1px solid var(--edge); }
+.a .tower ol { list-style: none; padding: 0; }
+.a .tower li { display: grid; grid-template-columns: 28px 1fr auto; padding: 4px 12px; border-bottom: 1px solid #3d4045; font-variant-numeric: tabular-nums; transition: background .24s; }
+.a .tower li em { font-style: normal; color: var(--muted); font-size: 14px; }
+.a .tower li.best { color: var(--best); }
+.a .tower li.out { color: var(--muted); }
+.a .tower li.fin em { color: var(--ok); }
+.a .tower li.flash { background: #5a1d1b; }
+.a .stage { position: relative; background: #262E28; border-radius: 4px; aspect-ratio: 16/9.5; border-left: 8px solid; border-image: repeating-linear-gradient(180deg, var(--kerb) 0 14px, #ECEDEE 14px 28px) 8; }
+.a .bug { position: absolute; left: 16px; top: 16px; display: flex; font: 700 18px "Barlow Condensed"; text-transform: uppercase; }
+.a .bug .live { background: var(--kerb); padding: 4px 10px; display: flex; align-items: center; gap: 6px; }
+.a .bug .live i { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: blink 1s steps(2) infinite; }
+.a .bug .gen { background: rgba(20,21,23,.85); padding: 4px 12px; font-variant-numeric: tabular-nums; }
+@keyframes blink { 50% { opacity: .2; } }
+.a .third { position: absolute; left: 16px; bottom: 16px; right: 16px; display: flex; gap: 2px; font: 700 18px "Barlow Condensed"; }
+.a .third > div { background: rgba(20,21,23,.88); padding: 6px 12px; }
+.a .third .pos { background: var(--best); color: #111; }
+.a .third small { display: block; font: 400 12px Barlow; color: var(--muted); }
+.a .legend { position: absolute; right: 16px; top: 16px; background: rgba(20,21,23,.85); padding: 6px 10px; font-size: 13px; color: var(--muted); }
+.a .legend span { display: inline-block; width: 18px; height: 3px; background: var(--best); vertical-align: middle; margin-right: 6px; }
+.a .readout { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin-top: 16px; }
+.a .readout div { background: var(--panel); padding: 8px 12px; }
+.a .readout b { display: block; font: 700 30px "Barlow Condensed"; font-variant-numeric: tabular-nums; }
+.a .readout b.best { color: var(--best); }
+.a .readout span { color: var(--muted); font-size: 13px; }
+.a .progress { height: 6px; background: var(--panel); margin-top: 16px; border-radius: 3px; overflow: hidden; }
+.a .progress span { display: block; height: 100%; background: var(--kerb); transition: width .3s; }
+@media (max-width: 760px) {
+  .a { padding: 16px; } .a .grid { grid-template-columns: 1fr; } .a .tower { order: 2; } .a .tower li:nth-child(n+6) { display: none; }
+  .a .stage { aspect-ratio: 1/1; } .a .readout { grid-template-columns: 1fr 1fr; } .a .third .gap { display: none; } .a .legend { display: none; }
+}
+
+/* ============ B: Noční závod (multiviewer) ============ */
+.b { --night:#0F1E33; --panel:#172A45; --line:#2A4266; --text:#F2F5F8; --muted:#8FA3BF; --amber:#FFB31A; --red:#E8202A;
+     background: var(--night); color: var(--text); padding: 24px; font-family: Saira, sans-serif; }
+.b .top { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+.b .top h3 { font: 800 34px/1 "Saira Condensed"; text-transform: uppercase; letter-spacing: .01em; }
+.b .top h3 span { color: var(--amber); }
+.b .top p { color: var(--muted); font-size: 14px; }
+.b .clock { font: 700 44px/1 "Saira Condensed"; font-variant-numeric: tabular-nums; text-align: right; }
+.b .clock small { display: block; font: 500 13px Saira; color: var(--muted); }
+.b .wall { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 8px; }
+.b .main { position: relative; background: #13243b; aspect-ratio: 16/10; border: 1px solid var(--line); }
+.b .main .tag, .b .feed .tag { position: absolute; left: 0; top: 0; font: 700 15px "Saira Condensed"; text-transform: uppercase; background: var(--red); padding: 2px 10px; }
+.b .main .tag { font-size: 18px; padding: 4px 12px; }
+.b .stinger { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 0 40%, var(--amber) 40% 60%, transparent 60%); background-size: 300% 100%; background-position: 100% 0; pointer-events: none; opacity: 0; }
+.b .stinger.go { animation: sting .6s ease-in-out; }
+@keyframes sting { 0% { opacity: 1; background-position: 100% 0; } 100% { opacity: 1; background-position: 0 0; } }
+.b .feeds { display: grid; grid-template-rows: repeat(4, 1fr); gap: 8px; }
+.b .feed { position: relative; background: #13243b; border: 1px solid var(--line); min-height: 0; }
+.b .feed .tag { background: var(--panel); color: var(--muted); }
+.b .feed .fin { position: absolute; right: 8px; bottom: 4px; font: 700 20px "Saira Condensed"; font-variant-numeric: tabular-nums; }
+.b .feed .fin small { font: 500 11px Saira; color: var(--muted); }
+.b .strip { display: flex; gap: 4px; margin-top: 8px; overflow: hidden; }
+.b .chip { flex: 1 0 auto; min-width: 34px; text-align: center; font: 700 14px "Saira Condensed"; padding: 4px 0; background: var(--panel); border-bottom: 3px solid var(--line); font-variant-numeric: tabular-nums; transition: border-color .2s, color .2s; }
+.b .chip.best { border-color: var(--amber); color: var(--amber); }
+.b .chip.out { color: #50648a; border-color: transparent; }
+.b .chip.fin { border-color: #36d399; }
+@media (max-width: 760px) {
+  .b { padding: 16px; } .b .wall { grid-template-columns: 1fr; } .b .main { aspect-ratio: 1/1; }
+  .b .feeds { grid-template-rows: none; grid-template-columns: repeat(2, 1fr); } .b .feed { aspect-ratio: 16/10; }
+  .b .chip:nth-child(n+11) { display: none; } .b .clock { font-size: 32px; }
+}
+
+/* ============ C: Boxy za denního světla (lap chart) ============ */
+.c { --concrete:#D9DCDF; --sheet:#F4F5F6; --ink:#15171A; --grey:#6C737B; --rule:#B9BEC4; --red:#D50000; --green:#00A651; --yellow:#FFD400;
+     background: var(--concrete); color: var(--ink); padding: 24px; font-family: Archivo, sans-serif; }
+.c .head { display: grid; grid-template-columns: 1fr auto; align-items: end; border-bottom: 4px solid var(--ink); padding-bottom: 8px; margin-bottom: 16px; gap: 12px; }
+.c .head h3 { font: 800 40px/1 "Archivo Narrow"; text-transform: uppercase; }
+.c .head p { color: var(--grey); font-size: 14px; }
+.c .head .now { font: 700 22px "Archivo Narrow"; text-align: right; font-variant-numeric: tabular-nums; }
+.c .head .now b { background: var(--red); color: #fff; padding: 0 8px; }
+.c .body { display: grid; grid-template-columns: minmax(0, 420px) 1fr; gap: 24px; }
+.c .chart { background: var(--sheet); padding: 12px; }
+.c .chart h4, .c .map h4 { font: 700 15px "Archivo Narrow"; text-transform: uppercase; display: flex; justify-content: space-between; margin-bottom: 8px; }
+.c .chart h4 span, .c .map h4 span { color: var(--grey); font-weight: 500; text-transform: none; font-family: Archivo; font-size: 13px; }
+.c .rows { display: grid; gap: 2px; max-height: 460px; overflow: hidden; }
+.c .row { display: grid; grid-template-columns: 34px 1fr 40px; align-items: center; gap: 8px; font: 700 14px "Archivo Narrow"; font-variant-numeric: tabular-nums; animation: drop .35s ease-out; }
+@keyframes drop { from { transform: translateY(-8px); opacity: 0; } }
+.c .row .cells { display: grid; grid-template-columns: repeat(30, 1fr); gap: 1px; height: 12px; }
+.c .row .cells i { background: var(--rule); }
+.c .row .cells i.f { background: var(--green); }
+.c .row .cells i.top { background: var(--yellow); outline: 1px solid var(--ink); }
+.c .row.live .cells i { background: #e6e8ea; }
+.c .row.live .cells i.f { background: var(--green); }
+.c .row.live .cells i.o { background: var(--rule); }
+.c .row em { font-style: normal; text-align: right; color: var(--grey); }
+.c .row.live { color: var(--red); }
+.c .map { position: relative; background: var(--sheet); padding: 12px; }
+.c .map .cv { aspect-ratio: 16/11; }
+.c .key { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--grey); margin-top: 8px; }
+.c .key i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+@media (max-width: 860px) {
+  .c { padding: 16px; } .c .body { grid-template-columns: 1fr; } .c .map { order: -1; } .c .head h3 { font-size: 30px; } .c .rows { max-height: 300px; }
+}
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Živý trénink: tři směry</h1>
+  <p>Stejná obrazovka třikrát: trénink běží na serveru a každá hotová generace se hned přehraje celým rojem 30 aut. Simulace je jen ilustrační (vymyšlená auta na smyšlené trati), skutečná verze přehraje opravdové dráhy z databáze.</p>
+</div>
+
+<!-- ================= A ================= -->
+<section class="option">
+  <div class="premise"><b>A</b><h2>Přímý přenos</h2>
+    <p>Dnešní „boxová zeď“ dotažená do TV grafiky: odznak ŽIVĚ, spodní titulek s vedoucím autem a stopa nejlepších aut z minulých generací, takže je vidět, jak se jízda zlepšuje. Barlow Condensed a asfalt zůstávají, mění se jen to, co se děje na trati.</p></div>
+  <div class="a frame">
+    <div class="head"><h3>Kaňon</h3><span>Trénink #9, 30 aut, cíl 30 generací</span></div>
+    <div class="grid">
+      <section class="tower"><h4><span>Pořadí</span><span data-a-gen>G1</span></h4><ol data-a-tower></ol></section>
+      <div>
+        <div class="stage"><canvas data-a-canvas></canvas>
+          <div class="bug"><span class="live"><i></i>Živě</span><span class="gen" data-a-bug>Generace 1 / 30</span></div>
+          <div class="legend"><span></span>nejlepší z minulých 5 generací</div>
+          <div class="third"><div class="pos">P1</div><div data-a-leader>Auto 1<small>vede</small></div><div class="gap" data-a-gap>0 %<small>ujeto z tratě</small></div></div>
+        </div>
+        <div class="progress"><span data-a-progress></span></div>
+        <div class="readout">
+          <div><b data-a-r1>1</b><span>generace</span></div>
+          <div><b data-a-r2>0 / 30</b><span>v cíli</span></div>
+          <div><b class="best" data-a-r3>-</b><span>nejlepší čas</span></div>
+          <div><b data-a-r4>0</b><span>průměrné skóre</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= B ================= -->
+<section class="option">
+  <div class="premise"><b>B</b><h2>Noční závod</h2>
+    <p>Režie pod reflektory: velký hlavní obraz s aktuální generací a sloupec čtyř menších obrazovek, kde dál jezdí předchozí generace, jako v přenosovém voze. Saira Condensed je techničtější a širší, modrá noc a jantarová barva nejlepšího auta. Přechod mezi generacemi je stinger jako v televizi.</p></div>
+  <div class="b frame">
+    <div class="top">
+      <div><h3>Kaňon <span>živě</span></h3><p>Trénink #9, 30 aut, server trénuje další generaci</p></div>
+      <div class="clock" data-b-clock>G01<small>generace z 30</small></div>
+    </div>
+    <div class="wall">
+      <div class="main"><canvas data-b-main></canvas><div class="tag" data-b-tag>Generace 1</div><div class="stinger" data-b-stinger></div></div>
+      <div class="feeds" data-b-feeds></div>
+    </div>
+    <div class="strip" data-b-strip></div>
+  </div>
+</section>
+
+<!-- ================= C ================= -->
+<section class="option">
+  <div class="premise"><b>C</b><h2>Boxy za denního světla</h2>
+    <p>Časomíra na papíře z boxů: světlý beton, černé písmo Archivo Narrow, žádná tma. Hlavní věc je vodopád generací vlevo: každá řada je 30 aut, zelená dojela. Jak trénink běží, řady přibývají a zelené se šíří. Na mapě se křížky nehod hromadí přes všechny generace a ukazují nebezpečné zatáčky.</p></div>
+  <div class="c frame">
+    <div class="head"><div><h3>Kaňon</h3><p>Trénink #9, 30 aut</p></div><div class="now" data-c-now><b>GEN 1</b> trénuje</div></div>
+    <div class="body">
+      <div class="chart"><h4>Generace <span>30 aut v řadě, seřazeno podle ujeté dráhy</span></h4><div class="rows"><div data-c-live></div><div class="rows" data-c-rows></div></div></div>
+      <div class="map"><h4>Trať <span>křížky: místa nehod, tmavší = novější</span></h4><div class="cv"><canvas data-c-canvas></canvas></div>
+        <div class="key"><span><i style="background:#FFD400"></i>nejlepší auto</span><span><i style="background:#00A651"></i>dojelo</span><span><i style="background:#D50000"></i>nehoda v této generaci</span></div></div>
+    </div>
+  </div>
+</section>
+<div style="height:48px"></div>
+
+<script>
+// ---------- shared fake simulation ----------
+const TAU = Math.PI * 2, CARS = 30, GENS = 30, LAP_S = 6, PAUSE_S = 4;
+const OFFSET = Number(location.hash.slice(1)) || 0; // e.g. #120 starts two minutes in
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+const PTS = (() => {
+  const raw = [];
+  for (let i = 0; i < 720; i++) {
+    const a = i / 720 * TAU;
+    const r = 1 + .32 * Math.sin(2 * a + .6) + .16 * Math.cos(3 * a + .4) + .1 * Math.sin(5 * a + 1.2) + .05 * Math.cos(7 * a);
+    raw.push([Math.cos(a) * r * 1.5, Math.sin(a) * r * .85]);
+  }
+  const xs = raw.map(p => p[0]), ys = raw.map(p => p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  return raw.map(([x, y]) => [(x - minX) / (maxX - minX), (y - minY) / (maxY - minY)]);
+})();
+
+function at(p) { // p in [0,1] along the track -> point and unit tangent
+  const f = Math.max(0, Math.min(.9999, p)) * PTS.length, i = Math.floor(f), k = f - i;
+  const a = PTS[i], b = PTS[(i + 1) % PTS.length];
+  return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, tx: b[0] - a[0], ty: b[1] - a[1] };
+}
+
+const generations = [];
+function generation(g) {
+  if (generations[g]) return generations[g];
+  const r = rng(g * 7919), skill = 1 - Math.exp(-g / 9);
+  const cars = [];
+  for (let i = 0; i < CARS; i++) {
+    let crash = skill * 1.45 * (.25 + .75 * Math.sqrt(r())) + .04 * r();
+    const finished = crash >= .985;
+    cars.push({ id: 1 + Math.floor(r() * 30 * g) % 99, crash: Math.min(1, crash), finished,
+      speed: (1 + .45 * (r() - .5)) / LAP_S, delay: i * .045, phase: r() * TAU, freq: 9 + r() * 8,
+      wobble: .5 * (1 - skill * .75), side: r() < .5 ? -1 : 1 });
+  }
+  const ranked = [...cars].sort((a, b) => (b.finished - a.finished) || (a.finished ? a.speed < b.speed ? 1 : -1 : b.crash - a.crash));
+  ranked.forEach((c, i) => c.rank = i);
+  generations[g] = { g, cars, best: ranked[0], finishedCount: cars.filter(c => c.finished).length,
+    avg: Math.round(cars.reduce((s, c) => s + c.crash, 0) / CARS * 100) };
+  return generations[g];
+}
+
+function carState(c, t) { // t seconds since the generation started
+  const run = Math.max(0, t - c.delay), p = Math.min(c.crash, run * c.speed);
+  const done = run * c.speed >= c.crash;
+  const nearEnd = Math.max(0, 1 - (c.crash - p) * 25);
+  const off = (c.wobble * Math.sin(p * c.freq * TAU / 3 + c.phase) * (1 - nearEnd) + (c.finished ? 0 : c.side * 1.15 * nearEnd));
+  const q = at(p), len = Math.hypot(q.tx, q.ty) || 1;
+  return { p, done, off, x: q.x, y: q.y, nx: -q.ty / len, ny: q.tx / len, ang: Math.atan2(q.ty, q.tx) };
+}
+
+function fit(canvas, pad) { // returns a mapper from track space to canvas pixels
+  const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+  const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const sx = (w - pad * 2), sy = (h - pad * 2), s = Math.min(sx / 1, sy / .62);
+  const ox = (w - s) / 2, oy = (h - s * .62) / 2;
+  return { ctx, w, h, road: Math.max(9, s * .045), X: x => ox + x * s, Y: y => oy + y * s * .62,
+    pos(st) { const r = this.road / 2; return [this.X(st.x) + st.nx * st.off * r, this.Y(st.y) + st.ny * st.off * r * 1]; } };
+}
+
+function path(m, from = 0, to = 1, offsetFn) {
+  const ctx = m.ctx; ctx.beginPath();
+  for (let p = from; p <= to; p += .002) { const q = at(p); ctx.lineTo(m.X(q.x), m.Y(q.y)); }
+}
+
+function drawTrack(m, look) {
+  const ctx = m.ctx; ctx.lineJoin = ctx.lineCap = 'round';
+  path(m); ctx.closePath();
+  if (look.kerbA) { ctx.lineWidth = m.road + 5; ctx.strokeStyle = look.kerbA; ctx.stroke(); ctx.setLineDash([7, 7]); ctx.strokeStyle = look.kerbB; ctx.stroke(); ctx.setLineDash([]); }
+  ctx.lineWidth = m.road; ctx.strokeStyle = look.road; ctx.stroke();
+  if (look.centre) { ctx.lineWidth = 1; ctx.setLineDash([4, 8]); ctx.strokeStyle = look.centre; ctx.stroke(); ctx.setLineDash([]); }
+  const f = at(.995), len = Math.hypot(f.tx, f.ty), nx = -f.ty / len, ny = f.tx / len, r = m.road / 2 + 2;
+  for (let k = -3; k < 3; k++) { ctx.fillStyle = (k & 1) ? '#fff' : '#111'; const a = k / 3 * r;
+    ctx.fillRect(m.X(f.x) + nx * a - 2, m.Y(f.y) + ny * a - 2, 4, 4); }
+}
+
+function drawCar(m, st, color, alpha, size = 1) {
+  const [x, y] = m.pos(st), ctx = m.ctx;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(Math.sin(st.ang) * .62, Math.cos(st.ang))); ctx.globalAlpha = alpha; ctx.fillStyle = color;
+  const L = m.road * .48 * size, W = m.road * .24 * size; ctx.beginPath(); ctx.roundRect(-L / 2, -W / 2, L, W, W / 3); ctx.fill();
+  ctx.restore();
+}
+
+function drawRays(m, st, color) {
+  const [x, y] = m.pos(st), ctx = m.ctx, a0 = Math.atan2(Math.sin(st.ang) * .62, Math.cos(st.ang));
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.globalAlpha = .55; ctx.lineWidth = 1;
+  [-1.1, -.55, 0, .55, 1.1].forEach((d, i) => { const len = m.road * (i === 2 ? 2.4 : 1.1 + .25 * Math.abs(d));
+    const ex = x + Math.cos(a0 + d) * len, ey = y + Math.sin(a0 + d) * len;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey); ctx.stroke(); ctx.beginPath(); ctx.arc(ex, ey, 2, 0, TAU); ctx.fill(); });
+  ctx.globalAlpha = 1;
+}
+
+function cross(m, st, color, alpha, s = 3) {
+  const [x, y] = m.pos(st), ctx = m.ctx; ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(x - s, y - s); ctx.lineTo(x + s, y + s); ctx.moveTo(x + s, y - s); ctx.lineTo(x - s, y + s); ctx.stroke(); ctx.globalAlpha = 1;
+}
+
+function bestTrail(m, gen, color, alpha) {
+  const c = gen.best, ctx = m.ctx; ctx.beginPath();
+  for (let t = 0; t * c.speed <= c.crash; t += .02) { const [x, y] = m.pos(carState(c, t)); ctx.lineTo(x, y); }
+  ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1;
+}
+
+function clockOf(time, period = LAP_S + PAUSE_S) { // looping training clock: one generation per period
+  const g = 1 + Math.floor(time / period) % GENS; return { g, t: time % period };
+}
+const lapTime = c => (1 / c.speed).toFixed(2).replace('.', ',') + ' s';
+
+// ---------- A ----------
+(() => {
+  const canvas = document.querySelector('[data-a-canvas]'), tower = document.querySelector('[data-a-tower]');
+  const $ = s => document.querySelector(s);
+  const look = { kerbA: '#E10600', kerbB: '#ECEDEE', road: '#4A4E53' };
+  let shownGen = 0, stopped = new Set();
+  function frame(now) {
+    const { g, t } = clockOf(reduce ? (LAP_S + .5) + 9 * (LAP_S + PAUSE_S) : now / 1000 + OFFSET);
+    const gen = generation(g), m = fit(canvas, 20);
+    m.ctx.fillStyle = '#262E28'; m.ctx.fillRect(0, 0, m.w, m.h);
+    drawTrack(m, look);
+    for (let k = 5; k >= 1; k--) if (g - k >= 1) bestTrail(m, generation(g - k), '#FFD400', .45 - k * .07);
+    const states = gen.cars.map(c => carState(c, t));
+    states.forEach((st, i) => { const c = gen.cars[i]; if (st.done && !c.finished) cross(m, st, '#fff', .55); });
+    states.forEach((st, i) => { const c = gen.cars[i]; if (c !== gen.best) drawCar(m, st, '#ECEDEE', st.done && !c.finished ? .25 : .7); });
+    const bs = states[gen.cars.indexOf(gen.best)]; drawRays(m, bs, '#FFD400'); drawCar(m, bs, '#FFD400', 1, 1.3);
+
+    if (g !== shownGen) { shownGen = g; stopped = new Set(); }
+    const fin = x => x.st.done && x.c.finished;
+    const order = gen.cars.map((c, i) => ({ c, st: states[i] })).sort((a, b) => (fin(b) - fin(a)) || (fin(a) ? a.c.delay + 1 / a.c.speed - b.c.delay - 1 / b.c.speed : b.st.p - a.st.p)).slice(0, 14);
+    tower.innerHTML = order.map(({ c, st }, i) => {
+      const out = st.done && !c.finished, fin = st.done && c.finished, flash = st.done && !stopped.has(c) && t - c.delay - c.crash / c.speed < .24;
+      if (st.done) stopped.add(c);
+      return `<li class="${c === gen.best ? 'best' : ''} ${out ? 'out' : ''} ${fin ? 'fin' : ''} ${flash ? 'flash' : ''}"><span>${i + 1}</span><span>Auto ${c.id}</span><em>${fin ? lapTime(c) : out ? 'mimo' : 'jede'}</em></li>`;
+    }).join('');
+    $('[data-a-gen]').textContent = 'G' + g;
+    $('[data-a-bug]').textContent = `Generace ${g} / ${GENS}`;
+    const lead = order[0];
+    $('[data-a-leader]').innerHTML = `Auto ${lead.c.id}<small>${lead.st.done && lead.c.finished ? 'v cíli' : 'vede'}</small>`;
+    $('[data-a-gap]').innerHTML = `${Math.round(lead.st.p * 100)} %<small>ujeto z tratě</small>`;
+    $('[data-a-progress]').style.width = (g / GENS * 100) + '%';
+    const fins = states.filter((s, i) => s.done && gen.cars[i].finished).length;
+    $('[data-a-r1]').textContent = g; $('[data-a-r2]').textContent = `${fins} / 30`;
+    $('[data-a-r3]').textContent = gen.best.finished && t - gen.best.delay > gen.best.crash / gen.best.speed ? lapTime(gen.best) : '-';
+    $('[data-a-r4]').textContent = Math.round(states.reduce((s, x) => s + x.p, 0) / CARS * 100);
+    if (!reduce) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+// ---------- B ----------
+(() => {
+  const main = document.querySelector('[data-b-main]'), feeds = document.querySelector('[data-b-feeds]'), strip = document.querySelector('[data-b-strip]');
+  feeds.innerHTML = [1, 2, 3, 4].map(k => `<div class="feed"><canvas></canvas><div class="tag"></div><div class="fin"></div></div>`).join('');
+  strip.innerHTML = Array.from({ length: CARS }, () => '<div class="chip"></div>').join('');
+  const look = { kerbA: '#E8202A', kerbB: '#F2F5F8', road: '#2B3A52', centre: 'rgba(255,255,255,.12)' };
+  let shownGen = 0;
+  function scene(canvas, gen, t, pad, big) {
+    const m = fit(canvas, pad); const ctx = m.ctx;
+    const glow = ctx.createRadialGradient(m.w * .5, m.h * .2, 10, m.w * .5, m.h * .5, m.w * .8);
+    glow.addColorStop(0, '#1d3556'); glow.addColorStop(1, '#0F1E33'); ctx.fillStyle = glow; ctx.fillRect(0, 0, m.w, m.h);
+    drawTrack(m, look);
+    const states = gen.cars.map(c => carState(c, t));
+    states.forEach((st, i) => { const c = gen.cars[i]; if (st.done && !c.finished) cross(m, st, '#E8202A', .7, big ? 3 : 2); });
+    states.forEach((st, i) => { const c = gen.cars[i]; if (c !== gen.best) drawCar(m, st, '#9fd8ff', st.done && !c.finished ? .2 : .75); });
+    const bs = states[gen.cars.indexOf(gen.best)]; if (big) drawRays(m, bs, '#FFB31A');
+    ctx.shadowColor = '#FFB31A'; ctx.shadowBlur = big ? 12 : 6; drawCar(m, bs, '#FFB31A', 1, big ? 1.3 : 1.1); ctx.shadowBlur = 0;
+    return states;
+  }
+  function frame(now) {
+    const time = reduce ? (LAP_S + .5) + 9 * (LAP_S + PAUSE_S) : now / 1000 + OFFSET;
+    const { g, t } = clockOf(time), gen = generation(g);
+    const states = scene(main, gen, t, 24, true);
+    if (g !== shownGen) { shownGen = g; const s = document.querySelector('[data-b-stinger]'); s.classList.remove('go'); void s.offsetWidth; if (!reduce) s.classList.add('go'); }
+    document.querySelector('[data-b-tag]').textContent = `Generace ${g}`;
+    document.querySelector('[data-b-clock]').innerHTML = `G${String(g).padStart(2, '0')}<small>generace z ${GENS}</small>`;
+    [...feeds.children].forEach((el, k) => {
+      const pg = g - k - 1;
+      if (pg < 1) { el.style.opacity = .35; el.querySelector('.tag').textContent = '—'; el.querySelector('.fin').innerHTML = ''; return; }
+      el.style.opacity = 1; const pgen = generation(pg);
+      scene(el.querySelector('canvas'), pgen, (time * 1.6 + k * 1.3) % (LAP_S + PAUSE_S), 8, false);
+      el.querySelector('.tag').textContent = `G${pg}`;
+      el.querySelector('.fin').innerHTML = `${pgen.finishedCount}<small> / 30 v cíli</small>`;
+    });
+    const order = gen.cars.map((c, i) => ({ c, st: states[i] })).sort((a, b) => b.st.p - a.st.p);
+    [...strip.children].forEach((el, i) => { const { c, st } = order[i];
+      el.textContent = c.id; el.className = 'chip' + (c === gen.best ? ' best' : '') + (st.done ? (c.finished ? ' fin' : ' out') : ''); });
+    if (!reduce) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+// ---------- C ----------
+(() => {
+  const canvas = document.querySelector('[data-c-canvas]'), rows = document.querySelector('[data-c-rows]'), live = document.querySelector('[data-c-live]');
+  const look = { kerbA: null, road: '#C9CDD2', centre: '#ffffff' };
+  let shownGen = 0;
+  function row(gen, cls, states) {
+    const sorted = gen.cars.map((c, i) => ({ c, s: states ? states[i] : null })).sort((a, b) => b.c.crash - a.c.crash);
+    const cells = sorted.map(({ c, s }) => {
+      if (states) return `<i class="${s.done ? (c.finished ? 'f' : 'o') : ''}"></i>`;
+      return `<i class="${c === gen.best ? 'top' : c.finished ? 'f' : ''}"></i>`; }).join('');
+    return `<div class="row ${cls}"><span>G${gen.g}</span><div class="cells">${cells}</div><em>${states ? '…' : gen.finishedCount}</em></div>`;
+  }
+  function frame(now) {
+    const { g, t } = clockOf(reduce ? (LAP_S + .5) + 9 * (LAP_S + PAUSE_S) : now / 1000 + OFFSET);
+    const gen = generation(g), m = fit(canvas, 12), ctx = m.ctx;
+    ctx.fillStyle = '#F4F5F6'; ctx.fillRect(0, 0, m.w, m.h);
+    ctx.strokeStyle = '#E3E5E8'; ctx.lineWidth = 1;
+    for (let x = 0; x < m.w; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, m.h); ctx.stroke(); }
+    for (let y = 0; y < m.h; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(m.w, y); ctx.stroke(); }
+    drawTrack(m, look);
+    for (let pg = 1; pg < g; pg++) generation(pg).cars.forEach(c => { if (!c.finished) cross(m, carState(c, 99), '#15171A', .12 + .5 * (pg / g) ** 3, 2.5); });
+    const states = gen.cars.map(c => carState(c, t));
+    states.forEach((st, i) => { const c = gen.cars[i]; if (st.done && !c.finished) cross(m, st, '#D50000', 1, 3.5); });
+    states.forEach((st, i) => { const c = gen.cars[i]; if (c !== gen.best && !(st.done && !c.finished)) drawCar(m, st, st.done ? '#00A651' : '#15171A', .85); });
+    const bs = states[gen.cars.indexOf(gen.best)]; drawRays(m, bs, '#15171A'); drawCar(m, bs, '#FFD400', 1, 1.35);
+    m.ctx.strokeStyle = '#15171A'; m.ctx.lineWidth = 1; const [bx, by] = m.pos(bs);
+    m.ctx.beginPath(); m.ctx.roundRect(bx - m.road * .4, by - m.road * .3, m.road * .8, m.road * .6, 2); m.ctx.stroke();
+
+    if (g !== shownGen) { shownGen = g; const past = []; for (let pg = g - 1; pg >= 1 && past.length < 24; pg--) past.push(row(generation(pg), '')); rows.innerHTML = past.join(''); [...rows.children].slice(1).forEach(r => r.style.animation = 'none'); }
+    live.innerHTML = row(gen, 'live', states); live.firstChild.style.animation = 'none';
+    document.querySelector('[data-c-now]').innerHTML = `<b>GEN ${g}</b> ${states.every(s => s.done) ? 'hotovo' : 'jede'}`;
+    if (!reduce) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
