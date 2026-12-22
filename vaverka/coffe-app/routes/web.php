@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BaristaAuthController;
+use App\Http\Controllers\BaristaProductController;
 use App\Http\Controllers\CustomerAuthController;
 use App\Http\Controllers\CustomerOrderController;
 use Illuminate\Support\Facades\Route;
@@ -35,4 +36,5 @@ Route::post('/barista/logout', [BaristaAuthController::class, 'destroy'])
 
 Route::middleware(['auth', 'can:access-barista'])->prefix('barista')->group(function () {
     Route::view('/', 'barista.home')->name('barista.home');
+    Route::resource('products', BaristaProductController::class)->except(['show'])->names('barista.products');
 });

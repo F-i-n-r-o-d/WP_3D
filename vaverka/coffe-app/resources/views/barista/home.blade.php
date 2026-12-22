@@ -11,6 +11,7 @@
     <p class="eyebrow">COFFEE SHOP · STAFF</p>
     <h1>Barista area</h1>
     <p class="intro">Signed in as {{ auth()->user()->name }}.</p>
+    <p><a class="text-link" href="{{ route('barista.products.index') }}">Manage drinks menu</a></p>
     <form method="POST" action="{{ route('barista.logout') }}">
         @csrf
         <button class="secondary-button" type="submit">Sign out</button>
