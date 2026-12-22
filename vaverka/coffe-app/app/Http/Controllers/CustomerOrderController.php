@@ -15,6 +15,13 @@ class CustomerOrderController extends Controller
         return view('orders.create');
     }
 
+    public function index(Request $request): View
+    {
+        $orders = $request->user()->orders()->with('items')->latest()->get();
+
+        return view('orders.index', compact('orders'));
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -23,16 +30,12 @@ class CustomerOrderController extends Controller
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:65535'],
         ]);
 
-        $order = DB::transaction(function () use ($validated): Order {
-            $order = Order::create();
+        $order = DB::transaction(function () use ($validated, $request): Order {
+            $order = $request->user()->orders()->create();
             $order->items()->createMany($validated['items']);
 
             return $order;
         });
-
-        $ownedOrderIds = $request->session()->get('customer_order_ids', []);
-        $ownedOrderIds[] = $order->id;
-        $request->session()->put('customer_order_ids', array_values(array_unique($ownedOrderIds)));
 
         return to_route('orders.confirmation', $order->public_id);
     }
@@ -52,7 +55,7 @@ class CustomerOrderController extends Controller
         $order = Order::query()
             ->with('items')
             ->where('public_id', $publicId)
-            ->whereIn('id', $request->session()->get('customer_order_ids', []))
+            ->where('user_id', $request->user()->id)
             ->firstOrFail();
 
         return view('orders.status', compact('order'));
