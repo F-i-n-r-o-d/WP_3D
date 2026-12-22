@@ -1,24 +1,31 @@
 <?php
 
 use App\Http\Controllers\BaristaAuthController;
+use App\Http\Controllers\CustomerAuthController;
 use App\Http\Controllers\CustomerOrderController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [CustomerOrderController::class, 'create'])
     ->name('orders.create');
 
-Route::post('/orders', [CustomerOrderController::class, 'store'])
-    ->name('orders.store');
+Route::middleware(['auth', 'can:access-customer'])->group(function () {
+    Route::get('/orders', [CustomerOrderController::class, 'index'])->name('orders.index');
+    Route::post('/orders', [CustomerOrderController::class, 'store'])->name('orders.store');
+    Route::get('/orders/{publicId}/confirmation', [CustomerOrderController::class, 'confirmation'])->name('orders.confirmation');
+    Route::get('/orders/{publicId}/status', [CustomerOrderController::class, 'status'])->name('orders.status');
+    Route::post('/customer/logout', [CustomerAuthController::class, 'logout'])->name('customer.logout');
+});
 
-Route::get('/orders/{publicId}/confirmation', [CustomerOrderController::class, 'confirmation'])
-    ->name('orders.confirmation');
-
-Route::get('/orders/{publicId}/status', [CustomerOrderController::class, 'status'])
-    ->name('orders.status');
+Route::middleware('guest')->group(function () {
+    Route::get('/customer/register', [CustomerAuthController::class, 'create'])->name('customer.register');
+    Route::post('/customer/register', [CustomerAuthController::class, 'store'])->name('customer.register.store');
+    Route::get('/customer/login', [CustomerAuthController::class, 'loginForm'])->name('customer.login');
+    Route::post('/customer/login', [CustomerAuthController::class, 'login'])->name('customer.login.store');
+});
 
 Route::get('/barista/login', [BaristaAuthController::class, 'create'])
     ->middleware('guest')
-    ->name('login');
+    ->name('barista.login');
 Route::post('/barista/login', [BaristaAuthController::class, 'store'])
     ->middleware('guest')
     ->name('barista.login.store');

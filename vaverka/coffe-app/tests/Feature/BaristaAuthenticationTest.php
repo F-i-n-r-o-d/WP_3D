@@ -6,11 +6,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 it('redirects guests to barista sign in', function () {
-    $this->get(route('barista.home'))->assertRedirect(route('login'));
+    $this->get(route('barista.home'))->assertRedirect(route('barista.login'));
 });
 
 it('shows the sign in form', function () {
-    $this->get(route('login'))->assertOk()->assertSee('Barista sign in');
+    $this->get(route('barista.login'))->assertOk()->assertSee('Barista sign in');
 });
 
 it('lets a barista sign in and open the protected area', function () {
@@ -30,11 +30,11 @@ it('lets a barista sign in and open the protected area', function () {
 it('rejects customer credentials at the barista sign in', function () {
     $customer = User::factory()->create(['password' => 'customer-secret']);
 
-    $this->from(route('login'))->post(route('barista.login.store'), [
+    $this->from(route('barista.login'))->post(route('barista.login.store'), [
         'email' => $customer->email,
         'password' => 'customer-secret',
     ])
-        ->assertRedirect(route('login'))
+        ->assertRedirect(route('barista.login'))
         ->assertSessionHasErrors('email');
 
     $this->assertGuest();
@@ -43,11 +43,11 @@ it('rejects customer credentials at the barista sign in', function () {
 it('rejects an incorrect barista password', function () {
     $barista = User::factory()->barista()->create(['password' => 'barista-secret']);
 
-    $this->from(route('login'))->post(route('barista.login.store'), [
+    $this->from(route('barista.login'))->post(route('barista.login.store'), [
         'email' => $barista->email,
         'password' => 'incorrect',
     ])
-        ->assertRedirect(route('login'))
+        ->assertRedirect(route('barista.login'))
         ->assertSessionHasErrors('email');
 
     $this->assertGuest();
@@ -66,8 +66,8 @@ it('signs the barista out and protects the area again', function () {
 
     $this->actingAs($barista)
         ->post(route('barista.logout'))
-        ->assertRedirect(route('login'));
+        ->assertRedirect(route('barista.login'));
 
     $this->assertGuest();
-    $this->get(route('barista.home'))->assertRedirect(route('login'));
+    $this->get(route('barista.home'))->assertRedirect(route('barista.login'));
 });

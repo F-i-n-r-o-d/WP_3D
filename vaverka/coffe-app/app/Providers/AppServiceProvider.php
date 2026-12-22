@@ -22,5 +22,6 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::define('access-barista', fn (User $user): bool => $user->is_barista);
+        Gate::define('access-customer', fn (User $user): bool => ! $user->is_barista);
     }
 }
