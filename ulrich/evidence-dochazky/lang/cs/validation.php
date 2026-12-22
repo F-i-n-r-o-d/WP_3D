@@ -10,7 +10,7 @@ return [
     'after' => 'Pole :attribute musí být datum po :date.',
     'after_or_equal' => 'Pole :attribute musí být datum :date nebo pozdější.',
     'before_or_equal' => 'Pole :attribute musí být datum :date nebo dřívější.',
-    'digits' => 'Pole :attribute musí mít přesně :digits číslic.',
+    'digits' => 'Počet číslic v poli :attribute musí být přesně :digits.',
     'email' => 'Pole :attribute musí být platná e-mailová adresa.',
     'exists' => 'Zvolená hodnota pole :attribute neexistuje.',
     'integer' => 'Pole :attribute musí být celé číslo.',
@@ -40,5 +40,9 @@ return [
         'email' => 'e-mail',
         'password' => 'heslo',
         'current_password' => 'současné heslo',
+        'first_name' => 'jméno',
+        'last_name' => 'příjmení',
+        'pin' => 'PIN',
+        'active' => 'aktivní',
     ],
 ];
