@@ -105,6 +105,15 @@ it('requires a customer account to place an order', function () {
         ->assertRedirect(route('customer.login'));
 });
 
+it('does not show the customer order form to a barista account', function () {
+    $this->actingAs(User::factory()->barista()->create())
+        ->get(route('orders.create'))
+        ->assertOk()
+        ->assertSee('Use a customer account to place an order.')
+        ->assertSee('View customer orders')
+        ->assertDontSee('Place order');
+});
+
 it('rejects drinks that are not in the barista menu', function () {
     $this->actingAs(User::factory()->create())
         ->from(route('orders.create'))

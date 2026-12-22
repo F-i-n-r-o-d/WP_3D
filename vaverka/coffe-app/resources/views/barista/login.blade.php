@@ -29,6 +29,7 @@
         </label>
         <button class="primary-button" type="submit">Sign in</button>
     </form>
+    <p><a class="text-link" href="{{ route('customer.login') }}">Sign in with a customer account</a></p>
 </main>
 </body>
 </html>

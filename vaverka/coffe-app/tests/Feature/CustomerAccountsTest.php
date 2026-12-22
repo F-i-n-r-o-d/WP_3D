@@ -44,6 +44,23 @@ it('lets a customer sign in and out', function () {
     $this->assertGuest();
 });
 
+it('lets a signed-in barista switch to a customer account', function () {
+    $barista = User::factory()->barista()->create();
+    $customer = User::factory()->create(['password' => 'coffee-password']);
+
+    $this->actingAs($barista)
+        ->get(route('customer.login'))
+        ->assertOk()
+        ->assertSee('Customer sign in');
+
+    $this->post(route('customer.login.store'), [
+        'email' => $customer->email,
+        'password' => 'coffee-password',
+    ])->assertRedirect(route('orders.index'));
+
+    $this->assertAuthenticatedAs($customer);
+});
+
 it('lets customers access their order list after signing in', function () {
     $customer = User::factory()->create();
 

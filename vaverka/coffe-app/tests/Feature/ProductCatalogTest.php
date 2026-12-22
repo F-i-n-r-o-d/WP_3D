@@ -17,7 +17,10 @@ it('allows a barista to add update and remove menu drinks', function () {
     $this->post(route('barista.products.store'), ['name' => 'Cappuccino'])
         ->assertRedirect(route('barista.products.index'));
     $product = Product::query()->where('name', 'Cappuccino')->firstOrFail();
-    $this->get(route('orders.create'))->assertSee('Cappuccino');
+    $this->actingAs(User::factory()->create())
+        ->get(route('orders.create'))
+        ->assertSee('Cappuccino');
+    $this->actingAs($barista);
 
     $this->put(route('barista.products.update', $product), ['name' => 'Oat cappuccino'])
         ->assertRedirect(route('barista.products.index'));
@@ -26,7 +29,9 @@ it('allows a barista to add update and remove menu drinks', function () {
     $this->delete(route('barista.products.destroy', $product))
         ->assertRedirect(route('barista.products.index'));
     expect(Product::query()->whereKey($product->id)->exists())->toBeFalse();
-    $this->get(route('orders.create'))->assertDontSee('Oat cappuccino');
+    $this->actingAs(User::factory()->create())
+        ->get(route('orders.create'))
+        ->assertDontSee('Oat cappuccino');
 });
 
 it('requires barista access to manage the menu', function () {

@@ -11,11 +11,19 @@
     <p class="eyebrow">COFFEE SHOP</p>
     <h1>What can we make for you?</h1>
     <p class="intro">Add each drink and how many you would like.</p>
-    @auth
-        <p>Signed in as {{ auth()->user()->name }} · Cubicle {{ auth()->user()->cubicle_number }} · <a href="{{ route('orders.index') }}">Your orders</a></p>
+    @if (auth()->check() && auth()->user()->is_barista)
+        <p>You are signed in with a barista account. Use a customer account to place an order.</p>
+        <p><a class="text-link" href="{{ route('barista.orders.index') }}">View customer orders</a></p>
+        <form method="POST" action="{{ route('barista.logout') }}">
+            @csrf
+            <button class="secondary-button" type="submit">Sign out of barista account</button>
+        </form>
     @else
-        <p><a href="{{ route('customer.register') }}">Create a customer account</a> or <a href="{{ route('customer.login') }}">sign in</a> to place an order.</p>
-    @endauth
+        @auth
+            <p>Signed in as {{ auth()->user()->name }} · Cubicle {{ auth()->user()->cubicle_number }} · <a href="{{ route('orders.index') }}">Your orders</a></p>
+        @else
+            <p><a href="{{ route('customer.register') }}">Create a customer account</a> or <a href="{{ route('customer.login') }}">sign in</a> to place an order.</p>
+        @endauth
 
     @if ($errors->any())
         <div class="error-summary" role="alert">
@@ -71,5 +79,6 @@
         <button class="remove-item" type="button">Remove</button>
     </fieldset>
 </template>
+    @endif
 </body>
 </html>
