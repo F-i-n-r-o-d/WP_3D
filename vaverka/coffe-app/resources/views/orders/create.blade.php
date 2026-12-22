@@ -24,14 +24,23 @@
         </div>
     @endif
 
+    @if ($products->isEmpty())
+        <p role="status">There are no drinks on the menu right now. Please check back later.</p>
+    @else
+
     <form method="POST" action="{{ route('orders.store') }}" id="order-form">
         @csrf
         <div id="order-items">
             @foreach (old('items', [['name' => '', 'quantity' => 1]]) as $index => $item)
                 <fieldset class="item-row">
                     <legend>Drink <span class="item-number">{{ $index + 1 }}</span></legend>
-                    <label>Drink name
-                        <input name="items[{{ $index }}][name]" value="{{ $item['name'] ?? '' }}" maxlength="255" required autocomplete="off" placeholder="e.g. Cappuccino">
+                    <label>Drink
+                        <select name="items[{{ $index }}][product_id]" required>
+                            <option value="">Choose a drink</option>
+                            @foreach ($products as $product)
+                                <option value="{{ $product->id }}" @selected((string) ($item['product_id'] ?? '') === (string) $product->id)>{{ $product->name }}</option>
+                            @endforeach
+                        </select>
                     </label>
                     <label>Quantity
                         <input name="items[{{ $index }}][quantity]" type="number" value="{{ $item['quantity'] ?? 1 }}" min="1" max="65535" required>
@@ -43,12 +52,18 @@
         <button class="secondary-button" type="button" id="add-item">+ Add another drink</button>
         <button class="primary-button" type="submit">Place order</button>
     </form>
+    @endif
 </main>
 <template id="item-template">
     <fieldset class="item-row">
         <legend>Drink <span class="item-number"></span></legend>
-        <label>Drink name
-            <input data-field="name" maxlength="255" required autocomplete="off" placeholder="e.g. Cappuccino">
+        <label>Drink
+            <select data-field="product_id" required>
+                <option value="">Choose a drink</option>
+                @foreach ($products as $product)
+                    <option value="{{ $product->id }}">{{ $product->name }}</option>
+                @endforeach
+            </select>
         </label>
         <label>Quantity
             <input data-field="quantity" type="number" value="1" min="1" max="65535" required>

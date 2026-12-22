@@ -9,7 +9,7 @@ if (itemContainer && itemTemplate && addItemButton) {
 
         rows.forEach((row, index) => {
             row.querySelector('.item-number').textContent = String(index + 1);
-            row.querySelector('[name$="[name]"]').name = `items[${index}][name]`;
+            row.querySelector('[name$="[product_id]"]').name = `items[${index}][product_id]`;
             row.querySelector('[name$="[quantity]"]').name = `items[${index}][quantity]`;
             row.querySelector('.remove-item').setAttribute('aria-label', `Remove drink ${index + 1}`);
             row.querySelector('.remove-item').disabled = rows.length === 1;
@@ -22,11 +22,11 @@ if (itemContainer && itemTemplate && addItemButton) {
         const row = itemTemplate.content.cloneNode(true);
         const index = itemContainer.querySelectorAll('.item-row').length;
 
-        row.querySelector('[data-field="name"]').name = `items[${index}][name]`;
+        row.querySelector('[data-field="product_id"]').name = `items[${index}][product_id]`;
         row.querySelector('[data-field="quantity"]').name = `items[${index}][quantity]`;
         itemContainer.append(row);
         refreshRows();
-        itemContainer.querySelectorAll('.item-row')[index].querySelector('input').focus();
+        itemContainer.querySelectorAll('.item-row')[index].querySelector('select').focus();
     });
 
     itemContainer.addEventListener('click', (event) => {

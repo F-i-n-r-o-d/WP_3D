@@ -36,5 +36,10 @@ button { min-height: 44px; padding: 10px 16px; border: 0; border-radius: 10px; f
 .order-code-label { margin: 28px 0 6px; color: #73675e; font-size: .85rem; }
 .order-code { margin: 0 0 20px; overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: .9rem; }
 .text-link { color: #633d27; font-weight: 700; }
+.catalog-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; border-bottom: 1px solid #eee4da; }
+.catalog-row h2 { margin: 0; font-size: 1rem; }
+.catalog-row form { margin: 0; }
+.menu-action { display: block; margin: 16px 0; text-align: center; text-decoration: none; }
+select { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #d9c9b9; border-radius: 10px; background: #fff; color: #2b211b; font: inherit; }
 @media (max-width: 520px) { body { padding: 18px 12px; }.item-row { grid-template-columns: 1fr 95px; gap: 12px; }.remove-item { grid-column: 1 / -1; justify-self: end; min-height: 32px; } }
 @media (prefers-reduced-motion: no-preference) { .order-card { animation: arrive .35s ease-out both; } @keyframes arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } } }

@@ -3,16 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CustomerOrderController extends Controller
 {
     public function create(): View
     {
-        return view('orders.create');
+        $products = Product::query()->orderBy('name')->get();
+
+        return view('orders.create', compact('products'));
     }
 
     public function index(Request $request): View
@@ -26,13 +31,25 @@ class CustomerOrderController extends Controller
     {
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1', 'max:20'],
-            'items.*.name' => ['required', 'string', 'max:255'],
+            'items.*.product_id' => ['required', 'integer', 'distinct', Rule::exists('products', 'id')],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:65535'],
         ]);
 
         $order = DB::transaction(function () use ($validated, $request): Order {
+            $products = Product::query()
+                ->whereIn('id', collect($validated['items'])->pluck('product_id'))
+                ->get()
+                ->keyBy('id');
+
+            if ($products->count() !== count($validated['items'])) {
+                throw ValidationException::withMessages(['items' => 'A selected drink is no longer available. Please refresh the menu.']);
+            }
+
             $order = $request->user()->orders()->create();
-            $order->items()->createMany($validated['items']);
+            $order->items()->createMany(collect($validated['items'])->map(fn (array $item): array => [
+                'name' => $products->get($item['product_id'])->name,
+                'quantity' => $item['quantity'],
+            ])->all());
 
             return $order;
         });
