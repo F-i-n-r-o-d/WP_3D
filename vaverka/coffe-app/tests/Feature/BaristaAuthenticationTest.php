@@ -27,6 +27,23 @@ it('lets a barista sign in and open the protected area', function () {
         ->assertSee($barista->name);
 });
 
+it('lets a signed-in customer switch to a barista account', function () {
+    $customer = User::factory()->create();
+    $barista = User::factory()->barista()->create(['password' => 'barista-secret']);
+
+    $this->actingAs($customer)
+        ->get(route('barista.login'))
+        ->assertOk()
+        ->assertSee('Barista sign in');
+
+    $this->post(route('barista.login.store'), [
+        'email' => $barista->email,
+        'password' => 'barista-secret',
+    ])->assertRedirect(route('barista.home'));
+
+    $this->assertAuthenticatedAs($barista);
+});
+
 it('rejects customer credentials at the barista sign in', function () {
     $customer = User::factory()->create(['password' => 'customer-secret']);
 

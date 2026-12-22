@@ -25,10 +25,8 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::get('/barista/login', [BaristaAuthController::class, 'create'])
-    ->middleware('guest')
     ->name('barista.login');
 Route::post('/barista/login', [BaristaAuthController::class, 'store'])
-    ->middleware('guest')
     ->name('barista.login.store');
 Route::post('/barista/logout', [BaristaAuthController::class, 'destroy'])
     ->middleware('auth')
