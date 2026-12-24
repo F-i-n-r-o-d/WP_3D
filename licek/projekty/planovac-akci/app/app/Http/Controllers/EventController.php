@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\EventRequest;
+use App\Models\Block;
 use App\Models\Event;
+use App\Services\TokenService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class EventController extends Controller
@@ -41,7 +44,14 @@ class EventController extends Controller
         $days = collect(range(0, 6))->map(fn ($i) => now()->addDays($i))
             ->map(fn ($d) => ['date' => $d, 'key' => $d->toDateString(), 'count' => $counts[$d->toDateString()] ?? 0]);
 
-        return view('events.index', compact('events', 'search', 'filter', 'stats', 'day', 'days'));
+        // Nejbližší akce, na kterou je uživatel přihlášený (úzká lišta nad seznamem).
+        $next = $request->user()?->registrations()
+            ->where('status', '!=', 'cancelled')
+            ->where(fn ($q) => $q->where('ends_at', '>', now())->orWhere(fn ($q) => $q->whereNull('ends_at')->where('starts_at', '>', now())))
+            ->orderBy('starts_at')
+            ->first();
+
+        return view('events.index', compact('events', 'search', 'filter', 'stats', 'day', 'days', 'next'));
     }
 
     public function show(Event $event, Request $request)
@@ -49,15 +59,33 @@ class EventController extends Controller
         $event->loadCount('participants')->load('author');
         $user = $request->user();
 
-        $isRegistered = $user
-            ? $event->participants()->whereKey($user->id)->exists()
-            : false;
+        $registration = $user ? $event->participants()->whereKey($user->id)->first() : null;
+        $isRegistered = (bool) $registration;
+        $isCheckedIn = (bool) $registration?->pivot->checked_in_at;
+
+        // Starší akce bez kódu ho dostanou, když se na ně podívá organizátor.
+        if ($user && ! $event->checkin_code && Gate::allows('update', $event)) {
+            $event->forceFill(['checkin_code' => Event::generateCheckinCode()])->save();
+        }
 
         $participants = $user && Gate::allows('viewParticipants', $event)
             ? $event->participants()->orderBy('event_user.created_at')->get()
             : collect();
 
-        return view('events.show', compact('event', 'isRegistered', 'participants'));
+        // Výsledek pro přihlášeného účastníka po zrušení nebo skončení akce.
+        $outcome = null;
+        if ($registration && in_array($event->status, ['cancelled', 'finished'], true)) {
+            $sums = Block::where('event_id', $event->id)
+                ->where(fn ($q) => $q->where('to_user_id', $user->id)->orWhere('from_user_id', $user->id))
+                ->selectRaw('type, sum(amount) as total')->groupBy('type')->pluck('total', 'type');
+            $outcome = [
+                'returned' => (int) ($sums['deposit_return'] ?? 0),
+                'reward' => (int) ($sums['reward'] ?? 0),
+                'forfeited' => (int) ($sums['deposit_forfeit'] ?? 0),
+            ];
+        }
+
+        return view('events.show', compact('event', 'isRegistered', 'isCheckedIn', 'participants', 'outcome'));
     }
 
     public function create()
@@ -76,6 +104,7 @@ class EventController extends Controller
         Gate::authorize('create', Event::class);
 
         $event = $request->user()->events()->create($request->validated());
+        $event->forceFill(['checkin_code' => Event::generateCheckinCode()])->save();
 
         return redirect()->route('events.show', $event)->with('status', 'Akce byla vytvořena.');
     }
@@ -96,11 +125,17 @@ class EventController extends Controller
         return redirect()->route('events.show', $event)->with('status', 'Akce byla upravena.');
     }
 
-    public function destroy(Event $event)
+    public function destroy(Event $event, TokenService $tokens)
     {
         Gate::authorize('delete', $event);
 
-        $event->delete();
+        // Před smazáním se všem přihlášeným vrátí zamčené kauce.
+        DB::transaction(function () use ($event, $tokens) {
+            foreach ($event->participants as $participant) {
+                $tokens->returnDeposit($participant, $event, (int) $participant->pivot->deposit_locked);
+            }
+            $event->delete();
+        });
 
         return redirect()->route('events.mine')->with('status', 'Akce byla smazána.');
     }
