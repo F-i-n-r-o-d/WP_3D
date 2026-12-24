@@ -5,6 +5,9 @@
 
     @auth
         <p>Ahoj {{ auth()->user()->name }}, jsi přihlášen.</p>
+
+        <a href="{{ route('expenses.index') }}" class="btn btn-primary">Moje výdaje</a>
+        <a href="{{ route('expenses.create') }}" class="btn btn-outline-primary">Přidat výdaj</a>
     @else
         <p>Vítej v aplikaci pro evidenci výdajů.</p>
 

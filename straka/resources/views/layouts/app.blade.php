@@ -19,6 +19,11 @@
                     <li class="nav-item">
                         <a class="nav-link" href="/">Domů</a>
                     </li>
+                    @auth
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('expenses.index') }}">Výdaje</a>
+                        </li>
+                    @endauth
                 </ul>
 
                 <ul class="navbar-nav ms-auto">
