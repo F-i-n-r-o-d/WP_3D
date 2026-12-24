@@ -20,7 +20,7 @@ class Block extends Model
         'deposit_lock' => 'Zamčení kauce',
         'deposit_return' => 'Vrácení kauce',
         'deposit_forfeit' => 'Propadlá kauce',
-        'reward' => 'Odměna za účast',
+        'reward' => 'Podíl z propadlých kaucí',
         'transfer' => 'Převod',
     ];
 

@@ -25,7 +25,8 @@ class WalletController extends Controller
             ->paginate(12);
 
         $received = (int) Block::where('to_user_id', $user->id)->sum('amount');
-        $sent = (int) Block::where('from_user_id', $user->id)->sum('amount');
+        // Propadlá kauce je jen záznam: tokeny odešly už při zamčení, podruhé se nepočítají.
+        $sent = (int) Block::where('from_user_id', $user->id)->where('type', '!=', 'deposit_forfeit')->sum('amount');
 
         return view('wallet.index', [
             'user' => $user,

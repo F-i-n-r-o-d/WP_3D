@@ -63,5 +63,29 @@ class DatabaseSeeder extends Seeder
                 $event->participants()->attach($participant->id, ['deposit_locked' => $deposit]);
             }
         }
+
+        // Jedna už proběhlá akce, aby bylo vidět vyúčtování: Jirka a Petra přišli, Tomáš ne.
+        $past = $admin->events()->create([
+            'title' => 'Bowling',
+            'description' => 'Dvě dráhy na dvě hodiny.',
+            'location' => 'Bowling Centrum',
+            'starts_at' => now()->subDays(2)->setTime(18, 0),
+            'ends_at' => now()->subDays(2)->setTime(20, 0),
+            'deadline_at' => now()->subDays(3)->setTime(20, 0),
+            'capacity' => 8,
+            'min_participants' => 3,
+            'deposit' => 10,
+        ]);
+        $past->forceFill(['checkin_code' => Event::generateCheckinCode()])->save();
+        foreach ([[$jirka, true], [$petra, true], [$tomas, false]] as [$participant, $came]) {
+            $tokens->lockDeposit($participant, $past, 10);
+            $past->participants()->attach($participant->id, [
+                'deposit_locked' => 10,
+                'checked_in_at' => $came ? $past->starts_at : null,
+            ]);
+        }
+        $resolver = app(\App\Services\EventResolver::class);
+        $resolver->run(); // po uzávěrce: potvrzená
+        $resolver->run(); // po skončení: vyúčtování kaucí
     }
 }

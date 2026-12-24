@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\EventRequest;
+use App\Models\Block;
 use App\Models\Event;
 use App\Services\TokenService;
 use Illuminate\Http\Request;
@@ -71,7 +72,20 @@ class EventController extends Controller
             ? $event->participants()->orderBy('event_user.created_at')->get()
             : collect();
 
-        return view('events.show', compact('event', 'isRegistered', 'isCheckedIn', 'participants'));
+        // Výsledek pro přihlášeného účastníka po zrušení nebo skončení akce.
+        $outcome = null;
+        if ($registration && in_array($event->status, ['cancelled', 'finished'], true)) {
+            $sums = Block::where('event_id', $event->id)
+                ->where(fn ($q) => $q->where('to_user_id', $user->id)->orWhere('from_user_id', $user->id))
+                ->selectRaw('type, sum(amount) as total')->groupBy('type')->pluck('total', 'type');
+            $outcome = [
+                'returned' => (int) ($sums['deposit_return'] ?? 0),
+                'reward' => (int) ($sums['reward'] ?? 0),
+                'forfeited' => (int) ($sums['deposit_forfeit'] ?? 0),
+            ];
+        }
+
+        return view('events.show', compact('event', 'isRegistered', 'isCheckedIn', 'participants', 'outcome'));
     }
 
     public function create()

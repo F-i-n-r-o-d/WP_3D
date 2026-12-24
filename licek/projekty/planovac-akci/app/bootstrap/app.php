@@ -12,7 +12,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Akce se vyhodnotí i bez plánovače: nejvýš jednou za 30 s při běžné návštěvě.
+        $middleware->web(append: [\App\Http\Middleware\ResolveDueEvents::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

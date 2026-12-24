@@ -50,11 +50,30 @@ class TokenService
     }
 
     /**
+     * Kauce toho, kdo nepřišel, propadá: z úschovy přejde do společného banku akce.
+     * Zůstatek uživatele se nemění (kauci už nemá od přihlášení), blok ale říká, čí kauce propadla.
+     */
+    public function forfeitDeposit(User $user, Event $event, int $amount): void
+    {
+        if ($amount > 0) {
+            $this->record($user, null, $amount, 'deposit_forfeit', $event, moveBalance: false);
+        }
+    }
+
+    /** Podíl z propadlých kaucí pro toho, kdo na akci přišel. */
+    public function reward(User $user, Event $event, int $amount): void
+    {
+        if ($amount > 0) {
+            $this->record(null, $user, $amount, 'reward', $event);
+        }
+    }
+
+    /**
      * Zapíše jeden pohyb tokenů jako nový blok a upraví zůstatky.
      * $from = null znamená systém/úschovu (tokeny vznikají nebo se uvolňují),
      * $to = null znamená úschovu (tokeny jsou zamčené).
      */
-    public function record(?User $from, ?User $to, int $amount, string $type, ?Event $event = null): Block
+    public function record(?User $from, ?User $to, int $amount, string $type, ?Event $event = null, bool $moveBalance = true): Block
     {
         if ($amount <= 0) {
             throw new InvalidArgumentException('Částka musí být kladná.');
@@ -63,11 +82,11 @@ class TokenService
             throw new InvalidArgumentException("Neznámý typ transakce: {$type}");
         }
 
-        return DB::transaction(function () use ($from, $to, $amount, $type, $event) {
+        return DB::transaction(function () use ($from, $to, $amount, $type, $event, $moveBalance) {
             // Zámek na posledním bloku: dva souběžné zápisy nedostanou stejný index.
             $last = Block::orderByDesc('index')->lockForUpdate()->first();
 
-            if ($from) {
+            if ($from && $moveBalance) {
                 $sender = User::whereKey($from->id)->lockForUpdate()->first();
                 if ($sender->balance < $amount) {
                     throw new InsufficientFundsException($sender->balance, $amount);
@@ -75,7 +94,7 @@ class TokenService
                 $sender->forceFill(['balance' => $sender->balance - $amount])->save();
                 $from->balance = $sender->balance;
             }
-            if ($to) {
+            if ($to && $moveBalance) {
                 $receiver = User::whereKey($to->id)->lockForUpdate()->first();
                 $receiver->forceFill(['balance' => $receiver->balance + $amount])->save();
                 $to->balance = $receiver->balance;

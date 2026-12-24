@@ -18,7 +18,8 @@ Webová aplikace pro plánování akcí, ve které dané slovo něco stojí. Po�
 | FR-12 Admin: role a blokace uživatelů, úprava a mazání libovolné akce | hotovo |
 | FR-10 Řetězec bloků: bloky s SHA-256, stránka Průzkumník řetězce a ověření neporušenosti | hotovo (fáze 2) |
 | FR-07 Check-in kódem od organizátora | hotovo (fáze 2) |
-| FR-06 a FR-08 (automatické vyhodnocení akcí, vyúčtování kaucí) | další fáze |
+| FR-06 Po uzávěrce se akce sama potvrdí, nebo zruší a vrátí kauce | hotovo (fáze 2) |
+| FR-08 Po skončení se kauce vrátí přítomným a kauce nepřítomných se mezi ně rozdělí | hotovo (fáze 2) |
 
 Databáze už obsahuje všechny sloupce potřebné pro fázi 2 (minimum, uzávěrka, kauce, stav, check-in kód).
 
@@ -38,6 +39,14 @@ php artisan serve
 
 Aplikace poběží na http://127.0.0.1:8000.
 
+## Testy
+
+```bash
+php artisan test
+```
+
+`tests/Feature/EventResolverTest.php` ověřuje zrušení akce bez minima, vyúčtování kaucí a neporušenost řetězce.
+
 ## Testovací účty
 
 Všechny mají heslo `heslo123` (jen pro lokální vývoj).
@@ -55,6 +64,7 @@ Všechny mají heslo `heslo123` (jen pro lokální vývoj).
 - `app/Http/Controllers/EventController.php` – seznam, detail, CRUD, Moje akce
 - `app/Http/Controllers/RegistrationController.php` – přihlášky s kontrolou kapacity v transakci
 - `app/Services/TokenService.php` – jediné místo, kde vznikají bloky a mění se zůstatky SLV
+- `app/Services/EventResolver.php` – vyhodnocení akcí po uzávěrce a po skončení (`php artisan events:resolve`, jinak se spouští samo při načtení stránky)
 - `app/Services/ChainVerifier.php` – ověření řetězce, vrátí první porušený blok
 - `app/Models/Block.php` – blok řetězce a výpočet hashe
 - `app/Http/Controllers/CheckinController.php` – potvrzení účasti kódem

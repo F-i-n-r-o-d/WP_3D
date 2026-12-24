@@ -46,7 +46,7 @@
                                 <p class="truncate text-sm text-gray-500">
                                     {{ $block->from?->name ?? ($block->from_user_id ? 'smazaný účet' : 'Systém') }}
                                     <span class="px-1 text-gray-300">→</span>
-                                    {{ $block->to?->name ?? ($block->to_user_id ? 'smazaný účet' : 'Úschova') }}
+                                    {{ $block->to?->name ?? ($block->to_user_id ? 'smazaný účet' : ($block->type === 'deposit_forfeit' ? 'Bank akce' : 'Úschova')) }}
                                     @if ($block->event) · {{ $block->event->title }} @endif
                                 </p>
                             </div>

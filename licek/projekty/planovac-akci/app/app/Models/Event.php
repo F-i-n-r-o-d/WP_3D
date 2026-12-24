@@ -79,6 +79,12 @@ class Event extends Model
         return $this->starts_at->isPast();
     }
 
+    /** Akce skončila (bez zadaného konce se počítá 6 hodin od začátku). */
+    public function hasEnded(): bool
+    {
+        return ($this->ends_at ?? $this->starts_at->copy()->addHours(6))->isPast();
+    }
+
     /** Přihlásit se jde až do začátku akce (po uzávěrce jen na potvrzenou akci). */
     public function registrationOpen(): bool
     {

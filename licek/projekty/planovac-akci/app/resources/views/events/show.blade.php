@@ -103,9 +103,11 @@
                     <div>
                         <div class="flex items-end justify-between gap-3">
                             <p class="font-pixel text-7xl leading-[0.85]">{{ $count }}<span class="text-3xl text-muted"> / {{ $event->capacity }}</span></p>
-                            <span class="px-line px-2.5 py-1 text-xs font-bold {{ $missing ? 'bg-peach' : 'bg-mint' }}">
-                                {{ $missing ? 'chybí '.$missing : 'minimum splněno' }}
-                            </span>
+                            @if (in_array($event->status, ['pending', 'confirmed'], true))
+                                <span class="px-line px-2.5 py-1 text-xs font-bold {{ $missing ? 'bg-peach' : 'bg-mint' }}">
+                                    {{ $missing ? 'chybí '.$missing : 'minimum splněno' }}
+                                </span>
+                            @endif
                         </div>
                         <div class="mt-4">
                             @if ($blocks)
@@ -135,7 +137,29 @@
                         @guest
                             <a href="{{ route('login') }}" class="px-btn px-btn-red !flex">Přihlas se a přijď</a>
                         @else
-                            @if (auth()->id() === $event->user_id)
+                            @if ($outcome)
+                                {{-- Akce je vyhodnocená: co se stalo s kaucí --}}
+                                @if ($event->status === 'cancelled')
+                                    <div class="px-line bg-peach p-4">
+                                        <p class="font-pixel text-3xl leading-none">Akce se zrušila</p>
+                                        <p class="mt-2 text-sm">Nesešlo se minimum lidí.{{ $outcome['returned'] ? ' Kauce '.$outcome['returned'].' SLV se ti vrátila.' : '' }}</p>
+                                    </div>
+                                @elseif ($outcome['forfeited'])
+                                    <div class="px-line bg-peach p-4">
+                                        <p class="font-pixel text-3xl leading-none">Nedorazil jsi</p>
+                                        <p class="mt-2 text-sm">Kauce {{ $outcome['forfeited'] }} SLV propadla a rozdělili si ji ti, kdo přišli.</p>
+                                    </div>
+                                @else
+                                    <div class="px-line bg-mint p-4">
+                                        <p class="font-pixel flex items-center gap-2 text-3xl leading-none"><x-px-icon name="check" :size="20" />Dodržel jsi slovo</p>
+                                        <p class="mt-2 text-sm">
+                                            @if ($outcome['returned']) Kauce {{ $outcome['returned'] }} SLV se ti vrátila. @endif
+                                            @if ($outcome['reward']) K tomu máš {{ $outcome['reward'] }} SLV od těch, kdo nepřišli. @endif
+                                            @if (! $outcome['returned'] && ! $outcome['reward']) Akce byla bez kauce. @endif
+                                        </p>
+                                    </div>
+                                @endif
+                            @elseif (auth()->id() === $event->user_id)
                                 <p class="px-line bg-canvas py-3.5 text-center text-sm font-semibold">Tohle je tvoje akce</p>
                             @elseif ($isRegistered)
                                 @if ($isCheckedIn)

@@ -56,9 +56,12 @@
                 @else
                     <ul class="mt-3">
                         @foreach ($blocks as $block)
-                            @php $incoming = $block->to_user_id === $user->id; @endphp
+                            @php
+                                $incoming = $block->to_user_id === $user->id;
+                                $note = $block->type === 'deposit_forfeit'; // jen záznam, zůstatek se nemění
+                            @endphp
                             <li class="flex items-center gap-4 border-b-2 border-dotted border-ink/30 py-4 last:border-0">
-                                <span class="font-pixel px-line flex h-11 w-11 shrink-0 items-center justify-center text-4xl leading-none {{ $incoming ? 'bg-mint' : 'bg-peach' }}" aria-hidden="true">{{ $incoming ? '+' : '−' }}</span>
+                                <span class="font-pixel px-line flex h-11 w-11 shrink-0 items-center justify-center text-4xl leading-none {{ $note ? 'bg-empty' : ($incoming ? 'bg-mint' : 'bg-peach') }}" aria-hidden="true">{{ $note ? '×' : ($incoming ? '+' : '−') }}</span>
                                 <div class="min-w-0 flex-1">
                                     <p class="font-semibold">{{ $block->typeLabel() }}</p>
                                     <p class="truncate text-sm text-muted">
@@ -71,7 +74,11 @@
                                     </p>
                                 </div>
                                 <div class="text-right">
-                                    <p class="font-pixel text-3xl leading-none tabular-nums {{ $incoming ? 'text-ok' : 'text-ink' }}">{{ $incoming ? '+' : '−' }}{{ $block->amount }} SLV</p>
+                                    @if ($note)
+                                        <p class="text-sm font-semibold text-muted">zamčených {{ $block->amount }} SLV se nevrátí</p>
+                                    @else
+                                        <p class="font-pixel text-3xl leading-none tabular-nums {{ $incoming ? 'text-ok' : 'text-ink' }}">{{ $incoming ? '+' : '−' }}{{ $block->amount }} SLV</p>
+                                    @endif
                                     <p class="mt-1 font-mono text-xs text-muted" title="{{ $block->hash }}">{{ substr($block->hash, 0, 10) }}…</p>
                                 </div>
                             </li>
