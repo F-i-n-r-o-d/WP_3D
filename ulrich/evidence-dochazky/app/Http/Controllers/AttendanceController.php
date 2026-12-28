@@ -19,7 +19,9 @@ class AttendanceController extends Controller
         $filters = $request->validate([
             'employee_id' => ['nullable', 'integer'],
             'from' => ['nullable', 'date'],
-            'to' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ], [
+            'to.after_or_equal' => 'Datum „do“ nesmí být dřív než datum „od“.',
         ]);
 
         $query = $request->user()->attendances()->with('employee');

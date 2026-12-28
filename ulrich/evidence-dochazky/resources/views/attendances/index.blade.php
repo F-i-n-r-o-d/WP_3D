@@ -5,9 +5,7 @@
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            @if (session('status'))
-                <div class="mb-4 p-4 bg-green-100 text-green-800 text-sm sm:rounded-lg">{{ session('status') }}</div>
-            @endif
+            <x-flash-message class="mb-4" />
 
             {{-- Filters are sent with GET, so they stay in the URL. --}}
             <form method="GET" action="{{ route('attendances.index') }}" class="mb-4 p-6 bg-white shadow-sm sm:rounded-lg flex flex-wrap items-end gap-4">
@@ -25,10 +23,12 @@
                 <div>
                     <x-input-label for="from" value="Od" />
                     <x-text-input id="from" name="from" type="date" class="mt-1 block" :value="request('from')" />
+                    <x-input-error class="mt-2" :messages="$errors->get('from')" />
                 </div>
                 <div>
                     <x-input-label for="to" value="Do" />
                     <x-text-input id="to" name="to" type="date" class="mt-1 block" :value="request('to')" />
+                    <x-input-error class="mt-2" :messages="$errors->get('to')" />
                 </div>
                 <x-primary-button class="mb-1">Filtrovat</x-primary-button>
                 <a href="{{ route('attendances.index') }}" class="mb-2 text-sm text-gray-600 underline hover:text-gray-900">Zrušit filtr</a>

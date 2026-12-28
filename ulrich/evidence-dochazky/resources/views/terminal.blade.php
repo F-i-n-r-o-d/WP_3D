@@ -3,9 +3,7 @@
     <h1 class="text-xl font-semibold text-gray-800 text-center">Docházkový terminál</h1>
     <p class="mt-2 text-sm text-gray-600 text-center">Zadejte svůj PIN a zvolte příchod nebo odchod.</p>
 
-    @if (session('status'))
-        <div class="mt-4 p-4 bg-green-100 text-green-800 text-sm text-center rounded-md">{{ session('status') }}</div>
-    @endif
+    <x-flash-message class="mt-4 text-center" />
 
     @if ($errors->any())
         <div class="mt-4 p-4 bg-red-100 text-red-800 text-sm text-center rounded-md">{{ $errors->first() }}</div>

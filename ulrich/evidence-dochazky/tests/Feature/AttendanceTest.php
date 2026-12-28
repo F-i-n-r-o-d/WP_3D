@@ -47,6 +47,13 @@ class AttendanceTest extends TestCase
             ->assertSee('5. 1. 2026')->assertSee('7. 1. 2026')->assertDontSee('10. 1. 2026');
     }
 
+    public function test_date_range_must_be_in_order(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get('/attendances?from=2026-01-10&to=2026-01-05')
+            ->assertSessionHasErrors('to');
+    }
+
     public function test_records_are_paginated_and_links_keep_the_filter(): void
     {
         $employee = Employee::factory()->create();

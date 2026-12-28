@@ -71,6 +71,9 @@ class EmployeeController extends Controller
             'last_name' => ['required', 'string', 'max:255'],
             'pin' => ['required', 'digits:4', Rule::unique('employees')->ignore($employee)],
             'active' => ['required', 'boolean'],
+        ], [
+            'pin.digits' => 'PIN musí mít přesně 4 číslice.',
+            'pin.unique' => 'Tento PIN už používá jiný zaměstnanec.',
         ]);
     }
 }

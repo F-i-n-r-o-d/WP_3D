@@ -23,6 +23,9 @@ class TerminalController extends Controller
         $data = $request->validate([
             'pin' => ['required', 'digits:4'],
             'action' => ['required', 'in:check_in,check_out'],
+        ], [
+            'pin.digits' => 'PIN musí mít přesně 4 číslice.',
+            'action.*' => 'Zvolte příchod nebo odchod.',
         ]);
 
         $employee = Employee::where('pin', $data['pin'])->where('active', true)->first();
