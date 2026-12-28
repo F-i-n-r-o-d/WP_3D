@@ -34,5 +34,10 @@
     "Update Password": "Změna hesla",
     "Your email address is unverified.": "Váš e-mail není ověřený.",
     "Update your account's profile information and email address.": "Upravte jméno a e-mail svého účtu.",
-    "You're logged in!": "Jste přihlášeni!"
+    "Showing": "Záznamy",
+    "to": "až",
+    "of": "z",
+    "results": "celkem",
+    "Pagination Navigation": "Stránkování",
+    "Go to page :page": "Přejít na stranu :page"
 }
