@@ -44,5 +44,10 @@ return [
         'last_name' => 'příjmení',
         'pin' => 'PIN',
         'active' => 'aktivní',
+        'check_in' => 'příchod',
+        'check_out' => 'odchod',
+        'employee_id' => 'zaměstnanec',
+        'from' => 'od',
+        'to' => 'do',
     ],
 ];

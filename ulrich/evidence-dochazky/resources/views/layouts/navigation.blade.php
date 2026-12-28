@@ -18,6 +18,9 @@
                     <x-nav-link :href="route('employees.index')" :active="request()->routeIs('employees.*')">
                         Zaměstnanci
                     </x-nav-link>
+                    <x-nav-link :href="route('attendances.index')" :active="request()->routeIs('attendances.*')">
+                        Docházka
+                    </x-nav-link>
                 </div>
             </div>
 
@@ -75,6 +78,9 @@
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('employees.index')" :active="request()->routeIs('employees.*')">
                 Zaměstnanci
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('attendances.index')" :active="request()->routeIs('attendances.*')">
+                Docházka
             </x-responsive-nav-link>
         </div>
 
