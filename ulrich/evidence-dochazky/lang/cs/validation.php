@@ -7,6 +7,7 @@ return [
     'confirmed' => 'Pole :attribute se neshoduje s potvrzením.',
     'current_password' => 'Zadané heslo není správné.',
     'date' => 'Pole :attribute musí být platné datum.',
+    'date_format' => 'Pole :attribute nemá správný formát.',
     'after' => 'Pole :attribute musí být datum po :date.',
     'after_or_equal' => 'Pole :attribute musí být datum :date nebo pozdější.',
     'before_or_equal' => 'Pole :attribute musí být datum :date nebo dřívější.',
@@ -49,5 +50,6 @@ return [
         'employee_id' => 'zaměstnanec',
         'from' => 'od',
         'to' => 'do',
+        'month' => 'měsíc',
     ],
 ];

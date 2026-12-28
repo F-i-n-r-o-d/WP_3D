@@ -21,6 +21,9 @@
                     <x-nav-link :href="route('attendances.index')" :active="request()->routeIs('attendances.*')">
                         Docházka
                     </x-nav-link>
+                    <x-nav-link :href="route('reports.index')" :active="request()->routeIs('reports.*')">
+                        Měsíční přehled
+                    </x-nav-link>
                 </div>
             </div>
 
@@ -81,6 +84,9 @@
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('attendances.index')" :active="request()->routeIs('attendances.*')">
                 Docházka
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('reports.index')" :active="request()->routeIs('reports.*')">
+                Měsíční přehled
             </x-responsive-nav-link>
         </div>
 
