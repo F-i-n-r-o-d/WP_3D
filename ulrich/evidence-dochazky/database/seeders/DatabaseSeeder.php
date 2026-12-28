@@ -28,5 +28,21 @@ class DatabaseSeeder extends Seeder
             ['first_name' => 'Petr', 'last_name' => 'Dvořák', 'pin' => '3456', 'active' => true],
             ['first_name' => 'Lucie', 'last_name' => 'Černá', 'pin' => '4567', 'active' => false],
         ]);
+
+        // Finished shifts on the last 30 working days, then one employee at work now.
+        $employees = $admin->employees()->where('active', true)->get();
+
+        foreach ($employees as $employee) {
+            for ($i = 1; $i <= 30; $i++) {
+                $day = today()->subWeekdays($i);
+
+                $employee->attendances()->create([
+                    'check_in' => $day->copy()->setTime(8, rand(0, 15)),
+                    'check_out' => $day->copy()->setTime(16, rand(15, 59)),
+                ]);
+            }
+        }
+
+        $employees->first()->attendances()->create(['check_in' => now()->subHour()]);
     }
 }
