@@ -6,12 +6,25 @@ interface NightSkyMapProps {
     isDark?: boolean;
     showPollution?: boolean;
     spots?: Spot[];
+    isPickingLocation?: boolean;
+    onLocationPick?: (lat: number, lng: number) => void;
 }
+
+// Bezpečnostní funkce proti XSS v HTML bublinách
+const escapeHtml = (unsafe: string) =>
+    unsafe
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
 
 export default function NightSkyMap({
     isDark = true,
     showPollution = true,
     spots = [],
+    isPickingLocation = false,
+    onLocationPick,
 }: NightSkyMapProps) {
     const mapContainerRef = useRef<HTMLDivElement>(null);
     const mapInstanceRef = useRef<L.Map | null>(null);
@@ -46,10 +59,10 @@ export default function NightSkyMap({
             className: 'osm-tile',
         }).addTo(map);
 
-        // Satelitní vrstva NASA s vyhlazením
+        // Satelitní vrstva NASA
         const pollutionLayer = L.tileLayer(nasaPollutionTiles, {
             attribution: 'Noční světla &copy; NASA Earth Data / GIBS',
-            opacity: 0.7, // <-- SNÍŽENO Z 1.0 NA 0.7 (aby šly pod Prahou vidět ulice)
+            opacity: 0.7,
             maxNativeZoom: 8,
             maxZoom: 19,
             className: 'nasa-tile',
@@ -77,10 +90,8 @@ export default function NightSkyMap({
     useEffect(() => {
         if (!mapInstanceRef.current || !markersGroupRef.current) return;
 
-        // Vyčistit předchozí špendlíky
         markersGroupRef.current.clearLayers();
 
-        // Projít všechna místa z databáze a vykreslit je
         spots.forEach((spot) => {
             const lat = Number(spot.latitude);
             const lng = Number(spot.longitude);
@@ -92,19 +103,24 @@ export default function NightSkyMap({
                 color: '#ffffff',
                 weight: 2,
                 opacity: 1,
-                fillOpacity: 0.9,
+                fillOpacity: spot.is_verified ? 0.9 : 0.65,
+                dashArray: spot.is_verified ? undefined : '3, 3', // Přerušovaný okraj u neschválených
             }).addTo(markersGroupRef.current!);
+
+            const safeName = escapeHtml(spot.name);
+            const safeDesc = spot.description ? escapeHtml(spot.description) : '';
 
             marker.bindPopup(`
                 <div style="color: #0f172a; font-family: sans-serif; padding: 4px; max-width: 240px;">
-                    <h3 style="font-weight: 700; margin: 0 0 6px 0; font-size: 14px;">${spot.name}</h3>
-                    <div style="display: flex; gap: 6px; margin-bottom: 6px;">
+                    <h3 style="font-weight: 700; margin: 0 0 6px 0; font-size: 14px;">${safeName}</h3>
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
                         <span style="background: ${color}20; color: ${color}; font-weight: 600; font-size: 11px; padding: 2px 6px; border-radius: 6px; border: 1px solid ${color}40;">
                             Bortle: ${spot.bortle_scale}
                         </span>
                         ${spot.elevation ? `<span style="background: #f1f5f9; color: #475569; font-size: 11px; padding: 2px 6px; border-radius: 6px;">⛰️ ${spot.elevation} m</span>` : ''}
+                        ${!spot.is_verified ? `<span style="background: #fef3c7; color: #b45309; font-size: 11px; padding: 2px 6px; border-radius: 6px;">⏳ Čeká na schválení</span>` : ''}
                     </div>
-                    ${spot.description ? `<p style="margin: 0; font-size: 12px; color: #64748b; line-height: 1.4;">${spot.description}</p>` : ''}
+                    ${safeDesc ? `<p style="margin: 0; font-size: 12px; color: #64748b; line-height: 1.4;">${safeDesc}</p>` : ''}
                 </div>
             `);
         });
@@ -120,6 +136,30 @@ export default function NightSkyMap({
             mapInstanceRef.current.removeLayer(pollutionLayerRef.current);
         }
     }, [showPollution]);
+
+    // 4. Režim kliknutí pro přidání nového místa
+    useEffect(() => {
+        const map = mapInstanceRef.current;
+        const container = mapContainerRef.current;
+        if (!map || !container) return;
+
+        if (isPickingLocation) {
+            container.classList.add('picking-mode');
+        } else {
+            container.classList.remove('picking-mode');
+        }
+
+        const handleMapClick = (e: L.LeafletMouseEvent) => {
+            if (isPickingLocation && onLocationPick) {
+                onLocationPick(e.latlng.lat, e.latlng.lng);
+            }
+        };
+
+        map.on('click', handleMapClick);
+        return () => {
+            map.off('click', handleMapClick);
+        };
+    }, [isPickingLocation, onLocationPick]);
 
     return (
         <div className="relative w-full h-full min-h-[500px]">

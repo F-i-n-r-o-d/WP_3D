@@ -16,3 +16,9 @@
     filter: blur(1.2px) contrast(1.15) brightness(1.0) saturate(1.25);
     mix-blend-mode: screen;
 }
+
+/* Zaměřovací kříž při vybírání polohy nového místa na mapě */
+.leaflet-container.picking-mode,
+.leaflet-container.picking-mode .leaflet-grab {
+    cursor: crosshair !important;
+}
