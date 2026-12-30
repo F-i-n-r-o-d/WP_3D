@@ -2,11 +2,54 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 
 class SpotController extends Controller
 {
+    /**
+     * Zjištění nadmořské výšky podle GPS souřadnic z Open-Meteo API (s cachováním).
+     */
+    public function elevation(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'lat' => ['required', 'numeric', 'between:48.5,51.1'],
+            'lng' => ['required', 'numeric', 'between:12.0,18.9'],
+        ]);
+
+        $lat = round((float) $validated['lat'], 4);
+        $lng = round((float) $validated['lng'], 4);
+        $cacheKey = "elevation_{$lat}_{$lng}";
+
+        // Výška terénu se nemění, můžeme ji cachovat na 7 dní
+        $elevation = Cache::remember($cacheKey, now()->addDays(7), function () use ($lat, $lng) {
+            try {
+                $response = Http::timeout(5)->get('https://api.open-meteo.com/v1/elevation', [
+                    'latitude' => $lat,
+                    'longitude' => $lng,
+                ]);
+
+                if ($response->successful()) {
+                    $data = $response->json();
+                    if (isset($data['elevation'][0])) {
+                        return (int) round($data['elevation'][0]);
+                    }
+                }
+            } catch (\Throwable $e) {
+                return null;
+            }
+
+            return null;
+        });
+
+        return response()->json([
+            'elevation' => $elevation,
+        ]);
+    }
+
     /**
      * Uložení nového pozorovacího místa.
      */
@@ -31,7 +74,7 @@ class SpotController extends Controller
 
         $request->user()->spots()->create([
             ...$validated,
-            'is_verified' => false, // Čeká na schválení adminem, ale autor ho uvidí hned
+            'is_verified' => false,
         ]);
 
         return redirect()->back();

@@ -4,6 +4,7 @@ import { PageProps, Spot } from '@/types';
 import NightSkyMap from '@/Components/NightSkyMap';
 import ThemeToggle from '@/Components/ThemeToggle';
 import ControlToggle from '@/Components/ControlToggle';
+import AddSpotModal from '@/Components/AddSpotModal';
 
 enum Theme {
     Light = 'light',
@@ -36,14 +37,17 @@ export default function Welcome({ auth, spots = [] }: WelcomeProps) {
         return baseTheme === Theme.Dark;
     });
 
-    // Uložení stavu vrstvy při každé změně
+    // Stav pro přidávání nového místa na mapu
+    const [isPickingLocation, setIsPickingLocation] = useState<boolean>(false);
+    const [pickedCoords, setPickedCoords] = useState<{ lat: number; lng: number } | null>(null);
+
     useEffect(() => {
         localStorage.setItem('showPollution', String(showPollution));
     }, [showPollution]);
-    // Odvozený stav: Dark Mode platí, pokud jsou zapnuté hvězdičky NEBO je zvolen Dark motiv
+
+    // 2. Odvozený stav: Dark Mode platí, pokud jsou zapnuté hvězdičky NEBO je zvolen Dark motiv
     const isDark = showPollution || baseTheme === Theme.Dark;
 
-    // Synchronizace třídy 'dark' na <html> při každé změně
     useEffect(() => {
         const root = document.documentElement;
         if (isDark) {
@@ -53,21 +57,35 @@ export default function Welcome({ auth, spots = [] }: WelcomeProps) {
         }
     }, [isDark]);
 
-    // Ruční změna motivu uživatelem (Slunce / Měsíc)
+    // Ukončení režimu vybírání klávesou Escape
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape' && isPickingLocation) {
+                setIsPickingLocation(false);
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [isPickingLocation]);
+
     const handleThemeChange = (newDark: boolean) => {
         const nextTheme = newDark ? Theme.Dark : Theme.Light;
         setBaseTheme(nextTheme);
         localStorage.setItem('theme', nextTheme);
 
-        // Pokud přepínáme na denní (světlý) režim, automaticky vypneme noční vrstvu
         if (nextTheme === Theme.Light && showPollution) {
             setShowPollution(false);
         }
     };
 
+    const handleLocationPick = (lat: number, lng: number) => {
+        setIsPickingLocation(false);
+        setPickedCoords({ lat, lng });
+    };
+
     return (
         <>
-            <Head title="Hvězdář"/>
+            <Head title="Hvězdář" />
 
             <div className="flex flex-col h-screen w-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-white transition-colors duration-300 overflow-hidden">
                 {/* Horní navigační lišta */}
@@ -79,6 +97,21 @@ export default function Welcome({ auth, spots = [] }: WelcomeProps) {
                     </div>
 
                     <div className="flex items-center gap-3">
+                        {/* Tlačítko + Přidat místo (pouze pro přihlášené) */}
+                        {auth.user && (
+                            <button
+                                type="button"
+                                onClick={() => setIsPickingLocation((prev) => !prev)}
+                                className={`px-3.5 py-2 text-xs font-semibold rounded-xl border transition-all duration-200 flex items-center gap-1.5 ${
+                                    isPickingLocation
+                                        ? 'bg-emerald-500 text-white border-emerald-400 shadow-sm'
+                                        : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-500 shadow-sm'
+                                }`}
+                            >
+                                <span>{isPickingLocation ? 'Vyberte bod...' : '+ Přidat místo'}</span>
+                            </button>
+                        )}
+
                         {/* Tlačítko pro vrstvu nočních světel / hvězd */}
                         <ControlToggle
                             onClick={() => setShowPollution((prev) => !prev)}
@@ -138,11 +171,38 @@ export default function Welcome({ auth, spots = [] }: WelcomeProps) {
                     </div>
                 </header>
 
-                {/* Mapa s předanými daty z databáze */}
-                <main className="flex-1 relative w-full h-full">
-                    <NightSkyMap isDark={isDark} showPollution={showPollution} spots={spots} />
+                {/* Mapa s plovoucí nápovědou při vybírání polohy */}
+                <main className="flex-1 relative w-full h-full z-0">
+                    {isPickingLocation && (
+                        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-3 px-4 py-2.5 rounded-full bg-slate-900/95 text-white text-sm font-medium shadow-xl border border-emerald-500/50 backdrop-blur">
+                            <span> Klikněte kamkoliv do mapy ČR pro výběr polohy</span>
+                            <button
+                                type="button"
+                                onClick={() => setIsPickingLocation(false)}
+                                className="px-2 py-0.5 text-xs rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
+                            >
+                                Zrušit (Esc)
+                            </button>
+                        </div>
+                    )}
+
+                    <NightSkyMap
+                        isDark={isDark}
+                        showPollution={showPollution}
+                        spots={spots}
+                        isPickingLocation={isPickingLocation}
+                        onLocationPick={handleLocationPick}
+                    />
                 </main>
             </div>
+
+            {/* Modální formulář pro přidání nového místa */}
+            <AddSpotModal
+                show={pickedCoords !== null}
+                latitude={pickedCoords?.lat ?? null}
+                longitude={pickedCoords?.lng ?? null}
+                onClose={() => setPickedCoords(null)}
+            />
         </>
     );
 }
