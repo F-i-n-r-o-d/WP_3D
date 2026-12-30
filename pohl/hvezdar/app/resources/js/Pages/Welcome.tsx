@@ -97,21 +97,6 @@ export default function Welcome({ auth, spots = [] }: WelcomeProps) {
                     </div>
 
                     <div className="flex items-center gap-3">
-                        {/* Tlačítko + Přidat místo (pouze pro přihlášené) */}
-                        {auth.user && (
-                            <button
-                                type="button"
-                                onClick={() => setIsPickingLocation((prev) => !prev)}
-                                className={`px-3.5 py-2 text-xs font-semibold rounded-xl border transition-all duration-200 flex items-center gap-1.5 ${
-                                    isPickingLocation
-                                        ? 'bg-emerald-500 text-white border-emerald-400 shadow-sm'
-                                        : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-500 shadow-sm'
-                                }`}
-                            >
-                                <span>{isPickingLocation ? 'Vyberte bod...' : '+ Přidat místo'}</span>
-                            </button>
-                        )}
-
                         {/* Tlačítko pro vrstvu nočních světel / hvězd */}
                         <ControlToggle
                             onClick={() => setShowPollution((prev) => !prev)}
@@ -145,12 +130,25 @@ export default function Welcome({ auth, spots = [] }: WelcomeProps) {
 
                         <nav className="flex items-center gap-3">
                             {auth.user ? (
-                                <Link
-                                    href={route('dashboard')}
-                                    className="px-4 py-2 text-sm font-medium text-white transition rounded-lg bg-indigo-600 hover:bg-indigo-500 shadow-sm"
-                                >
-                                    Můj účet ({auth.user.name})
-                                </Link>
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsPickingLocation((prev) => !prev)}
+                                        className={`px-4 py-2 text-sm font-medium text-white transition rounded-lg shadow-sm ${
+                                            isPickingLocation
+                                                ? 'bg-indigo-500 ring-2 ring-amber-400'
+                                                : 'bg-indigo-600 hover:bg-indigo-500'
+                                        }`}
+                                    >
+                                        {isPickingLocation ? 'Vyberte bod...' : '+ Přidat místo'}
+                                    </button>
+                                    <Link
+                                        href={route('dashboard')}
+                                        className="px-4 py-2 text-sm font-medium text-white transition rounded-lg bg-indigo-600 hover:bg-indigo-500 shadow-sm"
+                                    >
+                                        Můj účet ({auth.user.name})
+                                    </Link>
+                                </>
                             ) : (
                                 <>
                                     <Link
@@ -174,8 +172,8 @@ export default function Welcome({ auth, spots = [] }: WelcomeProps) {
                 {/* Mapa s plovoucí nápovědou při vybírání polohy */}
                 <main className="flex-1 relative w-full h-full z-0">
                     {isPickingLocation && (
-                        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-3 px-4 py-2.5 rounded-full bg-slate-900/95 text-white text-sm font-medium shadow-xl border border-emerald-500/50 backdrop-blur">
-                            <span> Klikněte kamkoliv do mapy ČR pro výběr polohy</span>
+                        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-3 px-4 py-2.5 rounded-full bg-slate-900/95 text-white text-sm font-medium shadow-xl border border-indigo-500/50 backdrop-blur">
+                            <span>📍 Klikněte kamkoliv do mapy ČR pro výběr polohy</span>
                             <button
                                 type="button"
                                 onClick={() => setIsPickingLocation(false)}
