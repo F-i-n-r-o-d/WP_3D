@@ -154,7 +154,7 @@ export default function AddSpotModal({ show, latitude, longitude, onClose }: Add
                     {/* Bortleova stupnice a Nadmořská výška */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between min-h-[20px]">
                                 <InputLabel htmlFor="bortle_scale" value="Bortleova stupnice *" />
                                 {loadingBortle && (
                                     <span className="text-[11px] text-amber-500">Analyzuji NASA...</span>
@@ -170,7 +170,7 @@ export default function AddSpotModal({ show, latitude, longitude, onClose }: Add
                                     setBortleAutoDetected(false);
                                     setData('bortle_scale', e.target.value);
                                 }}
-                                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 text-sm"
+                                className="mt-1 block w-full h-10 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 text-sm"
                                 required
                             >
                                 {BORTLE_OPTIONS.map((opt) => (
@@ -183,7 +183,7 @@ export default function AddSpotModal({ show, latitude, longitude, onClose }: Add
                         </div>
 
                         <div>
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between min-h-[20px]">
                                 <InputLabel htmlFor="elevation" value="Výška (m n. m.)" />
                                 {loadingElevation && (
                                     <span className="text-[11px] text-indigo-400">Zjišťuji z GPS...</span>
@@ -194,15 +194,14 @@ export default function AddSpotModal({ show, latitude, longitude, onClose }: Add
                             </div>
                             <TextInput
                                 id="elevation"
-                                type="number"
-                                min={100}
-                                max={1605}
+                                type="text"
+                                inputMode="numeric"
                                 value={data.elevation}
                                 onChange={(e) => {
                                     setElevationAutoDetected(false);
-                                    setData('elevation', e.target.value);
+                                    setData('elevation', e.target.value.replace(/\D/g, ''));
                                 }}
-                                className="mt-1 block w-full dark:bg-slate-950 dark:border-slate-700"
+                                className="mt-1 block w-full h-10 text-sm dark:bg-slate-950 dark:border-slate-700"
                                 placeholder={loadingElevation ? 'Načítám...' : 'např. 650'}
                             />
                             <InputError message={errors.elevation} className="mt-1" />
