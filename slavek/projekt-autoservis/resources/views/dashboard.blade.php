@@ -1,16 +1,17 @@
-<!doctype html>
-<html lang="cs">
-<head>
-    <meta charset="utf-8">
-    <title>Autoservis</title>
-</head>
-<body>
-    <h1>Autoservis</h1>
-    <p>Přihlášený uživatel: {{ auth()->user()->name }}</p>
+@extends('layouts.app')
 
-    <form method="POST" action="{{ route('logout') }}">
-        @csrf
-        <button type="submit">Odhlásit se</button>
-    </form>
-</body>
-</html>
+@section('title', 'Detail zákazníka')
+
+@section('content')
+<div class="page-heading">
+    <div><h1>{{ $customer->name }}</h1><p class="muted">Kontaktní údaje zákazníka</p></div>
+    <a class="button" href="{{ route('customers.edit', $customer) }}">Upravit</a>
+</div>
+
+<div class="card">
+    <p><strong>Telefon:</strong> {{ $customer->phone }}</p>
+    <p><strong>E-mail:</strong> {{ $customer->email ?? 'Neuveden' }}</p>
+</div>
+
+<p><a href="{{ route('customers.index') }}">Zpět na zákazníky</a></p>
+@endsection

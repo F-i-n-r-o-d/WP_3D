@@ -1,28 +1,33 @@
-<!doctype html>
-<html lang="cs">
-<head>
-    <meta charset="utf-8">
-    <title>Přihlášení</title>
-</head>
-<body>
-    <h1>Přihlášení</h1>
+@extends('layouts.app')
 
-    @if ($errors->any())
-        <p>{{ $errors->first() }}</p>
-    @endif
+@section('title', 'Přihlášení')
 
-    <form method="POST" action="{{ route('login') }}">
-        @csrf
+@section('content')
+<div class="auth-page">
+    <div class="card auth-card">
+        <h1>Přihlášení</h1>
 
-        <label for="email">E-mail</label>
-        <input id="email" name="email" type="email" value="{{ old('email') }}" required>
+        @if ($errors->any())
+            <div class="notice notice-error">{{ $errors->first() }}</div>
+        @endif
 
-        <label for="password">Heslo</label>
-        <input id="password" name="password" type="password" required>
+        <form method="POST" action="{{ route('login') }}">
+            @csrf
 
-        <button type="submit">Přihlásit se</button>
-    </form>
+            <div class="form-row">
+                <label for="email">E-mail</label>
+                <input id="email" name="email" type="email" value="{{ old('email') }}" required>
+            </div>
 
-    <p><a href="{{ route('register') }}">Vytvořit účet</a></p>
-</body>
-</html>
+            <div class="form-row">
+                <label for="password">Heslo</label>
+                <input id="password" name="password" type="password" required>
+            </div>
+
+            <button type="submit">Přihlásit se</button>
+        </form>
+
+        <p class="muted">Ještě nemáš účet? <a href="{{ route('register') }}">Zaregistruj se</a></p>
+    </div>
+</div>
+@endsection

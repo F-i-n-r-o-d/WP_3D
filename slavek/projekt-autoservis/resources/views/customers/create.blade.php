@@ -1,14 +1,8 @@
-<!doctype html>
-<html lang="cs">
-<head>
-    <meta charset="utf-8">
-    <title>Přidat zákazníka</title>
-</head>
-<body>
-    <h1>Přidat zákazníka</h1>
+@extends('layouts.app')
 
-    @include('customers.form')
+@section('title', 'Přidat zákazníka')
 
-    <p><a href="{{ route('customers.index') }}">Zpět na seznam</a></p>
-</body>
-</html>
+@section('content')
+<div class="page-heading"><h1>Přidat zákazníka</h1></div>
+@include('customers.form')
+@endsection

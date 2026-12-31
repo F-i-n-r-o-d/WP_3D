@@ -1,44 +1,48 @@
-<!doctype html>
-<html lang="cs">
-<head>
-    <meta charset="utf-8">
-    <title>Zákazníci</title>
-</head>
-<body>
-    <h1>Zákazníci</h1>
+@extends('layouts.app')
 
-    @if (session('success'))
-        <p>{{ session('success') }}</p>
-    @endif
+@section('title', 'Zákazníci')
 
-    <form method="GET" action="{{ route('customers.index') }}">
-        <label for="search">Hledat podle jména nebo telefonu</label>
-        <input id="search" name="search" value="{{ $search }}">
-        <button type="submit">Hledat</button>
-        <a href="{{ route('customers.index') }}">Zrušit hledání</a>
-    </form>
+@section('content')
+<div class="page-heading">
+    <div>
+        <h1>Zákazníci</h1>
+        <p class="muted">Evidence klientů autoservisu.</p>
+    </div>
+    <a class="button" href="{{ route('customers.create') }}">Přidat zákazníka</a>
+</div>
 
-    <p><a href="{{ route('customers.create') }}">Přidat zákazníka</a></p>
+<form class="filter-row" method="GET" action="{{ route('customers.index') }}">
+    <input name="search" value="{{ $search }}" placeholder="Hledat podle jména nebo telefonu">
+    <button type="submit">Hledat</button>
+    <a href="{{ route('customers.index') }}">Zrušit filtr</a>
+</form>
 
+<div class="card table-wrap">
+<table>
+    <thead>
+        <tr><th>Jméno</th><th>Telefon</th><th>E-mail</th><th></th></tr>
+    </thead>
+    <tbody>
     @forelse ($customers as $customer)
-        <article>
-            <h2><a href="{{ route('customers.show', $customer) }}">{{ $customer->name }}</a></h2>
-            <p>Telefon: {{ $customer->phone }}</p>
-            <p>E-mail: {{ $customer->email ?? 'Neuveden' }}</p>
-            <a href="{{ route('customers.edit', $customer) }}">Upravit</a>
-
-            <form method="POST" action="{{ route('customers.destroy', $customer) }}">
-                @csrf
-                @method('DELETE')
-                <button type="submit">Smazat</button>
-            </form>
-        </article>
+        <tr>
+            <td><a href="{{ route('customers.show', $customer) }}"><strong>{{ $customer->name }}</strong></a></td>
+            <td>{{ $customer->phone }}</td>
+            <td>{{ $customer->email ?? 'Neuveden' }}</td>
+            <td class="actions">
+                <a href="{{ route('customers.edit', $customer) }}">Upravit</a>
+                <form method="POST" action="{{ route('customers.destroy', $customer) }}">
+                    @csrf
+                    @method('DELETE')
+                    <button class="button-quiet" type="submit">Smazat</button>
+                </form>
+            </td>
+        </tr>
     @empty
-        <p>Nebyli nalezeni žádní zákazníci.</p>
+        <tr><td colspan="4">Žádní zákazníci nebyli nalezeni.</td></tr>
     @endforelse
+    </tbody>
+</table>
+</div>
 
-    {{ $customers->links() }}
-
-    <p><a href="{{ route('dashboard') }}">Zpět na hlavní stránku</a></p>
-</body>
-</html>
+<div>{{ $customers->links() }}</div>
+@endsection
