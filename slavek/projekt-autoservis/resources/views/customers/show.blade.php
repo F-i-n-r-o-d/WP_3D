@@ -13,5 +13,16 @@
     <p><strong>E-mail:</strong> {{ $customer->email ?? 'Neuveden' }}</p>
 </div>
 
+<h2>Vozidla zákazníka</h2>
+@forelse ($customer->vehicles as $vehicle)
+    <p>
+        <a href="{{ route('vehicles.show', $vehicle) }}">
+            {{ $vehicle->spz }} — {{ $vehicle->car_model }}
+        </a>
+    </p>
+@empty
+    <p class="muted">Zákazník zatím nemá evidovaná vozidla.</p>
+@endforelse
+
 <p><a href="{{ route('customers.index') }}">Zpět na zákazníky</a></p>
 @endsection
