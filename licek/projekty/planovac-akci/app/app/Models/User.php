@@ -38,6 +38,14 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
+    /** Součet kaucí, které má uživatel právě zamčené na akcích, jež ještě neproběhly. */
+    public function lockedDeposits(): int
+    {
+        return (int) $this->registrations()
+            ->whereIn('status', ['pending', 'confirmed'])
+            ->sum('event_user.deposit_locked');
+    }
+
     /** Akce, které uživatel vytvořil. */
     public function events(): HasMany
     {

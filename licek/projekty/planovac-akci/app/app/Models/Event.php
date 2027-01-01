@@ -79,6 +79,12 @@ class Event extends Model
         return $this->starts_at->isPast();
     }
 
+    /** Akce skončila (bez zadaného konce se počítá 6 hodin od začátku). */
+    public function hasEnded(): bool
+    {
+        return ($this->ends_at ?? $this->starts_at->copy()->addHours(6))->isPast();
+    }
+
     /** Přihlásit se jde až do začátku akce (po uzávěrce jen na potvrzenou akci). */
     public function registrationOpen(): bool
     {
@@ -90,6 +96,37 @@ class Event extends Model
     public function unregistrationOpen(): bool
     {
         return $this->deadline_at->isFuture() && ! $this->hasStarted();
+    }
+
+    /** Check-in jde od 30 minut před začátkem do konce akce (bez konce 6 hodin od začátku). */
+    public function checkinOpen(): bool
+    {
+        $until = $this->ends_at ?? $this->starts_at->copy()->addHours(6);
+
+        return $this->status !== 'cancelled'
+            && now()->between($this->starts_at->copy()->subMinutes(30), $until);
+    }
+
+    /** Krátký kód bez zaměnitelných znaků (0/O, 1/I). */
+    public static function generateCheckinCode(): string
+    {
+        $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        $code = '';
+        for ($i = 0; $i < 4; $i++) {
+            $code .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+        }
+
+        return $code;
+    }
+
+    public static function normalizeCode(string $code): string
+    {
+        return strtoupper(preg_replace('/\s+/', '', $code));
+    }
+
+    public function checkedInCount(): int
+    {
+        return $this->participants()->whereNotNull('event_user.checked_in_at')->count();
     }
 
     public function statusLabel(): string

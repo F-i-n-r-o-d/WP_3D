@@ -42,6 +42,9 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
+        // Nový uživatel dostane peněženku a uvítací bonus 100 SLV.
+        app(\App\Services\TokenService::class)->openWallet($user);
+
         event(new Registered($user));
 
         Auth::login($user);
