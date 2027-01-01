@@ -35,6 +35,9 @@
                 <div class="flex flex-wrap justify-between gap-4 border-t-4 border-dotted border-ink pt-5 text-sm text-muted">
                     <span>© {{ date('Y') }} Jiří Licek · školní projekt</span>
                     <span class="flex flex-wrap gap-x-5 gap-y-1">
+                        <a class="text-ink underline" href="{{ route('about') }}">O aplikaci</a>
+                        <a class="text-ink underline" href="{{ route('about') }}#pravidla">Pravidla SLV</a>
+                        <a class="text-ink underline" href="{{ route('about') }}#udaje">Tvoje údaje</a>
                         <a class="text-ink underline" href="{{ route('chain.index') }}">Řetězec</a>
                     </span>
                 </div>

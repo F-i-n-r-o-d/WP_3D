@@ -57,7 +57,7 @@
                                         {{ $block->from?->name ?? ($block->from_user_id ? 'smazaný účet' : 'Systém') }}
                                         <span class="px-1">→</span>
                                         {{ $block->to?->name ?? ($block->to_user_id ? 'smazaný účet' : ($block->type === 'deposit_forfeit' ? 'Bank akce' : 'Úschova')) }}
-                                        @if ($block->event) · {{ $block->event->title }} @endif
+                                        @if ($block->event) · {{ $block->event->title }} @elseif ($block->event_id) · smazaná akce @endif
                                     </span>
                                 </span>
                                 <span class="text-right">

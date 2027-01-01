@@ -44,6 +44,8 @@ Route::middleware('auth')->group(function () {
 
 Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
 
+Route::view('/about', 'about')->name('about');
+
 // Veřejný průzkumník řetězce (ověření je omezené proti zahlcení)
 Route::get('/chain', [ChainController::class, 'index'])->name('chain.index');
 Route::post('/chain/verify', [ChainController::class, 'verify'])->middleware('throttle:20,1')->name('chain.verify');
