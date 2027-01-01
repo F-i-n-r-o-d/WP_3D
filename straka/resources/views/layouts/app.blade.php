@@ -19,6 +19,35 @@
                     <li class="nav-item">
                         <a class="nav-link" href="/">Domů</a>
                     </li>
+                    @auth
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('expenses.index') }}">Výdaje</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('categories.index') }}">Kategorie</a>
+                        </li>
+                    @endauth
+                </ul>
+
+                <ul class="navbar-nav ms-auto">
+                    @auth
+                        <li class="nav-item">
+                            <span class="navbar-text me-3">{{ auth()->user()->name }}</span>
+                        </li>
+                        <li class="nav-item">
+                            <form method="POST" action="/logout">
+                                @csrf
+                                <button type="submit" class="btn btn-outline-light btn-sm mt-1">Odhlásit se</button>
+                            </form>
+                        </li>
+                    @else
+                        <li class="nav-item">
+                            <a class="nav-link" href="/login">Přihlášení</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/register">Registrace</a>
+                        </li>
+                    @endauth
                 </ul>
             </div>
         </div>
@@ -27,6 +56,10 @@
     <div class="container mt-4">
         @if (session('success'))
             <div class="alert alert-success">{{ session('success') }}</div>
+        @endif
+
+        @if (session('error'))
+            <div class="alert alert-danger">{{ session('error') }}</div>
         @endif
 
         @yield('content')
