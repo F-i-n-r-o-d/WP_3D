@@ -8,6 +8,7 @@ return [
     'unique' => 'Tento :attribute už je použitý.',
     'confirmed' => 'Hesla se neshodují.',
     'numeric' => 'Pole :attribute musí být číslo.',
+    'integer' => 'Pole :attribute musí být celé číslo.',
     'date' => 'Pole :attribute musí být platné datum.',
     'exists' => 'Vybraná :attribute není platná.',
 

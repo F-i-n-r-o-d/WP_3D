@@ -3,6 +3,12 @@
 @section('content')
     <h1>Přidat výdaj</h1>
 
+    @if ($categories->isEmpty())
+        <div class="alert alert-warning">
+            Nemáš žádnou kategorii. Nejdřív si nějakou <a href="{{ route('categories.create') }}">vytvoř</a>.
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('expenses.store') }}">
         @csrf
 

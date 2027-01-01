@@ -103,11 +103,13 @@ class ExpenseController extends Controller
             // kategorie musi patrit prihlasenemu uzivateli
             'category_id' => [
                 'required',
+                'integer',
                 Rule::exists('categories', 'id')->where('user_id', Auth::id())->whereNull('parent_id'),
             ],
             // podkategorie musi patrit do vybrane kategorie
             'subcategory_id' => [
                 'nullable',
+                'integer',
                 Rule::exists('categories', 'id')->where('user_id', Auth::id())->where('parent_id', $request->category_id),
             ],
             'note' => 'nullable|string|max:255',
