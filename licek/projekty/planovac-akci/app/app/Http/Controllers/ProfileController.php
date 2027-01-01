@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use App\Services\TokenService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\View\View;
 
@@ -50,7 +52,23 @@ class ProfileController extends Controller
 
         Auth::logout();
 
-        $user->delete();
+        // Před smazáním účtu se uklidí kauce, aby žádná nezůstala viset v úschově.
+        DB::transaction(function () use ($user) {
+            $tokens = app(TokenService::class);
+
+            // Akce, které uživatel pořádá a ještě neproběhly: přihlášeným se kauce vrátí.
+            foreach ($user->events()->whereIn('status', ['pending', 'confirmed'])->get() as $event) {
+                foreach ($event->participants as $participant) {
+                    $tokens->returnDeposit($participant, $event, (int) $participant->pivot->deposit_locked);
+                }
+            }
+            // Vlastní zamčené kauce na cizích akcích propadají systému.
+            foreach ($user->registrations()->whereIn('status', ['pending', 'confirmed'])->get() as $event) {
+                $tokens->forfeitDeposit($user, $event, (int) $event->pivot->deposit_locked);
+            }
+
+            $user->delete();
+        });
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
