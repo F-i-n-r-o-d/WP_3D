@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
-use Illuminate\Http\Request;
+use App\Http\Controllers\AdminSkiController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -18,9 +18,11 @@ Route::middleware('auth')->group(function () {
     Route::view('/ucet', 'auth.account')->name('dashboard');
     Route::post('/odhlaseni', [AuthController::class, 'logout'])->name('logout');
 
-    Route::get('/sprava', function (Request $request) {
-        abort_unless($request->user()->role === 'admin', 403);
-
-        return view('auth.admin');
-    })->name('admin.index');
+    Route::prefix('sprava')->name('admin.')->middleware('can:manage-skis')->group(function () {
+        Route::get('/', [AdminSkiController::class, 'index'])->name('index');
+        Route::post('/lyze', [AdminSkiController::class, 'store'])->name('skis.store');
+        Route::get('/lyze/{ski}/upravit', [AdminSkiController::class, 'edit'])->name('skis.edit');
+        Route::put('/lyze/{ski}', [AdminSkiController::class, 'update'])->name('skis.update');
+        Route::patch('/lyze/{ski}/stav', [AdminSkiController::class, 'setAvailability'])->name('skis.availability');
+    });
 });
